@@ -4,7 +4,7 @@ import { SessionTopicAsk } from './session-topic'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
-import { ArrowLeft, BookOpen, Check, Expand, Headphones, Image as ImageIcon, Loader2, Pause, Play, Shrink, Square, X } from 'lucide-react'
+import { ArrowLeft, BookOpen, Check, Expand, Headphones, Image as ImageIcon, Loader2, Pause, Play, Shrink, Square, Timer, X } from 'lucide-react'
 import type { NovaSessionOutcome } from '@repo/api/nova/product/today.types'
 import { cn } from '@/lib/utils'
 import { clock, minutesLabel } from './format'
@@ -47,7 +47,8 @@ const glassButton = 'focus-glass inline-flex h-10 items-center gap-2 rounded-xl 
 // a server command on the session Nova is tracking; the room only adds a
 // backdrop and sound, which are this browser's own.
 export function FocusSession() {
-  const { loading, session, elapsedSeconds, ended, autoSaved, dismissAutoSaved, pending, error, blocked, command, end, setTopic, fileSession, retry } = useNovaSession()
+  const { loading, session, elapsedSeconds, ended, autoSaved, dismissAutoSaved, pending, error, blocked, command, end, setTopic, fileSession, retry, quickStart } = useNovaSession()
+  const [quickFailed, setQuickFailed] = useState(false)
   const [ending, setEnding] = useState(false)
   // A page the learner asked to study, from the browser extension or Saved.
   const studyId = useSearchParams().get('study')
@@ -244,8 +245,15 @@ export function FocusSession() {
         {autoSaved && <div className="mb-8 w-full max-w-xl space-y-3 text-left"><AutoSavedNotice saved={autoSaved} onDismiss={dismissAutoSaved} tone="room" />{!autoSaved.topicName && <SessionTopicAsk topicName={null} after dark busy={pending !== null} onChoose={(subjectId, topicName) => fileSession(autoSaved.sessionId, subjectId, topicName)} />}</div>}
         <p className="text-sm uppercase tracking-[0.2em] text-white/55">Focus</p>
         <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">No session running</h1>
-        <p className="mx-auto mt-3 max-w-sm text-sm leading-relaxed text-white/65">Start one from Home. Nova will have picked what matters most right now. Pick a scene and a sound meanwhile.</p>
-        <Link href="/home" className={cn(primary, 'mt-8 h-12 text-base')}>Back to Home</Link>
+        <p className="mx-auto mt-3 max-w-sm text-sm leading-relaxed text-white/65">Start the clock now, with no task or topic: say what it was on when you finish. Or pick from today’s plan on Home.</p>
+        {/* Quick Focus (29 Nov): the same start as Home's (useNovaSession.quickStart). */}
+        <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+          <button type="button" disabled={pending === 'start'} onClick={() => { setQuickFailed(false); void quickStart().then(ok => { if (!ok) setQuickFailed(true) }) }} className={cn(primary, 'h-12 text-base')} data-quick-focus>
+            {pending === 'start' ? <Loader2 className="size-5 animate-spin" /> : <Timer className="size-5" />} Quick focus
+          </button>
+          <Link href="/home" className="inline-flex h-12 items-center rounded-full border border-white/25 px-6 text-base font-medium text-white/85 hover:bg-white/10">Today’s plan</Link>
+        </div>
+        {quickFailed && <p role="alert" className="mt-3 text-sm text-amber-200">The session didn’t start. Try again.</p>}
       </>)
     )
   }
