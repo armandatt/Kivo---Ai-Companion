@@ -51,6 +51,12 @@ export interface FlowItem {
   // whole time again). Absent on items saved before this.
   earlierSessionIds?: string[];
   addedBy:     "learner" | "nova";
+  // Finished sessions already applied to it (session reducer, 29 Nov): a
+  // session is applied once, however often its end is reported.
+  settledSessionIds?: string[];
+  // The session whose finish met today's time and so marked it done (and its
+  // task done), with the task's status before, for Undo. null/absent: not that way.
+  autoDone?: { sessionId: string; taskStatus: string } | null;
 }
 
 // What adding takes: the reference, and today's time.

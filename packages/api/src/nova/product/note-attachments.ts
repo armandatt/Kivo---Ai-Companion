@@ -97,3 +97,16 @@ export async function noteAttachmentBytesForAccount(userId: string): Promise<num
        OR m."platformChatId" = (SELECT "telegramChatId" FROM "UserProfile" WHERE "userId" = ${userId})`;
   return Number(rows[0]?.bytes ?? 0);
 }
+
+// ── Recently deleted (29 Nov): a deleted note keeps its files ────────────────
+type FileTx = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
+export interface AttachmentCopy { id: string; kind: string; fileName: string; mimeType: string; data: string; byteSize: number; sha256: string; clientKey: string; createdAt: string }
+export async function attachmentsOfNoteIn(tx: FileTx, profileId: string, noteId: string): Promise<AttachmentCopy[]> {
+  const rows = await tx.novaNoteAttachment.findMany({ where: { noteId, profileId } });
+  return rows.map(r => ({ id: r.id, kind: r.kind, fileName: r.fileName, mimeType: r.mimeType, data: Buffer.from(r.bytes).toString("base64"), byteSize: r.byteSize, sha256: r.sha256, clientKey: r.clientKey, createdAt: r.createdAt.toISOString() }));
+}
+export async function putAttachmentsBackIn(tx: FileTx, profileId: string, noteId: string, rows: AttachmentCopy[]): Promise<void> {
+  for (const r of rows) {
+    await tx.novaNoteAttachment.create({ data: { id: r.id, profileId, noteId, kind: r.kind, fileName: r.fileName, mimeType: r.mimeType, bytes: Buffer.from(r.data, "base64"), byteSize: r.byteSize, sha256: r.sha256, clientKey: r.clientKey, createdAt: new Date(r.createdAt) } });
+  }
+}

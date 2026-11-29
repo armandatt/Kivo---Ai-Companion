@@ -61,6 +61,8 @@ export const planExecuted = async (userId: string, planId: string) => (await pri
 export interface PendingPlan {
   planId: string; summary: string[]; expiresAt: string; client: string; approvedAt: string | null;
   items?: unknown[]; changes?: unknown[]; declinedAt?: string | null; appliedAt?: string | null;
+  // The kinds of change it holds that trust settings cover (trust.ts), for "always allow this kind".
+  kinds?: string[];
 }
 
 export async function storePendingPlan(userId: string, grantId: string | null, plan: Omit<PendingPlan, "approvedAt">): Promise<void> {

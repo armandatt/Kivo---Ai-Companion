@@ -109,6 +109,8 @@ export function NovaHome({ view, refreshing }: Props) {
   const showNova = (open: boolean) => { setNovaOpen(open); try { localStorage.setItem(LAYOUT, open ? 'nova-shown' : 'nova-hidden') } catch { /* storage off */ } }
   // A session ending (here or on the focus screen) brings the flow up to date.
   useEffect(() => { if (live.ended) void day.load() }, [live.ended]) // eslint-disable-line react-hooks/exhaustive-deps
+  // A finish the reducer made and the learner undid: its toast goes.
+  const [autoUndone, setAutoUndone] = useState<string | null>(null)
   useEffect(() => {
     if (!novaOnPhone) return
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setNovaOnPhone(false) }
@@ -274,13 +276,21 @@ export function NovaHome({ view, refreshing }: Props) {
           {(live.session || ended) && (
             <div className="mt-5 space-y-4">
               {live.session && <FocusNow live={live} onAskNova={openNova} links={focusItem ? { notes: noteHref(focusItem), map: mapHref(focusItem) } : null} />}
+              {/* The session reducer finished the task (its planned time met): said once, with Undo. */}
+              {!live.session && live.ended?.flowItem?.completed && autoUndone !== live.ended.sessionId && (
+                <section className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-emerald-400/25 bg-emerald-400/[0.06] px-4 py-3 text-sm" role="status" data-auto-done={live.ended.flowItem.itemId}>
+                  <span className="text-foreground"><span className="font-medium">{live.ended.flowItem.title}</span> done · {minutesLabel(live.ended.flowItem.spentMinutes)}</span>
+                  <button type="button" disabled={day.busy} onClick={() => { const id = live.ended!.sessionId; void day.act({ action: 'undo_auto_done', itemId: live.ended!.flowItem!.itemId }).then(r => { if (r.ok) setAutoUndone(id) }) }}
+                    className="rounded-lg border border-white/12 px-2.5 py-1 text-xs font-medium hover:bg-white/5" data-auto-done-undo>Undo</button>
+                </section>
+              )}
               {!live.session && ended && (
                 <section className="rounded-2xl border border-nova/25 bg-nova/[0.05] px-4 py-3.5" role="status" data-session-ended={ended.id}>
                   <p className="text-sm text-foreground">You focused on <span className="font-medium">{ended.title}</span>{ended.spentMinutes ? ` for ${minutesLabel(ended.spentMinutes)}` : ''}. What next?</p>
                   <div className="mt-2.5 flex flex-wrap gap-2 text-sm">
-                    {/* The learner's own word that the task itself is finished: the task
-                        moves to Done on the board and the item is done for today. Never
-                        automatic; offered first when today's time on it is used up. */}
+                    {/* The learner's own word that the task itself is finished. A task
+                        whose planned time is met is finished by the session itself
+                        (session reducer); this is for one with no planned time, or not yet met. */}
                     {ended.kind === 'task' && ended.ref?.status !== 'done' && !ended.ref?.gone && (
                       <button type="button" disabled={day.busy} onClick={() => void day.act({ action: 'finish_task', itemId: ended.id })}
                         className={ended.minutes && (ended.spentMinutes ?? 0) >= ended.minutes ? 'rounded-lg bg-action px-3 py-1.5 font-semibold text-action-foreground hover:bg-action-hover' : 'rounded-lg border border-white/12 px-3 py-1.5 hover:bg-white/5'} data-ended-finished>Task finished</button>
@@ -301,7 +311,7 @@ export function NovaHome({ view, refreshing }: Props) {
             ) : (
               <Playground flow={flow} proposal={studio.proposal} thinking={studio.thinking} busy={day.busy} touched={day.touched}
                 sessionRunning={sessionRunning} starting={startingItem} starters={starters}
-                onOps={(l: FlowOp[]) => void day.ops(l)} onStart={(i, m) => void startItem(i, m)}
+                onOps={(l: FlowOp[]) => void day.ops(l)} onStart={(i, m) => void startItem(i, m)} onFinish={i => void day.act({ action: 'finish_task', itemId: i.id })}
                 onView={v => void day.act({ action: 'view', view: v }, { quiet: true })}
                 onApply={keep => nova.current?.apply(keep)} onDiscard={() => nova.current?.discard()}
                 onChange={() => { openNova(); nova.current?.fill('Change something: ') }}

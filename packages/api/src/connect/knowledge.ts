@@ -9,6 +9,7 @@
 //   inferred   keyword overlap computed here (similarity.ts), labelled so
 // Search is case-insensitive keyword matching: Kivo has no semantic index.
 
+import { MEMORY_LABEL_TEXT, memoryLine, memoryWorking, type MemoryStrength } from "../nova/engines/memory-strength";
 import { prisma } from "@repo/db/client";
 import { loadNovaKnowledgeMap } from "../nova/product/knowledge-map";
 import type { MapEdge, MapNode, NovaKnowledgeMapReady } from "../nova/product/knowledge-map.types";
@@ -109,7 +110,11 @@ export function nodeOut(n: MapNode, origin: string) {
   const base = { id: n.id, type, label: n.label, url: n.href ? `${origin}${n.href}` : linkTo(origin, type, rowId), subjectId: n.subjectId };
   switch (n.type) {
     case "subject":  return { ...base, parentSubjectId: n.parentId ?? null, counts: { topics: n.topics, notes: n.notes, savedPages: n.resources } };
-    case "topic":    return { ...base, subject: n.subjectName, parentTopicId: n.parentId ? `topic:${n.parentId}` : null, sessions: n.sessions, status: n.status ?? null, level: n.level, masteryPercentEstimate: n.masteryPercent, notes: n.notes, savedPages: n.resources, explanation: n.details?.explanation ?? null };
+    case "topic":    return { ...base, subject: n.subjectName, parentTopicId: n.parentId ? `topic:${n.parentId}` : null, sessions: n.sessions, status: n.status ?? null,
+      // Memory strength (MASTERY_V2): how likely the learner is to remember it today, the
+      // same figures and working as on Kivo. Status is their own word and separate.
+      ...(n.memory ? memoryOut(n.memory) : { level: n.level, masteryPercentEstimate: n.masteryPercent }),
+      notes: n.notes, savedPages: n.resources, explanation: n.details?.explanation ?? null };
     case "note":     return { ...base, subject: n.subjectName, topicName: n.topicName, filedUnderTopic: n.topicLinked, updatedAt: n.updatedAt };
     case "resource": return { ...base, subject: n.subjectName, topicName: n.topicName, pageUrl: n.url, site: n.domain };
     case "task":     return { ...base, status: n.status, dueDay: n.dueDay };
@@ -271,4 +276,15 @@ export async function coverage(l: ConnectLearner, origin: string, ws: WorkspaceR
 export async function profileOf(l: ConnectLearner) {
   const user = await prisma.user.findUnique({ where: { id: l.userId }, select: { name: true, email: true } });
   return { name: user?.name ?? null, email: user?.email ?? null };
+}
+
+// A topic's memory strength for an assistant: the numbers and the working, so
+// "why is this Shaky?" gets the same answer as on Kivo.
+function memoryOut(m: MemoryStrength) {
+  const w = memoryWorking(m);
+  return {
+    label: MEMORY_LABEL_TEXT[m.label], memoryStrength: m.percent, stabilityDays: m.stabilityDays, lastStudiedAt: m.lastStudiedAt, nextReviewAt: m.nextReviewAt,
+    earlyEstimate: m.early, why: memoryLine(m),
+    ...(w ? { howCalculated: [w.formula, w.mine, ...w.growth, w.review, "Only finished focus sessions of 10 minutes or more count; ratings are the learner's own, so this is an estimate, not a test score."] } : {}),
+  };
 }

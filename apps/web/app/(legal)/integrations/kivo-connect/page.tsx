@@ -60,7 +60,7 @@ const FAQ: Array<{ q: string; a: ReactNode }> = [
   { q: "Does it use my Nova credits?", a: "No. Kivo Connect doesn't call an AI model; your assistant does the thinking and writing on its own service. Tool calls are counted as tool calls (see above), not as Nova credits." },
   { q: "What can my assistant read?", a: "What the permissions you allow cover: your name and setup, workspaces, subjects and topics, notes, the Knowledge Map and your saved pages. It never sees your password, other accounts, or anything outside your Kivo." },
   { q: "Can it create or change my notes?", a: "Yes, if you allow it: create notes, add to them, link them, add subjects and topics, and save web pages. Each change is read back and reported." },
-  { q: "Do I approve changes?", a: "Deleting, moving, renaming or refiling, and any change touching more than 12 items, waits for you: the assistant gives you a Kivo link that lists each change by name, and you choose Approve or Decline. Smaller additions happen straight away, and your assistant may ask you before running them." },
+  { q: "Do I approve changes?", a: "You choose, on Kivo's AI Assistants page, for all assistants or for Claude and ChatGPT separately. By default note edits happen straight away (a version is saved first, and Activity has Undo), while deleting a note and moving or renaming wait for you. Deleting a subject or topic, and any change to more than 10 items, always waits. A deleted note goes to Recently deleted for 30 days; nothing is deleted for good through an assistant. Claude and ChatGPT may also ask before running a tool: that setting is in their app, not Kivo." },
   { q: "Can I disconnect it?", a: <>Any time. Open <strong>Settings › AI assistants</strong> in Kivo and choose Disconnect; access ends at once. An unused connection also lapses after 30 days.</> },
   { q: "Does it work across my whole Kivo?", a: "Yes. It sees every workspace and subject in the account you sign in with, and can be pointed at one workspace when you ask." },
   { q: "Are other MCP clients supported?", a: "Claude and ChatGPT are tested end to end. Other clients that add a remote MCP server with OAuth (dynamic registration and PKCE) should work, but Kivo hasn't tested them." },
@@ -227,7 +227,7 @@ export default function KivoConnectPage() {
             </div>
             <div className="rounded-2xl border border-white/8 p-5">
               <h3 className="font-semibold text-foreground">What waits for your approval</h3>
-              <p className="mt-1 text-sm text-foreground/60">Deleting, moving, renaming or refiling, and any change to more than 12 items. You get one Kivo link, see every change by name, and choose Approve or Decline.</p>
+              <p className="mt-1 text-sm text-foreground/60">By default: deleting, moving, renaming or refiling. Always: deleting a subject or topic, and any change to more than 10 items. You get one Kivo link, see every change by name, and choose Approve, Approve and always allow this kind of change, or Decline. Change the defaults on the AI Assistants page; note edits apply at once with Undo in Activity.</p>
               <ul className="mt-4 space-y-2">{approvals.map(([name, what]) => <li key={name} className="text-[13px] leading-snug text-foreground/75">{what}</li>)}</ul>
             </div>
             <div className="rounded-2xl border border-white/8 p-5">
@@ -312,7 +312,7 @@ export default function KivoConnectPage() {
               <p>Every change is read back from Kivo afterwards, and the result says what was created, updated, skipped or failed, with links. Repeating a request with the same key does not apply it twice, and a note that changed since the assistant read it is not overwritten.</p>
             </Reference>
             <Reference id="approval" title="Changes that need your approval">
-              <p>The assistant shows you what it wants to do and gives you one link. The page lists each change by name and place. Choose <strong>Approve</strong> and Kivo applies exactly that change; go back to the conversation and the assistant reads the result. Choose <strong>Decline</strong> and nothing happens. If anything changed in the meantime, nothing is applied and the assistant previews it again. Approvals expire after 30 minutes.</p>
+              <p>The assistant shows you what it wants to do and gives you one link. The page lists each change by name and place. Choose <strong>Approve</strong> and Kivo applies exactly that change; go back to the conversation and the assistant reads the result. Choose <strong>Approve and always allow this kind of change</strong> and that assistant won’t ask for it again (change it back on the AI Assistants page). Choose <strong>Decline</strong> and nothing happens. If anything changed in the meantime, nothing is applied and the assistant previews it again. Approvals expire after 30 minutes.</p>
               <p>Why a link and not a button in the chat: Claude and ChatGPT don't yet let a connected app ask you to approve something inside the conversation, so the approval happens on Kivo, where you are signed in.</p>
             </Reference>
             <Reference id="limits" title="Limits">

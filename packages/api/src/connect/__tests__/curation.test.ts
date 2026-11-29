@@ -95,8 +95,8 @@ describe("what needs the learner's approval (server-side rule)", () => {
   });
   test("a clear small addition does not; a large one does, counted in items", () => {
     expect(approvalNeeded([{ op: "create_note", title: "t", body: "b" }]).needed).toBe(false);
-    expect(approvalNeeded([{ op: "add_topics", subjectId: "s", names: Array.from({ length: 12 }, (_, i) => `t${i}`) }]).needed).toBe(false);
-    expect(approvalNeeded([{ op: "add_topics", subjectId: "s", names: Array.from({ length: 13 }, (_, i) => `t${i}`) }]).needed).toBe(true);
+    expect(approvalNeeded([{ op: "add_topics", subjectId: "s", names: Array.from({ length: 10 }, (_, i) => `t${i}`) }]).needed).toBe(false);
+    expect(approvalNeeded([{ op: "add_topics", subjectId: "s", names: Array.from({ length: 11 }, (_, i) => `t${i}`) }]).needed).toBe(true);
   });
   test("the change vocabulary is closed", () => {
     expect(ChangeSchema.safeParse({ op: "drop_table", name: "x" }).success).toBe(false);

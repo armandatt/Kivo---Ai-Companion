@@ -660,3 +660,26 @@ export async function searchNoteBodies(profileId: string, terms: string[], optio
 export async function recentNoteActivity(profileId: string, since: Date, take: number): Promise<Array<{ title: string; subjectId: string | null; topicName: string | null; updatedAt: Date }>> {
   return prisma.novaNote.findMany({ where: { profileId, updatedAt: { gte: since } }, orderBy: { updatedAt: "desc" }, take, select: { title: true, subjectId: true, topicName: true, updatedAt: true } });
 }
+
+// ── Recently deleted (29 Nov) ────────────────────────────────────────────────
+// A note an assistant deletes goes to Recently deleted first (note-trash.ts):
+// its row is read and deleted in the caller's transaction, and put back with
+// the same id on restore. JSON-safe (dates as ISO strings).
+type NoteTx = Pick<typeof prisma, "novaNote" | "novaSubject">;
+export interface NoteRowCopy { id: string; subjectId: string | null; topicName: string | null; title: string; body: string; createdAt: string; updatedAt: string }
+
+export async function takeNoteIn(tx: NoteTx, profileId: string, noteId: string): Promise<NoteRowCopy | null> {
+  const n = await tx.novaNote.findFirst({ where: { id: noteId, profileId }, select: { id: true, subjectId: true, topicName: true, title: true, body: true, createdAt: true, updatedAt: true } });
+  if (!n) return null;
+  await tx.novaNote.deleteMany({ where: { id: noteId, profileId } });
+  return { ...n, createdAt: n.createdAt.toISOString(), updatedAt: n.updatedAt.toISOString() };
+}
+
+// Its subject may have gone since: then it comes back filed under nothing.
+// false: a note with that id is back already (restored twice); nothing written.
+export async function putNoteBackIn(tx: NoteTx, profileId: string, n: NoteRowCopy): Promise<boolean> {
+  if (await tx.novaNote.findFirst({ where: { id: n.id }, select: { id: true } })) return false;
+  const subject = n.subjectId ? await tx.novaSubject.findFirst({ where: { id: n.subjectId, profileId }, select: { id: true } }) : null;
+  await tx.novaNote.create({ data: { id: n.id, profileId, subjectId: subject?.id ?? null, topicName: subject ? n.topicName : null, title: n.title, body: n.body, createdAt: new Date(n.createdAt) } });
+  return true;
+}

@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils'
 import { relativeDay } from '../format'
 import { restoreDeleted } from './map-structure-api'
 
-type Item = { id: string; kind: 'subject' | 'workspace' | 'topic'; title: string; deletedAt: string; expiresAt: string; holds: { subjects: number; topics: number; dates: number } }
+type Item = { id: string; kind: 'subject' | 'workspace' | 'topic' | 'note'; title: string; deletedAt: string; expiresAt: string; holds: { subjects: number; topics: number; dates: number } }
 const plural = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`
 
 export function RecentlyDeleted({ onClose, onRestored, className }: { onClose: () => void; onRestored: (said: string) => void; className?: string }) {
@@ -53,7 +53,7 @@ export function RecentlyDeleted({ onClose, onRestored, className }: { onClose: (
           <div key={item.id} className="flex items-center gap-3 rounded-xl border border-white/8 px-3 py-2.5" data-trash-item={item.id}>
             <div className="min-w-0 flex-1">
               <p className="truncate font-medium text-foreground" title={item.title}>{item.title}</p>
-              <p className="text-xs text-subtle">{item.kind === 'workspace' ? 'Map' : item.kind === 'topic' ? 'Topic' : 'Subject'} · {[item.holds.subjects && plural(item.holds.subjects, 'subject'), item.holds.topics && plural(item.holds.topics, 'topic')].filter(Boolean).join(', ') || 'empty'} · deleted {relativeDay(item.deletedAt)}</p>
+              <p className="text-xs text-subtle">{item.kind === 'workspace' ? 'Map' : item.kind === 'topic' ? 'Topic' : item.kind === 'note' ? 'Note' : 'Subject'} · {item.kind === 'note' ? 'deleted by an assistant' : [item.holds.subjects && plural(item.holds.subjects, 'subject'), item.holds.topics && plural(item.holds.topics, 'topic')].filter(Boolean).join(', ') || 'empty'} · deleted {relativeDay(item.deletedAt)}</p>
             </div>
             <button type="button" onClick={() => void restore(item)} disabled={busy !== null} className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-white/12 px-2.5 text-xs font-medium text-foreground hover:bg-white/5 disabled:opacity-50" data-trash-restore>
               {busy === item.id ? <Loader2 aria-hidden className="size-3.5 animate-spin" /> : <RotateCcw aria-hidden className="size-3.5" />} Restore

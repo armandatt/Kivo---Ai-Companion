@@ -52,3 +52,18 @@ export async function sessionsByTopic(profileId: string): Promise<Array<{ subjec
   });
   return rows.map(r => ({ subjectId: r.subjectId!, topicName: r.topicName!, sessions: r._count._all, minutes: r._sum.durationMinutes ?? 0 }));
 }
+
+// Memory strength's evidence (MASTERY_V2, 29 Nov): each topic's counted
+// sessions, oldest first, with the learner's "How did it go?". The newest
+// 2,000 finished sessions are read; older ones have long faded.
+export async function memoryHistory(profileId: string): Promise<Array<{ subjectId: string; topicName: string; at: Date; minutes: number; outcome: string | null }>> {
+  const rows = await prisma.novaStudySession.findMany({
+    where: { profileId, status: "completed", activityType: { not: SELF_REPORTED_ACTIVITY }, subjectId: { not: null }, topicName: { not: null }, durationMinutes: { gte: COUNTED_SESSION_MINUTES } },
+    orderBy: { sessionDate: "desc" }, take: 2_000,
+    select: { subjectId: true, topicName: true, sessionDate: true, durationMinutes: true, executionReport: true },
+  });
+  return rows.reverse().map(r => {
+    const o = (r.executionReport as { outcome?: unknown } | null)?.outcome;
+    return { subjectId: r.subjectId!, topicName: r.topicName!, at: new Date(r.sessionDate.getTime() + r.durationMinutes * 60_000), minutes: r.durationMinutes, outcome: typeof o === "string" ? o : null };
+  });
+}

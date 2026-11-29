@@ -16,6 +16,7 @@ import { usePathname } from 'next/navigation'
 import { Pause, Timer } from 'lucide-react'
 import type { NovaSessionView } from '@repo/api/nova/product/today.types'
 import { fetchSession } from './nova-api'
+import { PopOutButton } from './focus-follow'
 
 const RUNNING_SYNC_MS = 60_000
 // Pages that show the session themselves.
@@ -56,12 +57,15 @@ export function FocusPill() {
   const elapsed = v.elapsedSeconds + (running ? Math.max(0, Math.floor((now - session.at) / 1000)) : 0)
   const what = v.topicName ?? v.label ?? 'Focus'
   return (
-    <Link href="/focus" className="fixed bottom-4 right-4 z-40 inline-flex max-w-[min(22rem,calc(100vw-2rem))] items-center gap-2 rounded-full border border-nova/35 bg-card/95 px-3.5 py-2 text-sm shadow-lg backdrop-blur transition-colors hover:bg-card"
+    <div className="fixed bottom-4 right-4 z-40 flex items-center gap-1.5">
+    <PopOutButton className="rounded-full border border-white/15 bg-card/95 px-3 py-2 text-xs font-medium text-foreground/80 shadow-lg backdrop-blur hover:bg-card" label="Pop out" />
+    <Link href="/focus" className="inline-flex max-w-[min(22rem,calc(100vw-2rem))] items-center gap-2 rounded-full border border-nova/35 bg-card/95 px-3.5 py-2 text-sm shadow-lg backdrop-blur transition-colors hover:bg-card"
       aria-label={`${running ? 'Focus session running' : 'Focus session paused'}: ${what}, ${clock(elapsed)}. Open it.`} data-focus-pill>
       {running ? <Timer aria-hidden className="size-4 shrink-0 text-nova-ink" /> : <Pause aria-hidden className="size-4 shrink-0 text-amber-300" />}
       <span className="min-w-0 truncate text-foreground/85">{what}</span>
       <span className="shrink-0 font-mono tabular-nums text-foreground">{clock(elapsed)}</span>
       {!running && <span className="shrink-0 text-xs text-amber-200">Paused</span>}
     </Link>
+    </div>
   )
 }

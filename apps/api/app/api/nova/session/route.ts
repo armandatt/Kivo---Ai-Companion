@@ -29,7 +29,7 @@ export async function GET() {
   if (error) return error
   try {
     const { session, autoSaved } = await loadNovaSessionState(learner.platformChatId)
-    return NextResponse.json({ ok: true, session, ended: null, autoSaved })
+    return NextResponse.json({ ok: true, session, ended: null, autoSaved, features: { focusPip: (process.env.FOCUS_PIP ?? "on").toLowerCase() !== "off" } })
   } catch (err) {
     console.error("[nova/session]", err)
     return fail(500, "failed", "Could not load your session.")

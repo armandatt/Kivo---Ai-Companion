@@ -47,3 +47,14 @@ export function applyExactEdits(body: string, edits: Array<{ find: string; repla
   }
   return { ok: true, body: text };
 }
+
+// ── Recently deleted (29 Nov): a deleted note keeps its versions ─────────────
+type VersionTx = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
+export interface VersionCopy { id: string; title: string; body: string; reason: string; source: string; createdAt: string }
+export async function versionsOfNoteIn(tx: VersionTx, profileId: string, noteId: string): Promise<VersionCopy[]> {
+  const rows = await tx.novaNoteVersion.findMany({ where: { noteId, profileId }, select: { id: true, title: true, body: true, reason: true, source: true, createdAt: true } });
+  return rows.map(r => ({ ...r, createdAt: r.createdAt.toISOString() }));
+}
+export async function putVersionsBackIn(tx: VersionTx, profileId: string, noteId: string, rows: VersionCopy[]): Promise<void> {
+  if (rows.length) await tx.novaNoteVersion.createMany({ data: rows.map(r => ({ ...r, noteId, profileId, createdAt: new Date(r.createdAt) })), skipDuplicates: true });
+}

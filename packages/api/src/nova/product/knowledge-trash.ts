@@ -50,13 +50,15 @@ export interface TrashSnapshot {
   workspaces: Array<{ id: string; removed: boolean; row: Record<string, unknown> | null; subjectIds: string[] }>;
   // Filed under a deleted topic, left under its subject by the delete.
   topicFiled?: { notes: Filing[]; tasks: Filing[]; resources: Filing[] };
+  // A note deleted on its own (by an assistant, 29 Nov): note-trash.ts.
+  note?: Record<string, unknown>;
 }
 
-export type TrashKind = "subject" | "workspace" | "topic";
+export type TrashKind = "subject" | "workspace" | "topic" | "note";
 
 export interface TrashItem {
   id: string; kind: TrashKind; title: string; deletedAt: string; expiresAt: string;
-  holds: { subjects: number; topics: number; dates: number };
+  holds: { subjects: number; topics: number; dates: number; notes?: number };
 }
 
 // What is about to go, read inside the delete's transaction before it goes.
@@ -102,7 +104,7 @@ export async function topicFilingIn(tx: Tx, profileId: string, topics: Array<{ s
   return { notes: notes.filter(under), tasks: tasks.filter(under), resources: resources.filter(under) };
 }
 
-const holds = (s: TrashSnapshot) => ({ subjects: s.subjects.length, topics: s.topics.length, dates: s.dates.length });
+const holds = (s: TrashSnapshot) => ({ subjects: s.subjects.length, topics: s.topics.length, dates: s.dates.length, ...(s.note ? { notes: 1 } : {}) });
 
 // What they can bring back: not restored, not expired, newest first.
 export async function listTrash(profileId: string, now = new Date()): Promise<TrashItem[]> {
@@ -110,7 +112,7 @@ export async function listTrash(profileId: string, now = new Date()): Promise<Tr
     where: { profileId, restoredAt: null, expiresAt: { gt: now } }, orderBy: { deletedAt: "desc" }, take: 50,
   });
   return rows.map(r => ({
-    id: r.id, kind: r.kind === "workspace" || r.kind === "topic" ? r.kind : "subject", title: r.title,
+    id: r.id, kind: r.kind === "workspace" || r.kind === "topic" || r.kind === "note" ? r.kind : "subject", title: r.title,
     deletedAt: r.deletedAt.toISOString(), expiresAt: r.expiresAt.toISOString(), holds: holds(r.snapshot as unknown as TrashSnapshot),
   }));
 }

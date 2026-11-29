@@ -20,6 +20,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { serverSecret } from "../auth/secrets";
 import { approvalNeeded, applyChanges, previewChanges, stateOf, type ApprovalItem, type Change, type ChangeReport } from "./changes";
+import { loadTrust, trustKindOf, type TrustKind } from "./trust";
 import { approvePendingPlan, finishKeyed, markPlanApplied, pendingPlan, priorResult, recordKeyed, storePendingPlan } from "./audit";
 
 export const PLAN_MINUTES = 30;
@@ -62,7 +63,8 @@ export async function preview(ctx: { userId: string; grantId: string; profileId:
   if (report.status === "failed") return { planId: null, expiresAt: null, approvalRequired: approval.needed, approvalReasons: approval.why, approveUrl: null, summary, items, report };
   const expiresAt = new Date(now.getTime() + PLAN_MINUTES * 60_000).toISOString();
   const planId = planIdOf(ctx.userId, state.structure.version, state.notes, changes, expiresAt);
-  await storePendingPlan(ctx.userId, ctx.grantId, { planId, summary, items, expiresAt, client: ctx.clientName, ...(approval.needed && !holdsText(changes) ? { changes } : {}) });
+  const kinds = [...new Set(changes.map(c => trustKindOf(c.op)).filter((k): k is TrustKind => !!k))];
+  await storePendingPlan(ctx.userId, ctx.grantId, { planId, summary, items, expiresAt, client: ctx.clientName, kinds, ...(approval.needed && !holdsText(changes) ? { changes } : {}) });
   return { planId, expiresAt, approvalRequired: approval.needed, approvalReasons: approval.why, approveUrl: `${ctx.origin}/connect/approve?plan=${planId}`, summary, items, report };
 }
 
@@ -96,7 +98,7 @@ export async function execute(
     return { status: "changed", message: "The changes sent differ from the preview, or the learner's notes or map changed since. Nothing was done; here is a fresh preview.", preview: await preview(ctx, input.changes, now) };
   }
 
-  const needs = approvalNeeded(input.changes).needed;
+  const needs = approvalNeeded(input.changes, await loadTrust(ctx.userId, ctx.clientName)).needed;
   if (needs && !pending.approvedAt) {
     const answer = confirm ? await confirm(pending.summary) : null;
     if (answer !== true) {

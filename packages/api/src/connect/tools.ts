@@ -6,6 +6,8 @@
 // arguments. Every write goes through changes.ts or plans.ts, so through
 // Kivo's own writers. Reference: docs/integrations/KIVO_CONNECT_TOOL_REFERENCE.md.
 
+import { loadTrust } from "./trust";
+import { recordActivity } from "./activity";
 import { z } from "zod";
 import { loadStudyStructure } from "../nova/product/setup-edit";
 import { getNote, searchNoteBodies } from "../nova/product/notes";
@@ -82,7 +84,7 @@ async function structureAndWorkspace(ctx: ToolContext, ref?: string) {
 function reportOut(r: ChangeReport, origin: string) {
   return {
     status: r.status, counts: r.counts, verification: r.verification,
-    items: r.items.map(i => ({ ...i, ...(i.resource ? { resource: { ...i.resource, url: linkTo(origin, i.resource.type, i.resource.id) } } : {}) })),
+    items: r.items.map(({ undo: _undo, ...i }) => ({ ...i, ...(i.resource ? { resource: { ...i.resource, url: linkTo(origin, i.resource.type, i.resource.id) } } : {}) })),
   };
 }
 
@@ -119,7 +121,12 @@ function fromReport(ctx: ToolContext, report: ChangeReport, extra: Record<string
 }
 
 async function keyedApply(ctx: ToolContext, tool: string, key: string | undefined, changes: Change[]): Promise<ToolResult> {
-  return keyedRun(ctx, tool, key, async () => fromReport(ctx, await applyChanges(ctx.learner.profileId, changes)));
+  return keyedRun(ctx, tool, key, async () => {
+    const report = await applyChanges(ctx.learner.profileId, changes);
+    // Note edits, deletes and restructures made without asking go to Activity, with Undo (29 Nov).
+    await recordActivity({ userId: ctx.learner.userId, grantId: ctx.learner.grantId, clientName: ctx.learner.clientName }, report).catch(() => {});
+    return fromReport(ctx, report);
+  });
 }
 
 // ── Images into a note ───────────────────────────────────────────────────────
@@ -169,7 +176,7 @@ const NO_BYTES_HINT = "If the learner attached the image in this chat and you ca
 // Ordinary writes run at once; anything the server classes as bulk,
 // restructuring or destructive is previewed and needs the learner's approval.
 async function applyOrPreview(ctx: ToolContext, tool: string, key: string | undefined, changes: Change[]): Promise<ToolResult> {
-  const need = approvalNeeded(changes);
+  const need = approvalNeeded(changes, await loadTrust(ctx.learner.userId, ctx.learner.clientName));
   if (!need.needed) return keyedApply(ctx, tool, key, changes);
   const p = await preview(previewCtx(ctx), changes);
   if (!p.planId) return fail("invalid_input", "These changes cannot be made as given; nothing was changed.", { preview: { summary: p.summary, ...reportOut(p.report, ctx.origin) } });
@@ -351,7 +358,7 @@ export const TOOLS: ToolDef[] = [
     name: "update_note", title: "Edit, add to or rename a note", kind: "write", scopes: ["notes:write"], meta: { "openai/fileParams": ["files"] },
     description: "Writes. Changes an existing note in ONE of these ways per call. Always send baseUpdatedAt from get_note: if the note changed since, nothing is overwritten and you get a conflict.\n"
       + "1. edits [{ find, replace }]: replace exact passages (copy them from get_note, character for character). Each find must occur exactly once in the note, or nothing at all is changed and you are told which edit failed (missing, or found several times: give a longer passage). Applied at once. Use this to correct or rewrite part of a note.\n"
-      + `2. replaceBody: the note's whole new text. Applied at once only for a note under ${REPLACE_REVIEW_CHARS.toLocaleString("en-US")} characters that keeps at least half of its words; a longer note, or a replace removing more than half of the existing text, waits for the learner's approval on Kivo (approveUrl, planId, then check_approval). Prefer edits.\n`
+      + `2. replaceBody: the note's whole new text. By default an edit applies at once (a version is saved first; the learner can Undo on Kivo). If the learner set note edits to "Ask each time" on Kivo, a note over ${REPLACE_REVIEW_CHARS.toLocaleString("en-US")} characters, or a replace removing more than half of its words, waits for their approval (approveUrl, planId, then check_approval). Prefer edits.\n`
       + "3. appendText and/or images (screenshots, diagrams): added, nothing already there changed; at the end under a dated divider, or at the end of the section afterHeading. Images: images [{ data (base64) | url, caption }], or in ChatGPT the attached files. Text or an image already in the note is not added twice.\n"
       + "4. newTitle: renaming is reviewed by the learner (approveUrl, planId, check_approval).\n"
       + "Before every edit, replace or append the note's current text is kept as a version: restore_note_version puts it back. " + NO_BYTES_HINT,
@@ -433,7 +440,7 @@ export const TOOLS: ToolDef[] = [
   }),
   def({
     name: "delete_note", title: "Delete a note", kind: "structural", destructive: true, scopes: ["notes:write"],
-    description: "DESTRUCTIVE. Never deletes at once: returns a preview and a plan that the learner must approve (on Kivo or in your confirmation prompt), then execute_knowledge_changes deletes it. Only when the learner explicitly asked to delete this note.",
+    description: "DESTRUCTIVE. Only when the learner explicitly asked to delete this note. The note goes to Recently deleted on Kivo (restorable for 30 days), never deleted for good. By default it waits for the learner's approval (a preview and approveUrl; then check_approval). If they chose \"Allow always\" for deleting notes on Kivo's AI Assistants page, it is deleted at once and listed in their Activity with Undo.",
     input: { noteId: z.string().min(1).max(50) },
     handler: (a, ctx) => applyOrPreview(ctx, "delete_note", undefined, [{ op: "delete_note", noteId: rowId("note", a.noteId) }]),
   }),

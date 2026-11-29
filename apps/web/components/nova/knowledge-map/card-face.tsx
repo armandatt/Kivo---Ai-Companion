@@ -8,6 +8,7 @@
 import type { MapNode, MapNodeType } from '@repo/api/nova/product/knowledge-map.types'
 import { CARD } from './layout'
 import { radiusOf, thicknessOf } from './depth'
+import { MEMORY_LABEL_TEXT, memoryLine } from '@repo/api/nova/engines/memory-strength'
 import type { ReactNode } from 'react'
 
 export const FILL: Record<MapNodeType, string> = {
@@ -110,16 +111,20 @@ export function CardFace({ n, detail, folded, at = ORIGIN }: { n: MapNode; detai
     const [l1, l2] = detail === 1 && !folded ? twoLines(n.label, 21) : [short(n.label, 20), null]
     // A session filed without a mastery reading (Quick Focus filed later) is
     // still a session: say how many, never "No session yet" (item 3, 28 Nov).
-    const level = n.level && n.masteryPercent !== null ? `${LEVEL_TEXT[n.level]} · ${n.masteryPercent}%`
+    // Memory strength (MASTERY_V2) when sent: its label and today's %, or New.
+    const mem = n.memory
+    const level = mem ? (mem.label === 'new' ? (n.sessions > 0 ? `New · ${n.sessions} session${n.sessions === 1 ? '' : 's'}` : 'New') : `${MEMORY_LABEL_TEXT[mem.label]} · ${mem.percent}%${mem.early ? ' · early' : ''}`)
+      : n.level && n.masteryPercent !== null ? `${LEVEL_TEXT[n.level]} · ${n.masteryPercent}%`
       : n.sessions > 0 ? `${n.sessions} session${n.sessions === 1 ? '' : 's'}${n.focusedMinutes ? ` · ${n.focusedMinutes} min` : ''}` : 'No session yet'
     return (
       <>
+        {mem && <title>{memoryLine(mem)}</title>}
         {/* No session yet: the card lies flat (no slab, depth.ts) and its subject bar is hollow. */}
         <rect x={x0} y={y0} width={w} height={h} rx={14} fill={n.subjectName ? WASHED : SURFACE} stroke={n.subjectName ? 'var(--sc-edge)' : EDGE} strokeOpacity={n.subjectName ? 0.6 : 1} strokeWidth={1} vectorEffect="non-scaling-stroke" />
         {lit}
         {n.subjectName && (unstudied
           ? <rect x={x0 + 7.5} y={y0 + 11.5} width={2.5} height={h - 23} rx={1.25} fill="none" stroke="var(--sc)" strokeWidth={1.1} vectorEffect="non-scaling-stroke" />
-          : <rect x={x0 + 7} y={y0 + 11} width={3} height={h - 22} rx={1.5} fill="var(--sc)" />)}
+          : <rect x={x0 + 7} y={y0 + 11} width={n.status === 'completed' ? 4 : 3} height={h - 22} rx={1.5} fill="var(--sc)" />)}
         {detail >= 1 && <text x={x0 + 18} y={cy + (detail === 2 || folded || l2 ? -6 : 5)} className={text} fontSize={13} fontWeight={600}>{l1}</text>}
         {detail === 1 && l2 && <text x={x0 + 18} y={cy + 11} className={text} fontSize={13} fontWeight={600}>{l2}</text>}
         {/* Where it stands (item 7, 28 Nov): hollow not started, half in progress, check completed. */}
@@ -133,10 +138,10 @@ export function CardFace({ n, detail, folded, at = ORIGIN }: { n: MapNode; detai
               : (n.notes > 0 || n.resources > 0) && (
                 <text x={x1 - 12} y={cy + 9} textAnchor="end" {...meta}>{[n.notes > 0 && `${n.notes} ✎`, n.resources > 0 && `${n.resources} ↗`].filter(Boolean).join('  ')}</text>
               )}
-            {n.masteryPercent !== null && (
+            {(mem ? mem.percent : n.masteryPercent) !== null && (
               <>
                 <rect x={x0 + 18} y={cy + 16} width={barW} height={3} rx={1.5} fill="var(--map-line)" />
-                <rect x={x0 + 18} y={cy + 16} width={(barW * n.masteryPercent) / 100} height={3} rx={1.5} fill="var(--nova)" />
+                <rect x={x0 + 18} y={cy + 16} width={(barW * (mem ? mem.percent! : n.masteryPercent!)) / 100} height={3} rx={1.5} fill={mem ? 'var(--sc)' : 'var(--nova)'} data-memory-bar />
               </>
             )}
           </>
@@ -214,15 +219,16 @@ export function CardSurface({ n, detail, folded, lifted, at = ORIGIN, children }
   )
 }
 
-// A topic's status as a small mark in the card's corner (bug batch 28 Nov, item 7).
+// A topic's status as a small mark in the card's corner (bug batch 28 Nov,
+// item 7), in the subject's accent (29 Nov): status never recolours the card.
 function StatusGlyph({ cx, cy, status }: { cx: number; cy: number; status: 'not_started' | 'in_progress' | 'completed' }) {
   const r = 5
   return (
     <g data-topic-status={status} aria-hidden>
       {status === 'completed'
-        ? <><circle cx={cx} cy={cy} r={r} fill="var(--nova)" /><path d={`M ${cx - 2.4} ${cy} l 1.7 1.8 l 3.1 -3.4`} fill="none" stroke="var(--background)" strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round" /></>
-        : <><circle cx={cx} cy={cy} r={r} fill="none" stroke="var(--nova)" strokeOpacity={status === 'in_progress' ? 1 : 0.45} strokeWidth={1.2} vectorEffect="non-scaling-stroke" />
-          {status === 'in_progress' && <path d={`M ${cx} ${cy - r} A ${r} ${r} 0 0 1 ${cx} ${cy + r} Z`} fill="var(--nova)" />}</>}
+        ? <><circle cx={cx} cy={cy} r={r} fill="var(--sc, var(--nova))" /><path d={`M ${cx - 2.4} ${cy} l 1.7 1.8 l 3.1 -3.4`} fill="none" stroke="var(--background)" strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round" /></>
+        : <><circle cx={cx} cy={cy} r={r} fill="none" stroke="var(--sc, var(--nova))" strokeOpacity={status === 'in_progress' ? 1 : 0.55} strokeWidth={1.2} vectorEffect="non-scaling-stroke" />
+          {status === 'in_progress' && <path d={`M ${cx} ${cy - r} A ${r} ${r} 0 0 1 ${cx} ${cy + r} Z`} fill="var(--sc, var(--nova))" />}</>}
     </g>
   )
 }

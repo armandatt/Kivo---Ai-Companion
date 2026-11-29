@@ -247,7 +247,7 @@ function Proposal({ proposal, flow, busy, onApply, onDiscard, onChange }: {
   )
 }
 
-export function Playground({ flow, proposal, thinking, busy, touched, sessionRunning, starting, starters, onOps, onStart, onView, onApply, onDiscard, onChange, onAsk, onAdd, onPropose, onTakeDraft, composing = false, ready = null }: {
+export function Playground({ flow, proposal, thinking, busy, touched, sessionRunning, starting, starters, onOps, onStart, onFinish, onView, onApply, onDiscard, onChange, onAsk, onAdd, onPropose, onTakeDraft, composing = false, ready = null }: {
   flow: NovaDayView | null
   proposal: OpenProposal | null
   thinking: boolean
@@ -258,6 +258,7 @@ export function Playground({ flow, proposal, thinking, busy, touched, sessionRun
   starters: string[]
   onOps: (ops: FlowOp[]) => void
   onStart: (item: FlowItemView, minutes: number) => void
+  onFinish?: (item: FlowItemView) => void
   onView: (v: 'list' | 'schedule') => void
   onApply: (keep: number[] | null) => void
   onDiscard: () => void
@@ -330,7 +331,7 @@ export function Playground({ flow, proposal, thinking, busy, touched, sessionRun
           <div ref={list} className="rounded-2xl bg-background/30 p-1.5 backdrop-blur-sm">
             {flow.view === 'schedule'
               ? <div className="px-3 py-2"><FlowSchedule flow={flow} busy={busy} onOps={onOps} touched={touched} /></div>
-              : <FlowList flow={flow} busy={busy} touched={touched} onOps={onOps} onStart={onStart} starting={starting} sessionRunning={sessionRunning} />}
+              : <FlowList flow={flow} busy={busy} touched={touched} onOps={onOps} onStart={onStart} onFinish={onFinish} starting={starting} sessionRunning={sessionRunning} />}
           </div>
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 px-2 text-xs text-foreground/60">
             <form className="flex flex-wrap items-center gap-2" onSubmit={e => { e.preventDefault(); if (Number.isInteger(n) && n > 0 && n <= 1440) { onOps([{ op: 'fit', minutes: n }]); setLeft('') } }} data-fit-form>

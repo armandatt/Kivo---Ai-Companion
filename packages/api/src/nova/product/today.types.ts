@@ -282,11 +282,18 @@ export type NovaSessionResponse =
         // True when it ran more than two hours past its plan: its time waits
         // for the learner to confirm or trim it (confirm_time) before it counts.
         needsConfirm?: boolean;
+        // Applied to today's flow (session reducer, 29 Nov): the item it was
+        // on, its time against today's plan, and whether that finished it
+        // (a task meeting its planned time is done, with Undo).
+        flowItem?: { itemId: string; taskId: string | null; title: string; spentMinutes: number; plannedMinutes: number | null; completed: boolean } | null;
       } | null;
       // The learner's latest session, when it was paused and left past the
       // limit and so was saved for them (bug batch 28 Nov, item 1). Set until
       // they start another session; the page shows it once per session.
       autoSaved?: NovaAutoSavedSession | null;
+      // Switches the server sets (read at call time, so they change with no
+      // deploy): focusPip, the pop-out timer and the tab clock (FOCUS_PIP).
+      features?: { focusPip: boolean };
       // Set by "file": the finished session and the topic it is now on.
       filed?: { sessionId: string; subjectId: string; topicName: string; topicStatus?: "not_started" | "in_progress" | "completed" } | null;
     }

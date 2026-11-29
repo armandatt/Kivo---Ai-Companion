@@ -16,10 +16,16 @@ export const SOUNDS: Array<{ id: SoundId; name: string; hint: string }> = [
   { id: 'forest', name: 'Forest',      hint: 'Wind in leaves, a few birds' },
   { id: 'ocean',  name: 'Ocean',       hint: 'Slow waves' },
   { id: 'fire',   name: 'Fireplace',   hint: 'A low fire, crackling' },
-  { id: 'cafe',   name: 'Café',        hint: 'Murmur of a quiet café' },
+  { id: 'cafe',   name: 'Café',        hint: 'Quiet talk, a cup now and then' },
   { id: 'brown',  name: 'Brown noise', hint: 'Deep, even, for blocking out' },
   { id: 'white',  name: 'White noise', hint: 'Bright, even hiss' },
 ]
+
+// Each soundscape's level at the same slider position (29 Nov): measured
+// offline as K-weighted RMS of its steady layers (BS.1770's curve, the basis
+// of LUFS) and evened out to rain's, so switching sounds doesn't jump in
+// volume. Before: forest was 7.7 dB under rain, brown noise 5.1 dB over.
+export const LEVEL: Record<SoundId, number> = { rain: 1, ocean: 1, cafe: 1.4, forest: 2.3, fire: 0.78, brown: 0.56, white: 0.78 }
 
 // ── Noise, pure ───────────────────────────────────────────────────────────────
 // A seeded generator, so a test sees the same samples every run.
@@ -60,6 +66,20 @@ export function brownNoise(length: number, rand: () => number = Math.random): Fl
   return out
 }
 
+// A buffer that loops with no seam (29 Nov): generated `fade` samples longer,
+// its last `fade` samples blended into its start with equal-power weights, so
+// the sample after its end is the one its start continues from. Without it
+// brown noise jumped at every loop (a tick every 6 s).
+export function seamless(gen: Float32Array, length: number, fade: number): Float32Array<ArrayBuffer> {
+  const out = new Float32Array(length)
+  out.set(gen.subarray(0, length))
+  for (let i = 0; i < fade; i++) {
+    const t = (i + 0.5) / fade
+    out[i] = gen[i]! * Math.sin(t * Math.PI / 2) + gen[length + i]! * Math.cos(t * Math.PI / 2)
+  }
+  return out
+}
+
 // ── The engine ───────────────────────────────────────────────────────────────
 
 type Voice = { gain: GainNode; stop: () => void }
@@ -90,7 +110,7 @@ export class SoundEngine {
 
   setVolume(id: SoundId, volume: number) {
     const v = this.voices.get(id)
-    if (v) v.gain.gain.setTargetAtTime(clamp(volume), this.ctx.currentTime, 0.08)
+    if (v) v.gain.gain.setTargetAtTime(clamp(volume) * LEVEL[id], this.ctx.currentTime, 0.08)
   }
 
   start(id: SoundId, volume: number) {
@@ -99,7 +119,7 @@ export class SoundEngine {
     gain.gain.value = 0
     gain.connect(this.master)
     const stop = this.build(id, gain)
-    gain.gain.setTargetAtTime(clamp(volume), this.ctx.currentTime, FADE / 3)
+    gain.gain.setTargetAtTime(clamp(volume) * LEVEL[id], this.ctx.currentTime, FADE / 3)
     this.voices.set(id, { gain, stop })
   }
 
@@ -125,9 +145,10 @@ export class SoundEngine {
     if (cached) return cached
     const seconds = 6, rate = this.ctx.sampleRate
     const buf = this.ctx.createBuffer(2, seconds * rate, rate)
+    const fade = Math.round(rate * 0.25)
     for (let ch = 0; ch < 2; ch++) {
-      const data = kind === 'white' ? whiteNoise(buf.length) : kind === 'pink' ? pinkNoise(buf.length) : brownNoise(buf.length)
-      buf.copyToChannel(data, ch)
+      const gen = kind === 'white' ? whiteNoise(buf.length + fade) : kind === 'pink' ? pinkNoise(buf.length + fade) : brownNoise(buf.length + fade)
+      buf.copyToChannel(seamless(gen, buf.length, fade), ch)
     }
     return (this.buffers[kind] = buf)
   }
@@ -206,6 +227,29 @@ export class SoundEngine {
     }
   }
 
+  // A cup set down or a spoon against it: a few inharmonic partials, ringing briefly.
+  private clink(out: AudioNode, times: number) {
+    const pan = this.ctx.createStereoPanner()
+    pan.pan.value = (Math.random() * 2 - 1) * 0.85
+    pan.connect(out)
+    const base = 1800 + Math.random() * 1400
+    for (let k = 0; k < times; k++) {
+      const at = this.ctx.currentTime + 0.01 + k * (0.09 + Math.random() * 0.12)
+      const level = 0.018 + Math.random() * 0.02
+      for (const ratio of [1, 2.32, 4.25]) {
+        const osc = this.ctx.createOscillator()
+        const g = this.ctx.createGain()
+        osc.type = 'sine'; osc.frequency.value = base * ratio * (0.99 + Math.random() * 0.02)
+        const decay = (0.35 + Math.random() * 0.3) / ratio
+        g.gain.setValueAtTime(0, at)
+        g.gain.linearRampToValueAtTime(level / ratio, at + 0.002)
+        g.gain.exponentialRampToValueAtTime(0.0001, at + decay)
+        osc.connect(g).connect(pan)
+        osc.start(at); osc.stop(at + decay + 0.05)
+      }
+    }
+  }
+
   // ── The soundscapes ──
   private build(id: SoundId, out: GainNode): () => void {
     const nodes: AudioScheduledSourceNode[] = []
@@ -260,13 +304,42 @@ export class SoundEngine {
         break
       }
       case 'cafe': {
-        // Voices are mostly 200–1500 Hz; a slow wander makes it a room.
-        const g = this.ctx.createGain(); g.gain.value = 0.4
-        const bp = this.filter('bandpass', 650, 0.9)
-        keep(this.noise('pink')).connect(bp).connect(g).connect(out)
-        keep(this.lfo(bp.frequency, 0.21, 220))
-        keep(this.lfo(g.gain, 0.37, 0.1))
-        cancels.push(this.every(4, 14, () => this.burst(out, { kind: 'white', type: 'bandpass', freq: 3000 + Math.random() * 1500, q: 18, level: 0.07, attack: 0.002, decay: 0.35 })))
+        // A café, not wind (29 Nov). Wind is noise with a slow wobble; talk is
+        // noise shaped like vowels and cut into syllables. So: a soft room
+        // tone, six distant voices (two formant bands each, gated four or five
+        // times a second in phrases with pauses between), and now and then a
+        // cup or a spoon.
+        const room = this.ctx.createGain(); room.gain.value = 0.22
+        keep(this.noise('brown')).connect(this.filter('lowpass', 320)).connect(room).connect(out)
+        const distance = this.filter('lowpass', 2600)
+        const murmur = this.ctx.createGain(); murmur.gain.value = 0.9
+        distance.connect(murmur).connect(out)
+        for (let v = 0; v < 6; v++) {
+          const voice = this.ctx.createGain(); voice.gain.value = 0
+          const pan = this.ctx.createStereoPanner(); pan.pan.value = (Math.random() * 2 - 1) * 0.8
+          const low = this.filter('bandpass', 420 + Math.random() * 380, 3.5)
+          const high = this.filter('bandpass', 1100 + Math.random() * 900, 4)
+          const src = keep(this.noise('pink'))
+          src.connect(low).connect(voice); src.connect(high).connect(voice)
+          keep(this.lfo(low.frequency, 2 + Math.random() * 3, 90))
+          keep(this.lfo(high.frequency, 2.5 + Math.random() * 3, 220))
+          voice.connect(pan).connect(distance)
+          const level = 0.35 + Math.random() * 0.4
+          // A phrase: 4–14 syllables of 120–260 ms, then quiet until the next.
+          cancels.push(this.every(0.8, 4, () => {
+            let t = this.ctx.currentTime + 0.02
+            const syllables = 4 + Math.floor(Math.random() * 10)
+            for (let i = 0; i < syllables; i++) {
+              const len = 0.12 + Math.random() * 0.14
+              const peak = level * (0.55 + Math.random() * 0.45)
+              voice.gain.setTargetAtTime(peak, t, 0.025)
+              voice.gain.setTargetAtTime(peak * 0.15, t + len * 0.7, 0.03)
+              t += len + Math.random() * 0.06
+            }
+            voice.gain.setTargetAtTime(0, t, 0.08)
+          }))
+        }
+        cancels.push(this.every(3, 11, () => this.clink(out, Math.random() < 0.3 ? 2 : 1)))
         break
       }
     }

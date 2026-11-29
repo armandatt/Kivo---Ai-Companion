@@ -7,6 +7,7 @@
 
 import type { MapNode } from '@repo/api/nova/product/knowledge-map.types'
 import { STATE_LABEL, topicState, type StateTally } from './lens'
+import { MEMORY_LABEL_TEXT, memoryLine } from '@repo/api/nova/engines/memory-strength'
 
 export interface Status { label: string; tone: 'solid' | 'developing' | 'weak' | 'plain' | 'due'; percent: number | null }
 export interface Summary {
@@ -31,11 +32,14 @@ export function summaryOf(n: MapNode, o: { tally?: StateTally; when: (iso: strin
       st === 'milestone' ? { label: 'Milestone', tone: 'plain', percent: null }
       : st === 'organising' ? { label: 'Studied through its topics', tone: 'plain', percent: null }
       : st === 'unstudied' ? { label: 'Not studied yet', tone: 'plain', percent: null }
+      // Memory strength (MASTERY_V2), when the server sends it.
+      : n.memory ? { label: n.memory.label === 'new' ? 'New' : `${MEMORY_LABEL_TEXT[n.memory.label]}${n.memory.early ? ' · early estimate' : ''}`, tone: n.memory.label === 'strong' || n.memory.label === 'solid' ? 'solid' : n.memory.label === 'getting_there' ? 'developing' : n.memory.label === 'shaky' ? 'weak' : 'plain', percent: n.memory.percent }
       : { label: STATE_LABEL[st], tone: st === 'unrated' ? 'plain' : st, percent: n.masteryPercent }
     const more: Array<[string, string]> = []
     if (st !== 'milestone' && st !== 'organising') more.push(['Sessions', n.sessions ? String(n.sessions) : 'None yet'])
     if (n.lastStudiedAt) more.push(['Last studied', o.when(n.lastStudiedAt)])
-    if (n.reviewDue !== undefined && n.sessions > 0) more.push(['Review', n.reviewDue ? 'Due now' : 'Not due yet'])
+    if (n.memory && n.memory.sessions > 0) more.push(['Memory', memoryLine(n.memory)])
+    else if (n.reviewDue !== undefined && n.sessions > 0) more.push(['Review', n.reviewDue ? 'Due now' : 'Not due yet'])
     const d = n.details
     if (d?.weeks || d?.hoursPerWeek) more.push(['Effort (an estimate)', [d.weeks ? plural(d.weeks, 'week') : null, d.hoursPerWeek ? `${d.hoursPerWeek} h a week` : null].filter(Boolean).join(', ')])
     if (d?.completion) more.push(['Done when', d.completion])
