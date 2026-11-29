@@ -11,6 +11,8 @@ import { declinePendingPlan, pendingPlan, priorResult } from "@repo/api/connect/
 import { approveAndApply } from "@repo/api/connect/plans"
 //@ts-ignore
 import { profileForAccount } from "@repo/api/connect/learner"
+//@ts-ignore
+import { scopeOfClient, setTrust } from "@repo/api/connect/trust"
 import { fail, sameSiteProblem, sessionUser } from "../../../../../lib/connect/web-access"
 import { connectOrigin } from "../../../../../lib/connect/config"
 
@@ -34,6 +36,7 @@ export async function GET(_req: Request, { params }: Ctx) {
     plan: {
       planId: plan.planId, summary: plan.summary, items: plan.items ?? null, expiresAt: plan.expiresAt, client: plan.client,
       approvedAt: plan.approvedAt, declinedAt: plan.declinedAt ?? null,
+      alwaysKinds: Array.isArray(plan.kinds) ? plan.kinds : [],
       appliesOnApproval: Array.isArray(plan.changes) && plan.changes.length > 0,
       applied: result ? { status: result.status ?? null, counts: result.counts } : null,
       expired: new Date(plan.expiresAt) < new Date(),
@@ -60,6 +63,12 @@ export async function POST(req: Request, { params }: Ctx) {
 
   const profileId = await profileForAccount(user.userId)
   if (!profileId) return fail(403, "not_ready", "Finish setting up Kivo first.")
+  // "Approve and always allow this kind of change" (29 Nov): the kinds this
+  // plan holds that trust settings cover, allowed for this assistant from now on.
+  if (body.action === "approve_always") {
+    const plan = await pendingPlan(user.userId, id)
+    if (plan?.kinds?.length) for (const k of plan.kinds) await setTrust(user.userId, scopeOfClient(plan.client), k, true)
+  }
   const r = await approveAndApply({ userId: user.userId, profileId, origin: connectOrigin() }, id)
   console.log(JSON.stringify({ layer: "kivo_connect", event: "plan_approved", status: r.status, ms: Date.now() - started }))
   switch (r.status) {

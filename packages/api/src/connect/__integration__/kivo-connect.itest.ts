@@ -604,7 +604,10 @@ test("REGRESSION item 6: update_note edits, replaces, keeps versions, and undoes
   assert.equal(replaced.ok, true, JSON.stringify(replaced));
   assert.equal((await now()).body, "# Paxos\nPaxos has two phases.\nPhase one: prepare.\nPhase two: accept.\nRewritten whole.");
 
-  // PR #113 B.2: removing more than half of a short note's text waits for approval too.
+  // PR #113 B.2: removing more than half of a short note's text waits for approval too,
+  // when the learner has note edits on "Ask each time" (29 Nov: the default is Allow always).
+  const { setTrust } = await import("../trust.js");
+  await setTrust(c.ctx.learner.userId, "all", "note_edit", false);
   const wiped = await call("update_note", { noteId: id, replaceBody: "Something else entirely.", baseUpdatedAt: (await now()).updatedAt }, c.ctx);
   assert.equal(wiped.error, "approval_required", JSON.stringify(wiped));
   assert.match((await now()).body, /Rewritten whole/, "nothing replaced before approval");
@@ -615,7 +618,7 @@ test("REGRESSION item 6: update_note edits, replaces, keeps versions, and undoes
   assert.equal((await call("restore_note_version", { noteId: id }, c.ctx)).ok, true);
   assert.equal((await now()).body, made.note.body);
 
-  // A long note is not replaced whole without the learner's approval.
+  // A long note is not replaced whole without the learner's approval (edits on "Ask each time").
   const long = await createNote(c.learner.profileId, { title: "Long Paxos", body: "x".repeat(2_500) });
   assert.ok(long.ok); if (!long.ok) return;
   const asked = await call("update_note", { noteId: long.note.id, replaceBody: "short", baseUpdatedAt: long.note.updatedAt }, c.ctx);
@@ -637,6 +640,7 @@ test("REGRESSION item 6: update_note edits, replaces, keeps versions, and undoes
   assert.equal(pv.data?.approvalRequired, true, JSON.stringify(pv).slice(0, 300));
   const raw = await call("execute_knowledge_changes", { planId: pv.data!.planId, expiresAt: pv.data!.expiresAt, changes: [{ op: "replace_note_body", noteId: id, body: "sneaky", baseUpdatedAt: (await now()).updatedAt }] }, c.ctx);
   assert.notEqual((await now()).body, "sneaky", JSON.stringify(raw).slice(0, 300));
+  await setTrust(c.ctx.learner.userId, "all", "note_edit", null);
 });
 
 // Bug batch 28 Nov, item 7: an assistant reads and sets where a topic stands.

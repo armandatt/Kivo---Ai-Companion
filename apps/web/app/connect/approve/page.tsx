@@ -14,7 +14,7 @@ import { AuthError, AuthNotice, AuthShell, authPrimaryButtonClass } from '@/comp
 type Item = { action: string; kind: string; name: string; where: string | null; to: string | null; detail: string | null; destructive: boolean; text: string }
 type Plan = {
   planId: string; summary: string[]; items: Item[] | null; expiresAt: string; client: string
-  approvedAt: string | null; declinedAt: string | null; appliesOnApproval: boolean
+  approvedAt: string | null; declinedAt: string | null; appliesOnApproval: boolean; alwaysKinds?: string[]
   applied: { status: string | null; counts: Record<string, number> } | null; expired: boolean
 }
 type Outcome = 'applied' | 'approved' | 'declined' | null
@@ -44,7 +44,7 @@ function Approve() {
   const id = useSearchParams().get('plan') ?? ''
   const [plan, setPlan] = useState<Plan | null>(null)
   const [error, setError] = useState('')
-  const [busy, setBusy] = useState<'approve' | 'decline' | null>(null)
+  const [busy, setBusy] = useState<'approve' | 'approve_always' | 'decline' | null>(null)
   const [outcome, setOutcome] = useState<Outcome>(null)
   const [result, setResult] = useState<Plan['applied']>(null)
 
@@ -58,12 +58,12 @@ function Approve() {
       .catch(() => setError("Couldn't reach Kivo. Reload to try again."))
   }, [id])
 
-  async function send(action: 'approve' | 'decline') {
+  async function send(action: 'approve' | 'approve_always' | 'decline') {
     setBusy(action); setError('')
     const r = await fetch(`/api/connect/plans/${encodeURIComponent(id)}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action }) }).catch(() => null)
     const b = r ? await r.json().catch(() => null) : null
     if (b?.ok) { setOutcome(b.status); if (b.result) setResult(b.result) }
-    else setError(b?.message ?? (action === 'approve' ? "Couldn't approve. Nothing was changed." : "Couldn't record that. Nothing was changed."))
+    else setError(b?.message ?? (action !== 'decline' ? "Couldn't approve. Nothing was changed." : "Couldn't record that. Nothing was changed."))
     setBusy(null)
   }
 
@@ -94,7 +94,7 @@ function Approve() {
           <AuthError>This plan has expired. Ask {plan.client} to preview the changes again.</AuthError>
         ) : (
           <>
-            {destructive && <AuthError>This deletes something. Deleted notes can&rsquo;t be restored from here.</AuthError>}
+            {destructive && <AuthError>This deletes something. A deleted note goes to Recently deleted on Kivo for 30 days.</AuthError>}
             {error && <AuthError>{error}</AuthError>}
             <div className="flex gap-2">
               <button type="button" disabled={busy !== null} onClick={() => send('approve')} className={`${authPrimaryButtonClass} flex-1`}>
@@ -104,7 +104,12 @@ function Approve() {
                 {busy === 'decline' ? 'Declining…' : 'Decline'}
               </button>
             </div>
-            <p className="text-ink-300">Expires {new Date(plan.expiresAt).toLocaleTimeString()}.</p>
+            {plan.appliesOnApproval && (plan.alwaysKinds?.length ?? 0) > 0 && (
+              <button type="button" disabled={busy !== null} onClick={() => send('approve_always')} className="w-full rounded-lg border border-white/15 px-4 py-2.5 text-sm font-medium text-ink-100 hover:bg-white/5 disabled:opacity-50" data-approve-always>
+                {busy === 'approve_always' ? 'Applying…' : `Approve and always allow this kind of change from ${plan.client}`}
+              </button>
+            )}
+            <p className="text-ink-300">Expires {new Date(plan.expiresAt).toLocaleTimeString()}. You can change what assistants may do without asking on the AI Assistants page.</p>
           </>
         )}
       </div>

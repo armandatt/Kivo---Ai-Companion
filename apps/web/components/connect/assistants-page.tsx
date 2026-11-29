@@ -12,6 +12,7 @@ import Link from 'next/link'
 import { ArrowRight, ArrowUpRight, BookOpen, ChevronDown, Check, Copy, FilePlus2, Loader2, Plug, ShieldCheck, Sparkles, Unplug, X } from 'lucide-react'
 import { ASSISTANTS, assistantOf, canWrite, newConnection, since, type Assistant, type AssistantId, type Connection } from './assistants-model'
 import { MCP_URL, mcpAddressFor } from './mcp-clients'
+import { TrustSettings } from './trust-settings'
 import { cn } from '@/lib/utils'
 
 const POLL_MS = 3_000
@@ -100,8 +101,10 @@ export function AssistantsPage() {
         </ul>
       </section>
 
+      <TrustSettings />
+
       <p className="mt-10 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-foreground/45">
-        <span className="inline-flex items-center gap-1"><ShieldCheck aria-hidden className="size-3.5" /> Nothing connects until you press Allow, and you can disconnect at any time. Deleting, moving or renaming always waits for your approval.</span>
+        <span className="inline-flex items-center gap-1"><ShieldCheck aria-hidden className="size-3.5" /> Nothing connects until you press Allow, and you can disconnect at any time. Note edits apply at once with Undo; deleting and moving wait for you unless you allow them above.</span>
         <Link href="/integrations/kivo-connect" className="underline-offset-2 hover:text-foreground hover:underline">Full guide and every tool</Link>
       </p>
     </div>
@@ -305,7 +308,7 @@ function ConnectionRow({ c, onGone }: { c: Connection; onGone: (list: Connection
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-medium text-foreground">{c.client}</span>
         <span className="block text-xs text-foreground/50">
-          {canWrite(c) ? 'Read & add' : 'Read only'} · {c.lastUsedAt ? `used ${since(c.lastUsedAt)}` : `connected ${since(c.connectedAt)}`}
+          {canWrite(c) ? 'Read & add' : 'Read only'} · connected since {new Date(c.connectedAt).toLocaleDateString()}{c.lastUsedAt ? ` · used ${since(c.lastUsedAt)}` : ''}
         </span>
         {err && <span role="alert" className="block text-xs text-amber-200">{err}</span>}
       </span>

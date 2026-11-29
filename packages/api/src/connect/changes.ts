@@ -16,7 +16,7 @@
 import { z } from "zod";
 import { applyStudyEdits, checkStudyEdits, loadStudyStructure } from "../nova/product/setup-edit";
 import type { StudyEdit, StudyStructure } from "../nova/product/setup-edit.types";
-import { createNote, deleteNote, getNote, noteHeads, searchNoteBodies, updateNote } from "../nova/product/notes";
+import { createNote, getNote, noteHeads, searchNoteBodies, updateNote } from "../nova/product/notes";
 import { NOTE_BODY_MAX, NOTE_TITLE_MAX, NOTE_TOPIC_MAX } from "../nova/product/notes.types";
 import { linkedTitles, linkKey } from "../nova/product/note-links";
 import { appendToBody } from "../nova/product/note-capture";
@@ -24,12 +24,15 @@ import { flat } from "./similarity";
 import { applyExactEdits, noteVersion, saveNoteVersion } from "../nova/product/note-versions";
 import { prisma } from "@repo/db/client";
 import { insertAt, sectionEnd } from "./images";
+import { deleteNoteToTrash } from "../nova/product/note-trash";
+import { trustKindOf, type Trust } from "./trust";
 
 export const CHANGES_MAX = 60;
 // More than this many items changed in one request is a bulk change: preview
 // and approval first. Counted in items (a subject, a topic, a note), so a
 // tree of forty topics sent as one add_topics is still forty.
-export const ORDINARY_MAX = 12;
+// More than 10 items always asks (29 Nov, trust settings: not configurable).
+export const ORDINARY_MAX = 10;
 export const unitsOf = (c: { op: string; names?: string[]; topics?: string[] }) =>
   c.op === "add_topics" ? (c.names?.length ?? 1) : c.op === "add_subject" ? 1 + (c.topics?.length ?? 0) : 1;
 
@@ -93,12 +96,16 @@ export const DESTRUCTIVE = new Set<Change["op"]>(["remove_topic", "remove_subjec
 export const RESTRUCTURE = new Set<Change["op"]>(["rename_subject", "rename_topic", "rename_note", "move_subject", "move_topic", "file_note"]);
 const STRUCTURE = new Set<Change["op"]>(["add_subject", "add_topics", "describe_topic", "rename_subject", "rename_topic", "move_subject", "move_topic", "remove_topic", "remove_subject"]);
 
-// Server-side rule for when a human must approve first (Class 3).
-export function approvalNeeded(changes: Change[]): { needed: boolean; why: string[] } {
+// Server-side rule for when a human must approve first (Class 3). With the
+// learner's trust settings (trust.ts), a kind of change they allow always
+// runs without asking; deleting a subject or a topic, and more than
+// ORDINARY_MAX items at once, always ask.
+export function approvalNeeded(changes: Change[], trust?: Trust): { needed: boolean; why: string[] } {
   const why: string[] = [];
-  if (changes.some(c => DESTRUCTIVE.has(c.op))) why.push("it deletes something");
-  if (changes.some(c => RESTRUCTURE.has(c.op))) why.push("it moves, renames or refiles existing items");
-  if (changes.some(c => c.op === "replace_note_body")) why.push("it replaces the whole text of a note");
+  const asks = (c: Change) => { const k = trustKindOf(c.op); return !k || !trust || !trust[k]; };
+  if (changes.some(c => DESTRUCTIVE.has(c.op) && asks(c))) why.push("it deletes something");
+  if (changes.some(c => RESTRUCTURE.has(c.op) && asks(c))) why.push("it moves, renames or refiles existing items");
+  if (changes.some(c => c.op === "replace_note_body" && asks(c))) why.push("it replaces the whole text of a note");
   const units = changes.reduce((n, c) => n + unitsOf(c), 0);
   if (units > ORDINARY_MAX) why.push(`it changes ${units} items at once (more than ${ORDINARY_MAX})`);
   return { needed: why.length > 0, why };
@@ -118,7 +125,14 @@ export function topicById(st: StudyStructure, tid: string) {
 // ── Outcome ──────────────────────────────────────────────────────────────────
 
 export type ItemStatus = "created" | "updated" | "deleted" | "skipped" | "failed" | "planned";
-export interface ItemResult { index: number; op: Change["op"]; status: ItemStatus; message: string; resource?: { type: "subject" | "topic" | "note"; id: string; title: string } }
+// How a change is undone on Kivo (connect/activity.ts): the note's earlier
+// version, its copy in Recently deleted, or the title or filing it had.
+export type Undo =
+  | { kind: "version"; noteId: string; versionId: string }
+  | { kind: "trash"; trashId: string }
+  | { kind: "rename_note"; noteId: string; title: string }
+  | { kind: "file_note"; noteId: string; subjectId: string | null; topicName: string | null };
+export interface ItemResult { index: number; op: Change["op"]; status: ItemStatus; message: string; resource?: { type: "subject" | "topic" | "note"; id: string; title: string }; undo?: Undo }
 
 export interface ChangeReport {
   status: "completed" | "completed_with_warnings" | "failed" | "conflict" | "preview";
@@ -533,7 +547,7 @@ async function applyNoteChange(profileId: string, index: number, c: Change, st: 
       const versionId = await saveNoteVersion(profileId, note, c.op === "replace_note_body" ? "replace" : "edit");
       const res = await updateNote(profileId, note.id, { body, baseUpdatedAt: note.updatedAt });
       if (!res.ok) return { index, op: c.op, status: "failed", message: res.error === "conflict" ? "The note changed while this was being saved. Nothing was overwritten." : res.message, resource: at };
-      return { index, op: c.op, status: "updated", message: `${c.op === "replace_note_body" ? "Replaced the text of" : "Edited"} "${res.note.title}". The previous text is kept (version ${versionId}); restore_note_version undoes it.`, resource: { type: "note", id: res.note.id, title: res.note.title } };
+      return { index, op: c.op, status: "updated", message: `${c.op === "replace_note_body" ? "Replaced the text of" : "Edited"} "${res.note.title}" (version saved, undo on Kivo; restore_note_version also undoes it).`, resource: { type: "note", id: res.note.id, title: res.note.title }, undo: { kind: "version", noteId: note.id, versionId } };
     }
     case "restore_note_version": {
       const note = await getNote(profileId, c.noteId);
@@ -557,7 +571,7 @@ async function applyNoteChange(profileId: string, index: number, c: Change, st: 
       const base = c.baseUpdatedAt ?? note.updatedAt;
       const res = await updateNote(profileId, note.id, { ...(sub.id !== undefined ? { subjectId: sub.id } : {}), ...(c.topicName !== undefined ? { topicName: c.topicName } : {}), baseUpdatedAt: base });
       if (!res.ok) return fail(res.error === "conflict" ? "The note changed since it was read. Nothing was overwritten." : res.message);
-      return { index, op: c.op, status: "updated", message: `Filed "${res.note.title}" under ${res.note.subjectName ?? "nothing"}${res.note.topicName ? ` › ${res.note.topicName}` : ""}.`, resource: { type: "note", id: res.note.id, title: res.note.title } };
+      return { index, op: c.op, status: "updated", message: `Filed "${res.note.title}" under ${res.note.subjectName ?? "nothing"}${res.note.topicName ? ` › ${res.note.topicName}` : ""} (undo on Kivo).`, resource: { type: "note", id: res.note.id, title: res.note.title }, undo: { kind: "file_note", noteId: note.id, subjectId: note.subjectId ?? null, topicName: note.topicName ?? null } };
     }
     case "link_notes": {
       const note = await getNote(profileId, c.fromNoteId);
@@ -582,13 +596,15 @@ async function applyNoteChange(profileId: string, index: number, c: Change, st: 
       if (note.title === c.title.trim().replace(/\s+/g, " ")) return { index, op: c.op, status: "skipped", message: `The note is already called “${note.title}”.`, resource: { type: "note", id: note.id, title: note.title } };
       const res = await updateNote(profileId, note.id, { title: c.title, baseUpdatedAt: c.baseUpdatedAt ?? note.updatedAt });
       if (!res.ok) return fail(res.error === "conflict" ? "The note changed since it was read. Nothing was overwritten." : res.message);
-      return { index, op: c.op, status: "updated", message: `Renamed “${note.title}” to “${res.note.title}”.`, resource: { type: "note", id: res.note.id, title: res.note.title } };
+      return { index, op: c.op, status: "updated", message: `Renamed “${note.title}” to “${res.note.title}” (undo on Kivo).`, resource: { type: "note", id: res.note.id, title: res.note.title }, undo: { kind: "rename_note", noteId: note.id, title: note.title } };
     }
     case "delete_note": {
       const note = await getNote(profileId, c.noteId);
       if (!note) return { index, op: c.op, status: "skipped", message: "That note was already gone." };
-      return (await deleteNote(profileId, c.noteId))
-        ? { index, op: c.op, status: "deleted", message: `Deleted note "${note.title}".`, resource: { type: "note", id: note.id, title: note.title } }
+      // Never for good (29 Nov): to Recently deleted, restorable for 30 days.
+      const gone = await deleteNoteToTrash(profileId, c.noteId);
+      return gone
+        ? { index, op: c.op, status: "deleted", message: `Deleted note "${note.title}". It is in Recently deleted on Kivo for 30 days (Undo on Kivo).`, resource: { type: "note", id: note.id, title: note.title }, undo: { kind: "trash", trashId: gone.trashId } }
         : fail("The note could not be deleted.");
     }
     default: return fail("Not a note change.");

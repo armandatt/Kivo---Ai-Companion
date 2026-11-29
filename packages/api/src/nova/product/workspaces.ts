@@ -20,6 +20,7 @@
 // The workspace row owns no learning data. Its subjects keep living in
 // Knowledge, the Map and the Planner whatever happens to it.
 
+import { putNoteCopyBackIn } from "./note-trash";
 import { prisma } from "@repo/db/client";
 import { dayKey, resolveTimezone } from "../engines/learner-calendar";
 import { checkWorkspacePlan, planWrites, readStoredPlan, type WorkspacePlan } from "./workspace-plan";
@@ -742,6 +743,7 @@ export async function restoreKnowledge(profileId: string, trashId: string, now =
   try {
     return await prisma.$transaction(async tx => {
       const { title, snapshot } = await claimIn(tx, profileId, trashId, now);
+      if (snapshot.note) { await putNoteCopyBackIn(tx, profileId, snapshot.note); return { ok: true as const, title, renamed: [], left: [] }; }
       const { renamed, left } = await putBackIn(tx, profileId, snapshot);
       const back = new Set(snapshot.subjects.map(s => s.id as string));
       for (const w of snapshot.workspaces) {

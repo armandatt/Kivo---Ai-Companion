@@ -245,3 +245,16 @@ export async function imagesByKeys(profileId: string, clientKeys: string[]): Pro
   const rows = await prisma.novaNoteImage.findMany({ where: { profileId, clientKey: { in: clientKeys } }, select: { id: true, noteId: true, clientKey: true, bytes: true } });
   return rows.map(r => ({ ...r, bytes: new Uint8Array(r.bytes) }));
 }
+
+// ── Recently deleted (29 Nov): a deleted note keeps its images ───────────────
+type ImageTx = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
+export interface ImageCopy { id: string; mimeType: string; data: string; width: number; height: number; sourceUrl: string | null; sourceTitle: string | null; page: number | null; clientKey: string; createdAt: string }
+export async function imagesOfNoteIn(tx: ImageTx, profileId: string, noteId: string): Promise<ImageCopy[]> {
+  const rows = await tx.novaNoteImage.findMany({ where: { noteId, profileId } });
+  return rows.map(r => ({ id: r.id, mimeType: r.mimeType, data: Buffer.from(r.bytes).toString("base64"), width: r.width, height: r.height, sourceUrl: r.sourceUrl, sourceTitle: r.sourceTitle, page: r.page, clientKey: r.clientKey, createdAt: r.createdAt.toISOString() }));
+}
+export async function putImagesBackIn(tx: ImageTx, profileId: string, noteId: string, rows: ImageCopy[]): Promise<void> {
+  for (const r of rows) {
+    await tx.novaNoteImage.create({ data: { id: r.id, profileId, noteId, mimeType: r.mimeType, bytes: Buffer.from(r.data, "base64"), width: r.width, height: r.height, sourceUrl: r.sourceUrl, sourceTitle: r.sourceTitle, page: r.page, clientKey: r.clientKey, createdAt: new Date(r.createdAt) } });
+  }
+}

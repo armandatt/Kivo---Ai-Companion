@@ -35,6 +35,8 @@ model User {
   novaExtensionConnections NovaExtensionConnection[]
   connectGrants            NovaConnectGrant[]
   connectAudit             NovaConnectAudit[]
+  connectTrust             NovaConnectTrust[]
+  connectActivity          NovaConnectActivity[]
 
   userProfile UserProfile?
   workoutLogs       WorkoutLog[]
@@ -1605,6 +1607,46 @@ model NovaConnectAudit {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, idempotencyKey])
+  @@index([userId, createdAt])
+}
+
+// What an assistant may change without asking first (29 Nov). One row per
+// account, scope ("all", or one assistant: "claude", "chatgpt", "other") and
+// kind of change; no row is the default (connect/trust.ts). Bulk changes and
+// deleting subjects or topics always ask, whatever is stored here.
+model NovaConnectTrust {
+  id        String   @id @default(cuid())
+  userId    String
+  scope     String
+  // "note_edit" | "note_delete" | "restructure"
+  action    String
+  allow     Boolean
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, scope, action])
+}
+
+// A change an assistant made without asking, and how to undo it: the note's
+// earlier version, its copy in Recently deleted, or the name or filing it had.
+// No note text. Only connect/activity.ts writes it.
+model NovaConnectActivity {
+  id        String    @id @default(cuid())
+  userId    String
+  grantId   String?
+  client    String
+  // "note_edit" | "note_delete" | "restructure"
+  action    String
+  op        String
+  title     String
+  noteId    String?
+  undo      Json?
+  createdAt DateTime  @default(now())
+  undoneAt  DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
   @@index([userId, createdAt])
 }
 
