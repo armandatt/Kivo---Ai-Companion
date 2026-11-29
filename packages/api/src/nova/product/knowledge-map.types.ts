@@ -57,6 +57,10 @@ export type MapNode =
       sessions: number;
       // Their minutes together. Absent from an older API.
       focusedMinutes?: number;
+      // Memory strength (MASTERY_V2, 29 Nov; engines/memory-strength.ts): how
+      // likely they are to remember it today, with the working. Absent when
+      // the flag is off or on an older API: the card shows the old estimate.
+      memory?: import("../engines/memory-strength").MemoryStrength;
       // Where it stands (bug batch 28 Nov, item 7): the learner's word when
       // statusSet, else implied (in_progress once it has a session). Absent
       // from an older API.

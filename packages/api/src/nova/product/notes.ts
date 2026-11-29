@@ -665,7 +665,7 @@ export async function recentNoteActivity(profileId: string, since: Date, take: n
 // A note an assistant deletes goes to Recently deleted first (note-trash.ts):
 // its row is read and deleted in the caller's transaction, and put back with
 // the same id on restore. JSON-safe (dates as ISO strings).
-type NoteTx = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
+type NoteTx = Pick<typeof prisma, "novaNote" | "novaSubject">;
 export interface NoteRowCopy { id: string; subjectId: string | null; topicName: string | null; title: string; body: string; createdAt: string; updatedAt: string }
 
 export async function takeNoteIn(tx: NoteTx, profileId: string, noteId: string): Promise<NoteRowCopy | null> {
@@ -676,7 +676,10 @@ export async function takeNoteIn(tx: NoteTx, profileId: string, noteId: string):
 }
 
 // Its subject may have gone since: then it comes back filed under nothing.
-export async function putNoteBackIn(tx: NoteTx, profileId: string, n: NoteRowCopy): Promise<void> {
+// false: a note with that id is back already (restored twice); nothing written.
+export async function putNoteBackIn(tx: NoteTx, profileId: string, n: NoteRowCopy): Promise<boolean> {
+  if (await tx.novaNote.findFirst({ where: { id: n.id }, select: { id: true } })) return false;
   const subject = n.subjectId ? await tx.novaSubject.findFirst({ where: { id: n.subjectId, profileId }, select: { id: true } }) : null;
   await tx.novaNote.create({ data: { id: n.id, profileId, subjectId: subject?.id ?? null, topicName: subject ? n.topicName : null, title: n.title, body: n.body, createdAt: new Date(n.createdAt) } });
+  return true;
 }

@@ -223,6 +223,20 @@ export async function runNovaSessionCommand(
       if (needsTimeConfirm(studied, abandonmentPlanMinutes(active.plannedDurationMinutes)) && await markUnconfirmed(profileId, active.id, now)) {
         ended = { ...ended, counted: false, needsConfirm: true };
       }
+      // Calibration (MASTERY_V2): what Kivo predicted just before this rated session.
+      if (command.outcome && active.subjectId && active.topicName) {
+        try {
+          const { memoryEnabled, memoryKey } = await import("./memory");
+          if (memoryEnabled()) {
+            const { memoryHistory } = await import("./focus-history");
+            const { memoryStrength } = await import("../engines/memory-strength");
+            const k = memoryKey(active.subjectId, active.topicName);
+            const before = (await memoryHistory(profileId)).filter(r => memoryKey(r.subjectId, r.topicName) === k && r.at.getTime() <= active.startedAt.getTime());
+            const { recordPredictedStrength } = await import("../persistence/nova-persistence");
+            await recordPredictedStrength(active.id, memoryStrength(before.map(r => ({ ...r, timed: true })), active.startedAt).percent);
+          }
+        } catch { /* bookkeeping only */ }
+      }
       // The session reducer (29 Nov): applied to today's flow item, which
       // finishes a task whose planned time is met. Never fails the End.
       const { settleFinishedSession } = await import("./day-flow");

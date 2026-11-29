@@ -33,9 +33,7 @@ export async function deleteNoteToTrash(profileId: string, noteId: string, now =
 // back already (restored twice) is left as it is.
 export async function putNoteCopyBackIn(tx: Tx, profileId: string, raw: Record<string, unknown>): Promise<{ title: string }> {
   const c = raw as unknown as NoteCopy;
-  const there = await tx.novaNote.findFirst({ where: { id: c.row.id }, select: { id: true } });
-  if (!there) {
-    await putNoteBackIn(tx, profileId, c.row);
+  if (await putNoteBackIn(tx, profileId, c.row)) {
     await putVersionsBackIn(tx, profileId, c.row.id, c.versions ?? []);
     await putImagesBackIn(tx, profileId, c.row.id, c.images ?? []);
     await putAttachmentsBackIn(tx, profileId, c.row.id, c.files ?? []);

@@ -42,6 +42,7 @@ import {
 } from "./knowledge-map.types";
 import { boardHref } from "./companion";
 import { sessionsByTopic } from "./focus-history";
+import { loadMemory } from "./memory";
 import { effectiveTopicStatus, parseTopicStatus } from "./topic-status";
 
 export interface MapInputs {
@@ -61,6 +62,8 @@ export interface MapInputs {
   // batch 28 Nov, item 3): counted as Progress counts them (completed, ten
   // minutes or more). Absent: the topic's review count, as before.
   sessionsByTopic?: Array<{ subjectId: string; topicName: string; sessions: number; minutes: number }>;
+  // Memory strength per topic (MASTERY_V2); absent: not shown.
+  memory?: { of: (subjectId: string, name: string) => import("../engines/memory-strength").MemoryStrength } | null;
   // The learner's tasks (tasks.ts), each with the task it is a step of. A
   // tree goes to the topic its top task is filed under, else its subject.
   tasks?:    Array<MapTask & { subjectId: string | null; topicName: string | null; dueDay?: string | null; priority?: "low" | "medium" | "high" | null; estimatedMinutes?: number | null; after?: string[] }>;
@@ -181,6 +184,7 @@ export function buildKnowledgeMap(input: MapInputs): NovaKnowledgeMapReady {
         statusSet: parseTopicStatus(t.status) !== null,
         level: known === "unverified" ? null : known,
         masteryPercent: known !== "unverified" ? Math.round(t.masteryProbability * 100) : null,
+        ...(input.memory ? { memory: input.memory.of(t.subjectId, t.name) } : {}),
         notes: tally.get(id)?.notes ?? 0, resources: tally.get(id)?.resources ?? 0,
         order: at, studied: studied.has(t.id),
         // Due by the one definition (retention-engine.ts): the schedule's date has come.
@@ -289,7 +293,7 @@ export async function loadNovaKnowledgeMap(platformChatId: string, options: { wo
 
   // Notes and saved pages are read through their owners: this file touches
   // neither table.
-  const [allTopics, noted, saved, allTasks, topicSessions] = await Promise.all([
+  const [allTopics, noted, saved, allTasks, topicSessions, memory] = await Promise.all([
     prisma.novaTopicMastery.findMany({
       where: { subject: { profileId }, archivedAt: null }, orderBy: { createdAt: "asc" },
       select: { id: true, subjectId: true, name: true, masteryProbability: true, reviewCount: true, parentId: true, position: true, kind: true, details: true, createdAt: true, nextReviewAt: true, lastStudiedAt: true, status: true },
@@ -298,6 +302,7 @@ export async function loadNovaKnowledgeMap(platformChatId: string, options: { wo
     listResourceLinks(profileId, MAP_RESOURCES_MAX),
     listTaskOutline(profileId),
     sessionsByTopic(profileId),
+    loadMemory(profileId),
   ]);
   // A workspace's subjects and every subject inside them.
   const inScope = new Set(chosen ? chosen.subjectIds : allSubjects.map(s => s.id));
@@ -319,7 +324,7 @@ export async function loadNovaKnowledgeMap(platformChatId: string, options: { wo
     subjects, topics: allTopics.filter(t => inScope.has(t.subjectId)),
     notes: scoped(noted.notes), resources: scoped(saved.resources), tasks: allTasks.filter(t => top.has(t.id)),
     totals: { notes: chosen ? scoped(noted.notes).length : noted.total, resources: chosen ? scoped(saved.resources).length : saved.total },
-    sessionsByTopic: topicSessions,
+    sessionsByTopic: topicSessions, memory,
     workspaceId: chosen?.id ?? null, workspaces: workspaces.map(w => ({ id: w.id, title: w.title, kind: w.kind })),
   });
 }

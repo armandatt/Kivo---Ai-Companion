@@ -2,6 +2,7 @@
 
 import { memo, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import Link from 'next/link'
+import { MemoryWorking } from './memory-working'
 import { useRouter } from 'next/navigation'
 import { useStartSession } from '../use-start-session'
 import { ArrowUp, ArrowUpRight, ChevronsDownUp, Eraser, ChevronsUpDown, Circle, CornerDownRight, FilePlus, FileText, Focus, Globe, Info, Keyboard, Layers, Lightbulb, Link2, ListChecks, Maximize2, Minus, MoreHorizontal, PanelRightOpen, Plus, RotateCcw, Search, SlidersHorizontal, Timer, Trash2, Unlink, Waypoints, X } from 'lucide-react'
@@ -484,7 +485,7 @@ function Detail({ node, neighbours, onPick, onClose, onScope, scoped, view, onCh
       {/* What it is, where it sits, and its state at a glance. */}
       <div className="flex items-start gap-3">
         {node.type === 'topic' && summary.status && (
-          <Ring percent={summary.status.percent} color={STATUS_TONE[summary.status.tone]} label={`${summary.status.label}${summary.status.percent !== null ? `, ${summary.status.percent}% (your own estimate)` : ''}`} />
+          <Ring percent={summary.status.percent} color={node.memory ? 'var(--sc)' : STATUS_TONE[summary.status.tone]} label={`${summary.status.label}${summary.status.percent !== null ? `, ${summary.status.percent}% ${node.memory ? 'memory strength (an estimate)' : '(your own estimate)'}` : ''}`} />
         )}
         {node.type === 'subject' && summary.status && <Ring percent={summary.status.percent} color="var(--sc)" label={summary.status.label} />}
         {node.type !== 'topic' && node.type !== 'subject' && (
@@ -591,6 +592,7 @@ function Detail({ node, neighbours, onPick, onClose, onScope, scoped, view, onCh
               ))}
             </dl>
           )}
+          {node.type === 'topic' && node.memory && node.kind !== 'milestone' && node.studied !== false && <MemoryWorking m={node.memory} />}
           {node.type === 'topic' && gapsOf(node).length > 0 && <p className="text-xs" style={{ color: 'var(--map-note)' }} data-detail-gaps>To act on: {gapsOf(node).map(g => GAP_LABEL[g].toLowerCase()).join(', ')}</p>}
           {node.type === 'resource' && node.filedBy === 'nova' && <p className="text-xs leading-relaxed text-subtle">Filed here from a name match. Keep or undo it under Saved pages.</p>}
           {goals.length > 0 && <ul className="list-disc space-y-0.5 pl-5 text-sm text-foreground/80" data-milestone-goals>{goals.map(g => <li key={g}>{g}</li>)}</ul>}
@@ -760,15 +762,16 @@ function TopicMarks({ n, detail, lens, now, at }: { n: Extract<MapNode, { type: 
   if (detail === 0) {
     return (
       <>
-        {state !== 'unstudied' && state !== 'organising' && <rect className="pointer-events-none" x={x0} y={y0} width={w} height={h} rx={14} fill={STATE_FILL[state]} fillOpacity={state === 'milestone' ? 0.18 : 0.42} />}
-        {n.reviewDue && <circle cx={x1 - 12} cy={y0 + 12} r={9} fill="var(--map-note)" />}
+        {/* Far out (29 Nov): the card keeps its subject colour; status is a dot in the
+            corner (filled: completed, half: in progress), never a tint over the card. */}
+        {n.kind !== 'milestone' && statusOf(n) !== 'not_started' && <circle className="pointer-events-none" cx={x1 - 12} cy={y0 + 12} r={9} fill="var(--sc, var(--nova))" fillOpacity={statusOf(n) === 'completed' ? 1 : 0.5} data-far-status={statusOf(n)} />}
+        {n.reviewDue && <circle cx={x1 - (n.kind !== 'milestone' && statusOf(n) !== 'not_started' ? 34 : 12)} cy={y0 + 12} r={9} fill="var(--map-note)" />}
         {lens === 'gaps' && gaps.length > 0 && <rect className="pointer-events-none" x={x0 - 7} y={y0 - 7} width={w + 14} height={h + 14} rx={20} fill="none" stroke="var(--map-note)" strokeWidth={2.5} vectorEffect="non-scaling-stroke" />}
       </>
     )
   }
   return (
     <>
-      {lens === 'learning' && n.subjectName && state !== 'unstudied' && <rect className="pointer-events-none" x={x0 + 7} y={y0 + 11} width={3} height={h - 22} rx={1.5} fill={STATE_FILL[state]} />}
       {/* On the top edge, left of the card's own + button. */}
       {n.reviewDue && chip(x0 + 12, 'Review due', 'var(--map-note)')}
       {lens === 'learning' && isRecent(n, now) && chip(x0 + 12 + (n.reviewDue ? 76 : 0), 'Recent', 'var(--nova)')}
@@ -2338,7 +2341,7 @@ export function KnowledgeMap({ view, onChanged, onWorkspace, pendingScope = null
     const p = placed.at.get(n.id)
     if (!p) return []
     const st = n.type === 'topic' ? topicState(n) : null
-    return [{ id: n.id, x: p.x, y: p.y, ...CARD[n.type], fill: st && st !== 'unstudied' && st !== 'organising' ? STATE_FILL[st] : n.type === 'topic' ? 'var(--map-line-strong)' : FILL[n.type] }]
+    return [{ id: n.id, x: p.x, y: p.y, ...CARD[n.type], fill: st ? 'var(--map-line-strong)' : FILL[n.type] }]
   }), [drawn, placed])
   const miniRegions = useMemo(() => regions.map(r => ({ id: r.id, x: r.x, y: r.y, w: r.w, h: r.h, tone: byId.get(r.id)?.label ?? null })), [regions, byId])
   const miniBox = useMemo(() => {
