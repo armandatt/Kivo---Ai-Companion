@@ -291,6 +291,9 @@ export type NovaSessionResponse =
       // limit and so was saved for them (bug batch 28 Nov, item 1). Set until
       // they start another session; the page shows it once per session.
       autoSaved?: NovaAutoSavedSession | null;
+      // Switches the server sets (read at call time, so they change with no
+      // deploy): focusPip, the pop-out timer and the tab clock (FOCUS_PIP).
+      features?: { focusPip: boolean };
       // Set by "file": the finished session and the topic it is now on.
       filed?: { sessionId: string; subjectId: string; topicName: string; topicStatus?: "not_started" | "in_progress" | "completed" } | null;
     }

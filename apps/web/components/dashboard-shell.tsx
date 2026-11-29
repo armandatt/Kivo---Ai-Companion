@@ -5,6 +5,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { Menu } from 'lucide-react'
 import { routeAccess, type Companion } from '@repo/api/nova/product/companion'
 import { FocusPill } from './nova/focus-pill'
+import { FocusFollow } from './nova/focus-follow'
 import { Sidebar, SIDEBAR_ID } from '@/components/sidebar'
 import { NovaUnavailable } from '@/components/nova/nova-unavailable'
 import { hasParkedCapture } from '@/components/nova/saved/pending-capture'
@@ -160,6 +161,7 @@ export function DashboardShell({ children, companion: fromServer }: Props) {
         </div>
       </main>
       {companion === 'nova' && access === 'render' && <FocusPill />}
+      {companion === 'nova' && access === 'render' && <FocusFollow />}
     </div>
   )
 }

@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils'
 import { clock, minutesLabel } from './format'
 import { StudyRequest } from './saved/study-request'
 import { useNovaSession } from './use-nova-session'
+import { PopOutButton } from './focus-follow'
 import { AutoSavedNotice } from './auto-saved-notice'
 import { ConfirmTime } from './confirm-time'
 import { FocusContext, hasFocusContext, useFocusContext } from './focus-context'
@@ -337,6 +338,8 @@ export function FocusSession() {
           <button type="button" onClick={() => setEnding(true)} className={quiet}>
             <Square className="size-4" /> End session
           </button>
+          {/* A small window that stays on top of other tabs and apps (FOCUS_PIP). */}
+          <PopOutButton className={quiet} />
         </div>
       )}
 
