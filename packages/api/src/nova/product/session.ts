@@ -223,6 +223,11 @@ export async function runNovaSessionCommand(
       if (needsTimeConfirm(studied, abandonmentPlanMinutes(active.plannedDurationMinutes)) && await markUnconfirmed(profileId, active.id, now)) {
         ended = { ...ended, counted: false, needsConfirm: true };
       }
+      // The session reducer (29 Nov): applied to today's flow item, which
+      // finishes a task whose planned time is met. Never fails the End.
+      const { settleFinishedSession } = await import("./day-flow");
+      const flowItem = await settleFinishedSession({ profileId, platformChatId, sessionId: active.id, now }).catch(() => null);
+      if (flowItem) ended = { ...ended, flowItem };
     }
   }
 

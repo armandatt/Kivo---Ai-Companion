@@ -56,11 +56,13 @@ function Minutes({ item, onSet, disabled }: { item: FlowItemView; onSet: (m: num
 
 type MenuAction = { icon: typeof X; label: string; run?: () => void; href?: string }
 
-function Row({ item, index, count, active, busy, touched, dim, onOps, onStart, startBusy, dragging, onDrag }: {
+function Row({ item, index, count, active, busy, touched, dim, onOps, onStart, onFinish, startBusy, dragging, onDrag }: {
   item: FlowItemView; index: number; count: number; active: boolean; busy: boolean; touched: boolean
   // Another subject is chosen above: this row stays, quieter.
   dim: boolean
   onOps: (ops: FlowOp[]) => void; onStart: (minutes: number) => void; startBusy: boolean
+  // Mark the task itself done (finish_task): for a task with no planned time.
+  onFinish?: () => void
   dragging: { id: string | null; set: (id: string | null) => void }; onDrag: (to: number) => void
 }) {
   const [menu, setMenu] = useState(false)
@@ -68,6 +70,7 @@ function Row({ item, index, count, active, busy, touched, dim, onOps, onStart, s
   const done = item.status === 'done'
   const running = item.status === 'active' && !item.sessionEnded
   const context = item.kind === 'task' && item.topicName ? item.topicName : null
+  const planned = item.minutes ?? item.ref?.minutes ?? null
   return (
     <li draggable={!busy} onDragStart={e => { dragging.set(item.id); e.dataTransfer.effectAllowed = 'move' }} onDragEnd={() => dragging.set(null)}
       onDragOver={e => { if (dragging.id && dragging.id !== item.id) e.preventDefault() }} onDrop={e => { e.preventDefault(); onDrag(index) }}
@@ -95,14 +98,24 @@ function Row({ item, index, count, active, busy, touched, dim, onOps, onStart, s
           {context && <span className="truncate">{context}</span>}
           {due && <span className={due.urgent ? 'font-medium text-[color:var(--sem-warning-ink,#f5c26b)]' : ''}>{due.text}</span>}
           {item.ref?.status === 'done' && <span>task done on your board</span>}
-          {item.spentMinutes !== null && item.spentMinutes > 0 && <span>{minutesLabel(item.spentMinutes)} focused today</span>}
+          {/* Time against today's plan (29 Nov): "15 of 25 min", with a thin bar. */}
+          {!done && planned !== null && (item.spentMinutes ?? 0) > 0 ? (
+            <span className="inline-flex items-center gap-1.5" data-item-progress>
+              <span>{item.spentMinutes} of {planned} min</span>
+              <span aria-hidden className="h-1 w-14 overflow-hidden rounded-full bg-white/10"><span className="block h-full rounded-full bg-[var(--sc)]" style={{ width: `${Math.min(100, Math.round(((item.spentMinutes ?? 0) / planned) * 100))}%` }} /></span>
+            </span>
+          ) : item.spentMinutes !== null && item.spentMinutes > 0 && <span>{minutesLabel(item.spentMinutes)} focused today</span>}
           {running && <span className="font-medium text-nova-ink">Focusing now</span>}
           {item.addedBy === 'nova' && <span title="Nova put this in the flow">· by Nova</span>}
         </p>
       </div>
       <span aria-hidden className="w-7 sm:hidden" />
       <Minutes item={item} disabled={busy} onSet={m => onOps([{ op: 'set_minutes', id: item.id, minutes: m }])} />
-      {!done && !running && <StartControl item={item} disabled={busy || active} busy={startBusy} onStart={onStart} />}
+      {/* A task with no planned time is finished by the learner's word, after some focus. */}
+      {!done && !running && item.kind === 'task' && planned === null && (item.spentMinutes ?? 0) > 0 && item.ref?.status !== 'done' && onFinish && (
+        <button type="button" disabled={busy} onClick={onFinish} className="h-8 rounded-lg border border-white/12 px-2.5 text-xs font-medium hover:bg-white/5" data-item-mark-done>Mark done</button>
+      )}
+      {!running && <StartControl item={done ? { ...item, remainingMinutes: 0 } : item} disabled={busy || active} busy={startBusy} onStart={onStart} />}
       <div className="relative">
         <button type="button" onClick={() => setMenu(m => !m)} aria-haspopup="menu" aria-expanded={menu} aria-label={`More for ${item.title}`}
           className="inline-flex size-8 items-center justify-center rounded-lg text-subtle hover:bg-white/6 hover:text-foreground" data-item-menu>
@@ -132,12 +145,13 @@ function Row({ item, index, count, active, busy, touched, dim, onOps, onStart, s
   )
 }
 
-export function FlowList({ flow, busy, touched, onOps, onStart, starting, sessionRunning, subject = null }: {
+export function FlowList({ flow, busy, touched, onOps, onStart, onFinish, starting, sessionRunning, subject = null }: {
   flow: NovaDayView; busy: boolean; touched: string[]
   // A subject chosen above: rows in other subjects are drawn quieter.
   subject?: string | null
   onOps: (ops: FlowOp[]) => void
   onStart: (item: FlowItemView, minutes: number) => void
+  onFinish?: (item: FlowItemView) => void
   starting: string | null
   sessionRunning: boolean
 }) {
@@ -151,7 +165,7 @@ export function FlowList({ flow, busy, touched, onOps, onStart, starting, sessio
     return (
       <Row key={item.id} item={item} index={index} count={flow.items.length} active={sessionRunning} busy={busy} touched={touched.includes(item.id)}
         dim={subject !== null && (item.subjectName ?? '').toLowerCase() !== subject.toLowerCase()}
-        onOps={onOps} onStart={m => onStart(item, m)} startBusy={starting === item.id}
+        onOps={onOps} onStart={m => onStart(item, m)} onFinish={onFinish ? () => onFinish(item) : undefined} startBusy={starting === item.id}
         dragging={{ id: drag, set: setDrag }} onDrag={to => { if (drag) onOps([{ op: 'move', id: drag, to }]); setDrag(null) }} />
     )
   }

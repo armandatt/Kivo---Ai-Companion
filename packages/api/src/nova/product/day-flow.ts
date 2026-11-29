@@ -394,7 +394,9 @@ export async function savedItemsOn(profileId: string, day: string): Promise<{ sa
 // is kept among the earlier ones.
 export function withSession(i: FlowItem, sessionId: string): FlowItem {
   const earlier = i.sessionId && i.sessionId !== sessionId ? [...(i.earlierSessionIds ?? []), i.sessionId] : i.earlierSessionIds ?? [];
-  return { ...i, status: "active", sessionId, ...(earlier.length ? { earlierSessionIds: [...new Set(earlier)].slice(-20) } : {}) };
+  // Study more on an item already done keeps it done (29 Nov): the extra
+  // minutes still count for its topic.
+  return { ...i, status: i.status === "done" ? "done" : "active", sessionId, ...(earlier.length ? { earlierSessionIds: [...new Set(earlier)].slice(-20) } : {}) };
 }
 
 // minutes: a length for this session only (the item's time for today and the
@@ -448,4 +450,66 @@ export async function planAdditions(profileId: string, platformChatId: string, n
     picks.push(p); count++; minutes += p.minutes ?? 0;
   }
   return { picks, budget: ctx.budget, open: live.length };
+}
+
+// ── The session reducer (29 Nov) ─────────────────────────────────────────────
+// One place a finished focus session is applied to today's plan. Topic
+// mastery, the review date, Progress and Learning DNA are already applied by
+// the session's own end (persistSessionEnd, in one transaction); this applies
+// it to the flow item it was on:
+//   time    the item's spent minutes are its finished sessions (spentOn)
+//   task    a task item whose finished time meets today's time (or the task's
+//           own estimate when today has none) is done: the task through
+//           tasks.ts, the item done for today, autoDone kept for Undo
+//   remind  a done item's plan reminder is retired by the reminder reconcile
+//           (plan-reminders.ts), which reads the saved flow
+// Idempotent per session: settledSessionIds. A topic is never completed by
+// time (topic status is the learner's word); only a task is.
+export interface SessionSettled { itemId: string; taskId: string | null; title: string; spentMinutes: number; plannedMinutes: number | null; completed: boolean }
+
+export async function settleFinishedSession(input: { profileId: string; platformChatId: string; sessionId: string; now?: Date }): Promise<SessionSettled | null> {
+  const now = input.now ?? new Date();
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const view = await loadDayFlow(input.profileId, input.platformChatId, now);
+    const item = view.items.find(i => sessionIdsOf(i).includes(input.sessionId));
+    if (!item) return null;
+    const planned = item.minutes ?? item.ref?.minutes ?? null;
+    const spent = item.spentMinutes ?? 0;
+    const settled: SessionSettled = { itemId: item.id, taskId: item.taskId, title: item.title, spentMinutes: spent, plannedMinutes: planned, completed: false };
+    if (item.settledSessionIds?.includes(input.sessionId)) return { ...settled, completed: item.autoDone?.sessionId === input.sessionId };
+    const complete = item.kind === "task" && !!item.taskId && planned !== null && spent >= planned && item.status !== "done" && item.ref?.status !== "done";
+    const clock = await learnerClock(input.profileId, now);
+    const row = await prisma.novaDayFlow.findUnique({ where: { profileId_day: { profileId: input.profileId, day: clock.day } }, select: SELECT });
+    if (!row) return null;
+    const items = readItems(row.items);
+    const before = item.ref?.status ?? "todo";
+    const next = items.map(i => i.id !== item.id ? i : {
+      ...i, settledSessionIds: [...(i.settledSessionIds ?? []), input.sessionId].slice(-20),
+      ...(complete ? { status: "done" as const, autoDone: { sessionId: input.sessionId, taskStatus: before } } : {}),
+    });
+    if (!await write(input.profileId, clock.day, row, row.version, { items: next, intention: row.intention ?? null })) continue;
+    if (complete) {
+      const t = await updateTask(input.profileId, item.taskId!, { status: "done" }, { now });
+      if (!t.ok) return { ...settled, completed: false };
+    }
+    return { ...settled, completed: complete };
+  }
+  return null;
+}
+
+// Undo of a finish the reducer made: the task back to the status it had, the
+// item back in today's plan. Only an item the reducer finished.
+export async function undoAutoDone(input: Changing & { itemId: unknown }): Promise<DayFlowResponse> {
+  const now = input.now ?? new Date();
+  const clock = await learnerClock(input.profileId, now);
+  const row = await prisma.novaDayFlow.findUnique({ where: { profileId_day: { profileId: input.profileId, day: clock.day } }, select: SELECT });
+  const items = readItems(row?.items);
+  const item = items.find(i => i.id === input.itemId);
+  const flow = () => loadDayFlow(input.profileId, input.platformChatId, now);
+  if (!row || !item?.autoDone) return refuse("not_found", "That wasn't finished by a session, or was undone already.", await flow());
+  const back = item.autoDone.taskStatus === "in_progress" ? "in_progress" : "todo";
+  if (item.taskId) await updateTask(input.profileId, item.taskId, { status: back }, { now });
+  const next = items.map(i => i.id === item.id ? { ...i, status: "planned" as const, autoDone: null } : i);
+  if (!await write(input.profileId, clock.day, row, row.version, { items: next, intention: row.intention ?? null })) return refuse("stale", "Today's plan changed meanwhile. Try again.", await flow());
+  return { ok: true, flow: await flow(), changed: [`${item.title} is back in today's plan.`], message: null };
 }

@@ -29,7 +29,7 @@ process.env.OPENAI_API_KEY = "";
 const { prisma } = await import("@repo/db/client");
 const { ensureSetupProfile, saveSetup } = await import("../product/setup.js");
 const { createTask, listTasks } = await import("../product/tasks.js");
-const { acceptDraft, changeDayFlow, finishItemTask, loadDayFlow, startFocus, undoDayFlow } = await import("../product/day-flow.js");
+const { acceptDraft, changeDayFlow, finishItemTask, loadDayFlow, settleFinishedSession, startFocus, undoAutoDone, undoDayFlow } = await import("../product/day-flow.js");
 const { runNovaSessionCommand } = await import("../product/session.js");
 const { approvePending, askCopilot, PLAN_QUESTION } = await import("../product/day-copilot.js");
 const { abandonIfStale } = await import("../persistence/nova-persistence.js");
@@ -368,4 +368,68 @@ test("REGRESSION B.3: no prepared plan for an inactive learner or when switched 
   assert.equal(calls, 0, "off means off");
   assert.ok(await preparePlan(L.profileId, L.id, "check_in", ask));
   assert.deepEqual([calls, feature], [1, "prepared_plan"]);
+});
+
+// The session reducer (29 Nov): a finished session is applied to its flow
+// item once; a task whose planned time is met is done, with Undo.
+async function focusFor(L: { id: string; profileId: string }, itemId: string, minutes: number) {
+  const flow = await loadDayFlow(L.profileId, L.id);
+  const started = await startFocus({ profileId: L.profileId, platformChatId: L.id, version: flow.version, itemId, minutes: 25 });
+  assert.ok(started.ok, JSON.stringify(started));
+  const s = await prisma.novaStudySession.findFirst({ where: { profileId: L.profileId, status: "in_progress" } });
+  await prisma.novaStudySession.update({ where: { id: s!.id }, data: { sessionDate: new Date(Date.now() - minutes * 60_000) } });
+  const ended = await runNovaSessionCommand(L.id, { action: "end", outcome: "good" });
+  assert.ok(ended.ok && ended.ended, JSON.stringify(ended));
+  return { sessionId: s!.id, ended: ended.ended! };
+}
+
+test("session reducer: 15 of 25 min stays; meeting 25 finishes the task once, with Undo", async () => {
+  const L = await learner();
+  const base = { profileId: L.profileId, platformChatId: L.id };
+  const made = await changeDayFlow({ ...base, version: 0, by: "learner", ops: [{ op: "add", item: { kind: "task", taskId: L.taskId, minutes: 25 } }] });
+  assert.ok(made.ok);
+  const itemId = made.flow.items[0]!.id;
+
+  const first = await focusFor(L, itemId, 15);
+  assert.deepEqual([first.ended.flowItem?.spentMinutes, first.ended.flowItem?.plannedMinutes, first.ended.flowItem?.completed], [15, 25, false]);
+  let task = (await listTasks(L.profileId)).tasks.find(t => t.id === L.taskId)!;
+  assert.notEqual(task.status, "done", "15 of 25: not done");
+
+  const second = await focusFor(L, itemId, 10);
+  assert.equal(second.ended.flowItem?.completed, true, JSON.stringify(second.ended));
+  task = (await listTasks(L.profileId)).tasks.find(t => t.id === L.taskId)!;
+  assert.equal(task.status, "done");
+  assert.equal((await loadDayFlow(L.profileId, L.id)).items[0]!.status, "done");
+
+  // Applied once: the same session again changes nothing.
+  const v = (await prisma.novaDayFlow.findFirst({ where: { profileId: L.profileId } }))!.version;
+  const again = await settleFinishedSession({ ...base, sessionId: second.sessionId });
+  assert.equal(again?.completed, true);
+  assert.equal((await prisma.novaDayFlow.findFirst({ where: { profileId: L.profileId } }))!.version, v, "nothing written the second time");
+
+  // Undo: the task and the item come back.
+  const undone = await undoAutoDone({ ...base, itemId });
+  assert.ok(undone.ok, JSON.stringify(undone));
+  assert.equal(undone.flow.items[0]!.status, "planned");
+  assert.notEqual((await listTasks(L.profileId)).tasks.find(t => t.id === L.taskId)!.status, "done");
+  assert.equal((await undoAutoDone({ ...base, itemId })).ok, false, "undone once");
+});
+
+test("session reducer: a task with no planned time stays where it is; Study more on a done item keeps it done", async () => {
+  const L = await learner();
+  const base = { profileId: L.profileId, platformChatId: L.id };
+  const made = await changeDayFlow({ ...base, version: 0, by: "learner", ops: [{ op: "add", item: { kind: "task", taskId: L.plainId } }] });
+  assert.ok(made.ok);
+  const itemId = made.flow.items[0]!.id;
+  const r = await focusFor(L, itemId, 30);
+  assert.deepEqual([r.ended.flowItem?.plannedMinutes, r.ended.flowItem?.completed], [null, false]);
+  assert.notEqual((await listTasks(L.profileId)).tasks.find(t => t.id === L.plainId)!.status, "done");
+
+  const flow = await loadDayFlow(L.profileId, L.id);
+  const done = await changeDayFlow({ ...base, version: flow.version, by: "learner", ops: [{ op: "set_status", id: itemId, status: "done" }] });
+  assert.ok(done.ok);
+  const more = await startFocus({ ...base, version: done.flow.version, itemId, minutes: 25 });
+  assert.ok(more.ok);
+  assert.equal(more.flow.items[0]!.status, "done", "Study more keeps it in Done");
+  await runNovaSessionCommand(L.id, { action: "end", outcome: "okay" });
 });

@@ -54,7 +54,7 @@ export function StartControl({ item, onStart, disabled, busy, size = 'sm' }: {
         className={cn('inline-flex items-center gap-1.5 rounded-l-lg bg-action font-semibold text-action-foreground shadow-[inset_0_1px_0_rgb(255_255_255/0.16)] transition-colors hover:bg-action-hover disabled:opacity-50',
           lg ? 'h-11 gap-2 rounded-l-xl pl-4 pr-3.5 text-[15px]' : 'h-8 pl-2.5 pr-2 text-xs')}
         title={`Start ${item.title} for ${label(s.minutes)}`} data-start-suggested>
-        {busy ? <Loader2 className={lg ? 'size-4 animate-spin' : 'size-3.5 animate-spin'} /> : <Play className={lg ? 'size-4 fill-current' : 'size-3.5'} />} {s.basis === 'again' ? (lg ? `Study again · ${label(s.minutes)}` : `Again · ${label(s.minutes)}`) : lg ? `Start ${label(s.minutes)} focus` : `Start · ${label(s.minutes)}`}
+        {busy ? <Loader2 className={lg ? 'size-4 animate-spin' : 'size-3.5 animate-spin'} /> : <Play className={lg ? 'size-4 fill-current' : 'size-3.5'} />} {s.basis === 'again' ? (lg ? `Study more · ${label(s.minutes)}` : `Study more · ${label(s.minutes)}`) : lg ? `Start ${label(s.minutes)} focus` : `Start · ${label(s.minutes)}`}
       </button>
       <button ref={toggle} type="button" disabled={disabled} onClick={() => setOpen(o => !o)} aria-haspopup="dialog" aria-expanded={open} aria-controls={id}
         className={cn('inline-flex items-center border-l border-action-foreground/20 bg-action text-action-foreground transition-colors hover:bg-action-hover disabled:opacity-50', lg ? 'h-11 rounded-r-xl px-2.5' : 'h-8 rounded-r-lg px-1.5')}
