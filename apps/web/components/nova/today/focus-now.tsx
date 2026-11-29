@@ -10,6 +10,7 @@
 import { SessionTopicAsk } from '../session-topic'
 import { useState } from 'react'
 import Link from 'next/link'
+import { PopOutButton } from '../focus/focus-dock'
 import { Expand, Infinity as Unlimited, Loader2, Map as MapIcon, NotebookPen, Pause, Pencil, Play, Plus, Sparkles, Square } from 'lucide-react'
 import type { NovaSessionOutcome } from '@repo/api/nova/product/today.types'
 import { cn } from '@/lib/utils'
@@ -101,6 +102,7 @@ export function FocusNow({ live, links, onAskNova }: {
           {links && <Link href={links.notes} className={btn}><NotebookPen className="size-4" /> Notes</Link>}
           {links && <Link href={links.map} className={btn}><MapIcon className="size-4" /> Map</Link>}
           <Link href="/focus" className={btn} title="Open the focus room"><Expand className="size-4" /> Focus room</Link>
+          <PopOutButton className={btn} label="Pop out" />
         </div>
       )}
       {live.error && <p role="alert" className="mt-2 text-xs text-red-300">{live.error}</p>}
