@@ -34,3 +34,17 @@ test('every soundscape has a name and a hint, and ids are unique', () => {
   assert.equal(new Set(SOUNDS.map(s => s.id)).size, SOUNDS.length)
   for (const s of SOUNDS) assert.ok(s.name && s.hint)
 })
+
+test('a looped buffer has no seam: its last sample runs into its first', async () => {
+  const { seamless } = await import('./soundscapes')
+  const gen = brownNoise(48_000 + 4_800, seededRandom(3))
+  const out = seamless(gen, 48_000, 4_800)
+  const jump = Math.abs(out[0]! - out[out.length - 1]!)
+  const step = Math.max(...Array.from({ length: 2000 }, (_, i) => Math.abs(out[i + 1]! - out[i]!)))
+  assert.ok(jump <= step * 1.5, `loop jump ${jump} vs largest step ${step}`)
+})
+
+test('every soundscape has a level', async () => {
+  const { LEVEL } = await import('./soundscapes')
+  for (const s of SOUNDS) assert.ok(LEVEL[s.id] > 0, s.id)
+})
