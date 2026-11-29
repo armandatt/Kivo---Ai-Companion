@@ -442,7 +442,7 @@ describe("the route, Settings and the finish (read from source)", () => {
   });
 
   it("finishing goes to the app's own pages (Build with Nova, or /home when finished before), on the host the learner signed in on", () => {
-    expect(flow).toContain("onEnter={() => router.push(done.alreadyComplete ? '/home' : '/build')}");
+    expect(flow).toContain("onEnter={() => router.push(done.alreadyComplete ? '/home' : (takeAfterSignup() ?? FIRST_MAP_PATH))}");
     expect(flow).not.toContain("thekivo.in");
     expect(flow).not.toContain("NEXT_PUBLIC_APP_URL");
     expect(flow).not.toContain("window.location.href = 'http");
