@@ -1026,3 +1026,28 @@ html[data-kivo-theme="light"] .kivo-app .kivo-dark {
 .pdf-page .textLayer.selecting .endOfContent { top: 0; }
 .pdf-page .textLayer ::selection { background: rgb(0 120 255 / 0.28); }
 .pdf-page .textLayer br::selection { background: transparent; }
+
+/* ── The focus timer that travels with you (30 Nov) ─────────────────────────
+   Floating timer, pop-out window. Individual transform properties (translate,
+   scale) for the entrance, so dragging (transform) is never overridden. */
+:root { --focus-run: #2fbf9f; --focus-paused: #d99a2b; }
+[data-kivo-theme="dark"] { --focus-run: #5fe0bd; --focus-paused: #f5c26b; }
+.focus-dock { animation: focus-dock-in .34s cubic-bezier(.2,.9,.25,1) backwards; }
+.focus-dock[data-snapping="true"] { transition: transform .45s cubic-bezier(.34,1.36,.64,1); }
+.focus-dock-over { box-shadow: 0 0 0 1px color-mix(in srgb, var(--focus-run) 45%, transparent), 0 18px 50px -18px color-mix(in srgb, var(--focus-run) 55%, transparent); }
+@keyframes focus-dock-in { from { opacity: 0; translate: 0 14px; scale: .96; } to { opacity: 1; translate: 0 0; scale: 1; } }
+.focus-ring-arc { transition: stroke-dashoffset 1s linear, stroke .35s ease; }
+.focus-ring[data-phase="over"]::after { content: ""; position: absolute; inset: -3px; border-radius: 9999px; animation: focus-over 1.9s ease-out infinite; pointer-events: none; }
+@keyframes focus-over { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--focus-run) 50%, transparent); } 100% { box-shadow: 0 0 0 12px color-mix(in srgb, var(--focus-run) 0%, transparent); } }
+.focus-live-dot { animation: focus-breathe 2.4s ease-in-out infinite; }
+@keyframes focus-breathe { 0%, 100% { opacity: .45; scale: .8; } 50% { opacity: 1; scale: 1; } }
+.focus-swap { animation: focus-fade .24s ease both; }
+@keyframes focus-fade { from { opacity: 0; translate: 0 4px; } to { opacity: 1; translate: 0 0; } }
+.focus-chip { animation: focus-fade .26s cubic-bezier(.2,.9,.25,1) backwards; }
+.focus-chip:nth-child(2) { animation-delay: .04s; } .focus-chip:nth-child(3) { animation-delay: .08s; } .focus-chip:nth-child(4) { animation-delay: .12s; }
+.focus-pip-body { margin: 0; min-height: 100vh; background: radial-gradient(120% 90% at 15% 20%, color-mix(in srgb, var(--focus-run) 14%, var(--background)) 0%, var(--background) 60%); color: var(--foreground); font-family: var(--font-sans, -apple-system, system-ui, sans-serif); overflow: hidden; }
+@media (prefers-reduced-motion: reduce) {
+  .focus-dock, .focus-swap, .focus-chip { animation: none; }
+  .focus-dock[data-snapping="true"], .focus-ring-arc { transition: none; }
+  .focus-ring[data-phase="over"]::after, .focus-live-dot { animation: none; }
+}

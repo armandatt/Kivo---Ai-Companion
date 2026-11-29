@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { NovaAutoSavedSession, NovaSessionOutcome, NovaSessionResponse, NovaSessionView } from '@repo/api/nova/product/today.types'
 import { fetchSession, sendSessionCommand } from './nova-api'
+import { onSessionChange } from '@/lib/focus/session-bus'
 
 const SYNC_MS = 30_000
 // Auto-saved sessions the learner has already been told about (dismissed), by id.
@@ -45,6 +46,14 @@ export function useNovaSession() {
   }, [])
 
   const sync = useCallback(async () => apply(await fetchSession()), [apply])
+
+  // A pause, resume or end made elsewhere (the floating timer, the pop-out
+  // window, another tab) shows here at once. Only the session itself is
+  // taken from a response made elsewhere: what ended belongs to its maker.
+  useEffect(() => onSessionChange(res => {
+    if (!res) { void sync(); return }
+    if (res.ok) setSynced({ session: res.session, at: Date.now() })
+  }), [sync])
 
   useEffect(() => {
     void sync()

@@ -7,6 +7,8 @@ import type {
   NovaSessionResponse,
 } from '@repo/api/nova/product/today.types'
 
+import { announceSession } from '@/lib/focus/session-bus'
+
 const FAILED = 'Could not reach Nova. Check your connection and try again.'
 
 export async function sendSessionCommand(command: NovaSessionCommand): Promise<NovaSessionResponse> {
@@ -16,7 +18,10 @@ export async function sendSessionCommand(command: NovaSessionCommand): Promise<N
       headers: { 'Content-Type': 'application/json' },
       body:    JSON.stringify(command),
     })
-    return await res.json() as NovaSessionResponse
+    const body = await res.json() as NovaSessionResponse
+    // Every place showing the session follows the change (lib/focus/session-bus.ts).
+    announceSession(body)
+    return body
   } catch {
     return { ok: false, error: 'failed', message: FAILED }
   }
