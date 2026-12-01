@@ -324,6 +324,7 @@ export async function generateOpenAIText(input: {
   attachments?: LlmRequest["attachments"];
   json?: boolean;             // one JSON object back (see LlmRequest)
   onText?: LlmRequest["onText"];  // the reply's text as it is written (see LlmRequest)
+  effort?: LlmRequest["effort"];  // Claude's effort for this call (see LlmRequest)
 }) {
   loadPackageEnv();
   const provider = selectProvider(process.env);

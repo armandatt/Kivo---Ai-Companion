@@ -68,9 +68,16 @@ function RotatingLine({ lines }: { lines: string[] }) {
     const t = window.setInterval(() => setN(x => (x + 1) % lines.length), 3600)
     return () => window.clearInterval(t)
   }, [lines.length])
-  const line = lines[n % Math.max(1, lines.length)] ?? ''
+  const at = n % Math.max(1, lines.length)
+  // Every line sits in the same grid cell and only the current one shows, so
+  // the block is always as tall as its longest line: the studio never changes
+  // size as the text rotates (owner, 1 Dec: the section kept resizing).
   return (
-    <p key={n} className="nova-rise min-h-[2.75rem] text-[13px] leading-relaxed text-foreground/60" aria-live="off">{line}</p>
+    <div className="grid text-[14px] leading-relaxed text-foreground/65" aria-live="off" data-rotating-lines>
+      {lines.map((line, i) => (
+        <p key={i === at ? `on-${n}` : `off-${i}`} className={`[grid-area:1/1] line-clamp-3 ${i === at ? 'nova-rise' : 'invisible'}`} aria-hidden={i !== at}>{line}</p>
+      ))}
+    </div>
   )
 }
 

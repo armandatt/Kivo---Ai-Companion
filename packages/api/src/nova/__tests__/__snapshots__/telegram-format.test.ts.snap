@@ -1,0 +1,89 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`Markdown as Telegram HTML converts: code 1`] = `
+"Binary search halves the range each step, so it runs in O(log n).
+
+<pre><code class="language-python">def search(a, x):
+    lo, hi = 0, len(a) - 1
+    while lo &lt;= hi:
+        mid = (lo + hi) // 2
+        if a[mid] &lt; x and x &gt; 0:
+            lo = mid + 1
+        else:
+            hi = mid - 1
+    return lo</code></pre>"
+`;
+
+exports[`Markdown as Telegram HTML converts: concept 1`] = `
+"A <b>deadlock</b> is a set of processes each waiting for a resource another holds, so none can move [S1].
+
+<b>Intuition:</b> four cars at a four-way stop, each waiting for the car on its right.
+
+• <b>Mutual exclusion</b>: one holder at a time
+• <b>Hold and wait</b>: keep one, ask for another
+
+The chance grows like pⁿ with n processes."
+`;
+
+exports[`Markdown as Telegram HTML converts: escape 1`] = `"Use <code>a &lt; b &amp;&amp; c &gt; d</code> and never &lt;script&gt;alert(1)&lt;/script&gt; in <b>HTML</b>."`;
+
+exports[`Markdown as Telegram HTML converts: maths 1`] = `
+"The present value is the future value discounted.
+
+    PV = FV/(1+r)ⁿ
+
+<b>Given:</b> FV = 1100, r = 0.1, n = 1.
+
+<b>Answer: PV = 1000</b>"
+`;
+
+exports[`Markdown as Telegram HTML converts: mermaid 1`] = `
+"The handshake takes three messages.
+
+<i>📊 A diagram goes with this: <a href="https://www.thekivo.in/notes">see it on Kivo</a>.</i>
+
+Then data flows."
+`;
+
+exports[`Markdown as Telegram HTML converts: nested 1`] = `
+"1. <b>Detect</b> the cycle
+    ◦ build the wait-for graph
+    ◦ look for a cycle
+2. <b>Recover</b>
+    ◦ kill a process
+
+3. <b>Prevent</b> it next time"
+`;
+
+exports[`Markdown as Telegram HTML converts: partial_fence 1`] = `
+"Here is the code:
+
+<pre><code class="language-python">def f(x):
+    return x *</code></pre>"
+`;
+
+exports[`Markdown as Telegram HTML converts: partial_math 1`] = `
+"The formula:
+
+    PV = FV/"
+`;
+
+exports[`Markdown as Telegram HTML converts: partial_mermaid 1`] = `
+"Steps:
+
+<i>📊 A diagram goes with this: <a href="https://www.thekivo.in/notes">see it on Kivo</a>.</i>"
+`;
+
+exports[`Markdown as Telegram HTML converts: partial_table 1`] = `
+"• <b>1</b> — B: 2
+• <b>3</b> — B: fo"
+`;
+
+exports[`Markdown as Telegram HTML converts: table 1`] = `
+"Use a <b>mutex</b> for ownership, a <b>semaphore</b> for counting.
+
+• <b>Holds</b> — Mutex: one owner · Semaphore: a count
+• <b>Released by</b> — Mutex: the owner · Semaphore: anyone
+
+Use a semaphore when several may enter at once."
+`;

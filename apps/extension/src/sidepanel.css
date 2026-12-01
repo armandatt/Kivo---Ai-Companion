@@ -71,7 +71,12 @@ html[data-inline] body.panel { width: 420px; height: 600px; }
 .md a { color: var(--accent-hi); text-decoration: underline; text-underline-offset: 2px; }
 .md code { padding: 1px 5px; border-radius: 5px; background: rgba(255,255,255,.07); font: 12px/1.4 ui-monospace, "SF Mono", Menlo, monospace; }
 .md pre { position: relative; margin: 0; padding: 10px var(--s3); overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r); background: #0a0b0f; }
-.md pre[data-lang]::before { content: attr(data-lang); position: sticky; left: 0; display: block; margin-bottom: 4px; color: var(--faint); font: 10.5px/1 system-ui, sans-serif; text-transform: lowercase; }
+.md-code-block { margin: 0; border: 1px solid var(--line); border-radius: var(--r); background: #0a0b0f; overflow: hidden; }
+.md-code-head { display: flex; align-items: center; justify-content: space-between; padding: 4px 8px 4px var(--s3); border-bottom: 1px solid var(--line); color: var(--faint); font: 10.5px/1.4 system-ui, sans-serif; text-transform: lowercase; }
+.md-copy { padding: 2px 6px; border: 0; border-radius: 5px; background: none; color: var(--faint); font: inherit; text-transform: none; cursor: pointer; }
+.md-copy:hover, .md-copy:focus-visible { background: rgba(255, 255, 255, 0.06); color: var(--text); }
+.md-code-block pre { border: 0; border-radius: 0; }
+.md-diagram { color: var(--faint); font-style: italic; }
 .md pre code { padding: 0; background: none; font-size: 12px; line-height: 1.55; white-space: pre; }
 .md blockquote { margin: 0; padding-left: var(--s3); border-left: 2px solid var(--line-strong); color: var(--dim); }
 .md hr { border: 0; border-top: 1px solid var(--line); }

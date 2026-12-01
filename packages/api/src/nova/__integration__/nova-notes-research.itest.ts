@@ -22,6 +22,8 @@ import { test, after } from "node:test";
 import assert from "node:assert/strict";
 
 process.env.TELEGRAM_BOT_TOKEN = "";
+// The tests below hold the v1 tutor's contract (NOVA_TUTOR_V2=off, the switch back); v2 sets it per test.
+process.env.NOVA_TUTOR_V2 = "off";
 process.env.GEMINI_API_KEY = "";
 process.env.OPENAI_API_KEY = "";
 

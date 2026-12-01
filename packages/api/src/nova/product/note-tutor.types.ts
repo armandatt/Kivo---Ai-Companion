@@ -20,9 +20,11 @@ import type { NoteRef } from "./note-outline";
 //   compare     two concepts side by side
 //   connect     which of their notes and saved pages this connects to
 //   organize    a title, overview, headings, concepts and questions for raw material
+//   deeper      (Tutor v2) the last answer again, deeper: mechanisms, edge cases, why
+//   exam        (Tutor v2) an exam-style answer for 2, 5 or 10 marks (marks)
 export const TUTOR_MODES = [
   "explain", "simpler", "example", "steps", "check", "practice", "evaluate", "quiz",
-  "brainstorm", "flashcards", "summary", "compare", "connect", "organize",
+  "brainstorm", "flashcards", "summary", "compare", "connect", "organize", "deeper", "exam",
 ] as const;
 export type TutorMode = (typeof TUTOR_MODES)[number];
 
@@ -35,6 +37,13 @@ export const TUTOR_TURN_MAX      = 1_500;   // characters of each turn
 export const TUTOR_BODY_MAX      = 4_300_000;
 
 export type TutorBasis = "notes" | "nova";
+
+// Tutor v2 (NOVA_TUTOR_V2, Dec 2026): exam answers by marks.
+export const EXAM_MARKS = [2, 5, 10] as const;
+export type ExamMarks = (typeof EXAM_MARKS)[number];
+// A chip's follow-up carries the question and the answer it follows, bounded.
+export const FOLLOW_UP_QUESTION_MAX = 600;
+export const FOLLOW_UP_ANSWER_MAX = 6_000;
 export type TutorResult = "correct" | "partly" | "incorrect";
 
 // A turn of the conversation as the page recorded it.
@@ -70,6 +79,11 @@ export interface TutorRequest {
   // in all. The bytes never travel in the conversation.
   images?:        string[];
   earlierImages?: string[];
+  // Tutor v2. exam: the marks the answer is for. A chip (Simpler, Go deeper,
+  // Example, Exam answer, Quiz me) sends the question and the answer it
+  // follows, so the follow-up builds on that answer, not a fresh guess.
+  marks?:         ExamMarks;
+  followUpOf?:    { question: string; answer: string };
 }
 
 // A part of an explanation. "notes" means what the learner's sources say,
@@ -130,6 +144,19 @@ export interface TutorReply {
   // The learner asked for the note to be changed: the tutor does not edit,
   // so the page hands the request to Nova's editor (note-edit.ts).
   editRequest?: boolean;
+  // ── Tutor v2 (NOVA_TUTOR_V2). Absent on a v1 reply. ──
+  // "v2": sections[0] is one Markdown answer (style guide, nova/tutor/style.ts),
+  // drawn by NovaMarkdown with numbered sources.
+  format?:      "v2";
+  // The sources the answer actually used, in the order of their numbers
+  // ([1], [2]…): ids of given sources only, found by code in the text (and
+  // S1 when passages of the note were named). The model cannot add one.
+  cited?:       string[];
+  // An exam-style answer, and for how many marks.
+  examMarks?:   ExamMarks | null;
+  // A topic the question builds on that is Shaky or not started for them,
+  // chosen by the model from the list code gave it; worded by the page.
+  refresher?:   { topicId: string; topic: string; subjectId: string; state: "shaky" | "not_started" } | null;
 }
 
 export type TutorError =

@@ -1051,3 +1051,19 @@ html[data-kivo-theme="light"] .kivo-app .kivo-dark {
   .focus-dock[data-snapping="true"], .focus-ring-arc { transition: none; }
   .focus-ring[data-phase="over"]::after, .focus-live-dot { animation: none; }
 }
+
+/* ── Nova's code blocks (NovaMarkdown, Tutor v2): highlight.js tokens from
+   the theme's own ink, so light and dark both read. */
+.nova-code .hljs-keyword, .nova-code .hljs-selector-tag, .nova-code .hljs-built_in { color: oklch(0.62 0.17 300); }
+.nova-code .hljs-string, .nova-code .hljs-attr, .nova-code .hljs-template-string { color: oklch(0.6 0.13 150); }
+.nova-code .hljs-number, .nova-code .hljs-literal { color: oklch(0.65 0.15 50); }
+.nova-code .hljs-comment, .nova-code .hljs-quote { color: color-mix(in oklch, var(--foreground) 45%, transparent); font-style: italic; }
+.nova-code .hljs-title, .nova-code .hljs-title.function_, .nova-code .hljs-section { color: oklch(0.62 0.14 240); }
+.nova-code .hljs-type, .nova-code .hljs-params { color: oklch(0.63 0.12 200); }
+html[data-kivo-theme="light"] .nova-code .hljs-keyword, html[data-kivo-theme="light"] .nova-code .hljs-built_in { color: oklch(0.48 0.2 300); }
+html[data-kivo-theme="light"] .nova-code .hljs-string, html[data-kivo-theme="light"] .nova-code .hljs-attr { color: oklch(0.47 0.13 150); }
+html[data-kivo-theme="light"] .nova-code .hljs-number, html[data-kivo-theme="light"] .nova-code .hljs-literal { color: oklch(0.52 0.16 50); }
+html[data-kivo-theme="light"] .nova-code .hljs-title, html[data-kivo-theme="light"] .nova-code .hljs-section { color: oklch(0.47 0.16 240); }
+html[data-kivo-theme="light"] .nova-code .hljs-type, html[data-kivo-theme="light"] .nova-code .hljs-params { color: oklch(0.48 0.12 200); }
+/* Numbered sources in an answer: [1] beside the sentence it supports. */
+.nova-markdown .nova-cite { font-feature-settings: "tnum"; }

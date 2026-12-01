@@ -25,7 +25,8 @@ import { TUTOR_MESSAGE_MAX } from '@repo/api/nova/product/note-tutor.types'
 import { askTutor } from './tutor-api'
 import { ACCEPT, AttachmentTray, useAttachments, useDropZone } from '../attachments'
 import { earlierImages, isImage, newImageKey, storeImageData } from './note-image-upload'
-import { LiveText, ThinkingDots, useFollowBottom } from '../chat-ui'
+import { ThinkingDots, useFollowBottom } from '../chat-ui'
+import { NovaMarkdown } from '../markdown/nova-markdown'
 import type { EditAsk } from './nova-editor'
 import { ReplyView, type Insert, type Reveal } from './tutor-playground'
 import {
@@ -44,6 +45,18 @@ function Elapsed({ since }: { since: number }) {
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => { const t = window.setInterval(() => setNow(Date.now()), 1000); return () => window.clearInterval(t) }, [])
   return <span className="tabular-nums">{Math.max(0, Math.round((now - since) / 1000))}s</span>
+}
+
+// The learner's words a reply answers (its chips send them with the answer).
+function questionBefore(entries: TutorEntry[], index: number): string {
+  for (let i = index - 1; i >= 0; i--) { const e = entries[i]!; if (e.role === 'learner') return askLine(e.ask) }
+  return ''
+}
+// A refresher is offered once per topic in a conversation.
+function firstRefresher(entries: TutorEntry[], index: number): boolean {
+  const e = entries[index]
+  const topic = e?.role === 'nova' ? e.reply.refresher?.topicId : undefined
+  return !!topic && !entries.slice(0, index).some(x => x.role === 'nova' && x.reply.refresher?.topicId === topic)
 }
 
 export function NovaTutor({ note, passage, onClearPassage, ensureSaved, version, onInsert, onUseTitle, onReveal, onEditor, header, autoAsk, onAutoAsked, inputRef }: {
@@ -143,6 +156,8 @@ export function NovaTutor({ note, passage, onClearPassage, ensureSaved, version,
     const res = await askTutor(noteId, {
       mode: ask.mode, message: ask.message, selection: ask.passage, noteVersion: version() ?? undefined,
       history: historyOf(before), results: resultsOf(before), exercise: ask.exercise, answer: ask.answer,
+      ...(ask.marks ? { marks: ask.marks } : {}),
+      ...(ask.followUpOf ? { followUpOf: ask.followUpOf } : {}),
       ...(ask.files?.length ? { files: ask.files } : {}),
       ...(ask.images?.length ? { images: ask.images } : {}),
       ...(earlier.length ? { earlierImages: earlier } : {}),
@@ -233,7 +248,7 @@ export function NovaTutor({ note, passage, onClearPassage, ensureSaved, version,
           </div>
         ) : null}
 
-        {entries.map(e => {
+        {entries.map((e, index) => {
           if (e.role === 'learner') return (
             <div key={e.id} className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-white/[0.06] px-3 py-2 text-sm text-foreground" data-tutor-ask={e.ask.mode}>
               {e.ask.passage && <p className="mb-1 line-clamp-2 border-l-2 border-nova/40 pl-2 text-xs italic text-foreground/60">{e.ask.passage}</p>}
@@ -253,6 +268,7 @@ export function NovaTutor({ note, passage, onClearPassage, ensureSaved, version,
           )
           if (e.role === 'nova') return (
             <ReplyView key={e.id} reply={e.reply} work={e.work} fresh={fresh === e.id} busy={!!pending}
+              question={questionBefore(entries, index)} showRefresher={firstRefresher(entries, index)}
               onWork={c => work(e.id, c)} onAsk={a => void send(a)} onInsert={onInsert} onUseTitle={onUseTitle} onReveal={onReveal} onEditor={onEditor} />
           )
           if (e.role === 'stopped') return <p key={e.id} className="text-xs text-subtle">Stopped. Nothing was changed.</p>
@@ -271,7 +287,7 @@ export function NovaTutor({ note, passage, onClearPassage, ensureSaved, version,
 
         {pending && (
           <div className="nova-reveal space-y-2" data-tutor-working>
-            {live && <LiveText text={live} className="text-sm leading-relaxed text-foreground/85" />}
+            {live && <NovaMarkdown text={live} streaming className="text-foreground/85" />}
             {!live && <ThinkingDots label={pending.stage === 'saving' ? 'Saving your latest edits' : MODE_WORK[pending.ask.mode]} />}
           </div>
         )}

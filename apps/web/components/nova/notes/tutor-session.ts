@@ -21,6 +21,11 @@ import { resolveRef, type AdditionKind, type NoteRef, type PlacementHint } from 
 export interface TutorAsk {
   mode:      TutorMode
   message?:  string
+  // Tutor v2's chips: what the bubble says ("Go deeper"), an exam answer's
+  // marks, and the question and answer the chip follows up.
+  label?:      string
+  marks?:      2 | 5 | 10
+  followUpOf?: { question: string; answer: string }
   passage?:  string
   exercise?: TutorExercise
   answer?:   string
@@ -61,6 +66,7 @@ export const MODE_LABEL: Record<TutorMode, string> = {
   check: 'Find gaps in my understanding', practice: 'Give me a practice question', evaluate: 'Check my answer', quiz: 'Quiz me',
   brainstorm: 'Brainstorm ideas', flashcards: 'Make flashcards', summary: 'Summarise', compare: 'Compare two ideas',
   connect: 'Connect this to my other notes', organize: 'Organise this note',
+  deeper: 'Go deeper', exam: 'Exam-style answer',
 }
 
 // What the waiting line says Nova is doing. One request is in flight: it
@@ -70,12 +76,13 @@ export const MODE_WORK: Record<TutorMode, string> = {
   steps: 'Preparing a walk-through', check: 'Preparing a question', practice: 'Preparing an exercise', evaluate: 'Checking your answer',
   quiz: 'Building a quiz', brainstorm: 'Brainstorming', flashcards: 'Making flashcards', summary: 'Summarising',
   compare: 'Comparing', connect: 'Looking through your notes', organize: 'Organising the note',
+  deeper: 'Going deeper', exam: 'Writing an exam-style answer',
 }
 
 // What the learner's own bubble says.
 export function askLine(ask: TutorAsk): string {
   if (ask.mode === 'evaluate') return ask.answer ?? MODE_LABEL.evaluate
-  return ask.message?.trim() || (ask.attached?.length ? '' : MODE_LABEL[ask.mode])
+  return ask.message?.trim() || ask.label || (ask.attached?.length ? '' : MODE_LABEL[ask.mode])
 }
 
 const cut = (s: string) => (s.length > TUTOR_TURN_MAX ? `${s.slice(0, TUTOR_TURN_MAX - 1)}…` : s)
@@ -214,7 +221,7 @@ export function insertFor(r: TutorReply, work: TutorWork, part: InsertPart = 'al
 // What a reply adds, by what was asked: so a summary goes where a summary
 // belongs and an example beside what it illustrates (note-outline.ts placementFor).
 export const ADDITION_KIND: Record<TutorMode, AdditionKind> = {
-  explain: 'explanation', simpler: 'explanation', steps: 'explanation', compare: 'explanation', evaluate: 'explanation', check: 'explanation',
+  explain: 'explanation', simpler: 'explanation', steps: 'explanation', compare: 'explanation', evaluate: 'explanation', check: 'explanation', deeper: 'explanation', exam: 'explanation',
   example: 'example', practice: 'example',
   summary: 'summary', organize: 'summary',
   quiz: 'other', flashcards: 'other', brainstorm: 'other', connect: 'other',

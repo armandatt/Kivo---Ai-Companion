@@ -4,6 +4,13 @@
 // It decides nothing and stores nothing. Never logs the bot token.
 
 import type { InlineButton, SendResult, TelegramClient } from "./telegram.types";
+import { htmlToText, markdownToTelegramHtml, splitForTelegram } from "./telegram-format";
+import { tutorV2Enabled } from "../tutor/style";
+
+// Nova's replies are Markdown (Tutor v2): sent as Telegram HTML, split into
+// parts under the limit, buttons on the last. NOVA_TUTOR_V2=off sends the
+// text as written, cut at the limit, as before.
+const diagramLink = () => { const o = process.env.KIVO_CONNECT_ORIGIN ?? process.env.NEXT_PUBLIC_APP_URL ?? ""; return o.startsWith("https://") ? o : null; };
 
 export const SEND_TIMEOUT_MS = 8000;
 export const MAX_MESSAGE_LENGTH = 4000;   // Telegram's limit is 4096
@@ -49,16 +56,28 @@ export function createTelegramClient(options: { token?: string; baseUrl?: string
 
   return {
     async sendMessage(chatId, text, buttons) {
-      const answer = await call("sendMessage", {
-        chat_id: chatId,
-        text:    text.slice(0, MAX_MESSAGE_LENGTH),
-        ...(buttons && buttons.length > 0 ? { reply_markup: { inline_keyboard: buttons } } : {}),
-      });
-      if (answer === null) return { ok: false, kind: "unknown", detail: "no response" };
-      if (answer.status === 0) return { ok: false, kind: "bad_request", detail: "bot token not configured" };
-      const id = answer.body.result?.message_id;
-      if (answer.body.ok && typeof id === "number") return { ok: true, messageId: id };
-      return classifySendFailure(answer.status, answer.body);
+      const markup = buttons && buttons.length > 0 ? { reply_markup: { inline_keyboard: buttons } } : {};
+      const one = async (payload: Record<string, unknown>): Promise<SendResult> => {
+        const answer = await call("sendMessage", payload);
+        if (answer === null) return { ok: false, kind: "unknown", detail: "no response" };
+        if (answer.status === 0) return { ok: false, kind: "bad_request", detail: "bot token not configured" };
+        const id = answer.body.result?.message_id;
+        if (answer.body.ok && typeof id === "number") return { ok: true, messageId: id };
+        return classifySendFailure(answer.status, answer.body);
+      };
+      if (!tutorV2Enabled()) return one({ chat_id: chatId, text: text.slice(0, MAX_MESSAGE_LENGTH), ...markup });
+      const parts = splitForTelegram(markdownToTelegramHtml(text, { diagramLink: diagramLink() }), MAX_MESSAGE_LENGTH);
+      let last: SendResult = { ok: false, kind: "bad_request", detail: "empty message" };
+      for (let i = 0; i < parts.length; i++) {
+        const extra = i === parts.length - 1 ? markup : {};
+        last = await one({ chat_id: chatId, text: parts[i], parse_mode: "HTML", ...extra });
+        // HTML Telegram could not read: the same part as plain text.
+        if (!last.ok && last.kind === "bad_request" && last.detail.toLowerCase().includes("parse entities")) {
+          last = await one({ chat_id: chatId, text: htmlToText(parts[i]!).slice(0, MAX_MESSAGE_LENGTH), ...extra });
+        }
+        if (!last.ok) return last;
+      }
+      return last;
     },
     // The three below are courtesies. Their failure changes nothing.
     async answerCallback(callbackId, text) {

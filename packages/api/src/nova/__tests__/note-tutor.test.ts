@@ -14,6 +14,9 @@ jest.mock("../../services/openai.service", () => ({ generateOpenAIText: jest.fn(
 const { locatePassage, markedNote, noteWindow, parseTutorRequest, readTutorReply, tutorOnNote, tutorPrompt, withoutMarkers } = require("../product/note-tutor") as typeof import("../product/note-tutor");
 import type { NoteSources } from "../product/notes";
 
+// These hold the v1 tutor (NOVA_TUTOR_V2=off, the switch back). v2: note-tutor-v2.test.ts.
+process.env.NOVA_TUTOR_V2 = "off";
+
 const BODY = [
   "# Deadlocks",
   "A deadlock needs four conditions: **mutual exclusion**, hold and wait, no preemption, circular wait.",

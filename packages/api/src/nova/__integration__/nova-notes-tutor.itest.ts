@@ -18,6 +18,8 @@ import { test, after } from "node:test";
 import assert from "node:assert/strict";
 
 process.env.TELEGRAM_BOT_TOKEN = "";
+// The tests below hold the v1 tutor's contract (NOVA_TUTOR_V2=off, the switch back); v2 sets it per test.
+process.env.NOVA_TUTOR_V2 = "off";
 process.env.GEMINI_API_KEY = "";
 process.env.OPENAI_API_KEY = "";
 
@@ -26,6 +28,7 @@ const { ensureSetupProfile } = await import("../product/setup.js");
 const { createNote, getNote, listNotes, updateNote } = await import("../product/notes.js");
 const { appendToBody, captureBody, captureTitle, readNoteCapture, noteCaptureFragment } = await import("../product/note-capture.js");
 const { tutorOnNote } = await import("../product/note-tutor.js");
+const { applyStudyEdits, loadStudyStructure } = await import("../product/setup-edit.js");
 
 const STAMP = Date.now();
 const ids: string[] = [];
@@ -127,4 +130,30 @@ test("the tutor reads the note as saved: the passage found under its heading, th
   assert.deepEqual(denied, { ok: false, error: "not_found", message: "That note doesn't exist." });
   const afterRows = await prisma.novaNote.findMany({ where: { profileId: asha.profileId }, select: { id: true, updatedAt: true } });
   assert.deepEqual(afterRows, before, "the tutor wrote nothing");
+});
+
+test("Tutor v2: one Markdown answer from the saved note, sources numbered from what was cited, standing from the learner's own topics", async () => {
+  process.env.NOVA_TUTOR_V2 = "on";
+  try {
+    const asha = await learner();
+    const s0 = await loadStudyStructure(asha.profileId);
+    const made = await applyStudyEdits(asha.profileId, { version: s0.version, edits: [{ op: "add_subject", name: "Operating Systems", topics: ["Deadlocks", "Process Synchronisation"] }] });
+    assert.ok(made.ok);
+    const subject = (await loadStudyStructure(asha.profileId)).subjects.find(x => x.name === "Operating Systems")!;
+    const note = await createNote(asha.profileId, { title: "OS notes", body: "# Deadlocks\n\nFour conditions: mutual exclusion, hold and wait, no preemption, circular wait.", subjectId: subject.id, topicName: "Deadlocks" });
+    assert.ok(note.ok);
+    const prompts: string[] = [];
+    const generate = async (input: { prompt: string }) => {
+      prompts.push(input.prompt);
+      return JSON.stringify({ markdown: "A deadlock needs **four conditions** at once [S1] [S7].\n\n```python\nx = 1\n    y = 2\n```", refs: ["b2"], notInSources: false, examMarks: null, refresher: "Process Synchronisation", followUps: [], editRequest: false, place: null });
+    };
+    const out = await tutorOnNote(asha.profileId, note.note.id, { mode: "explain", message: "What is a deadlock?" }, generate as never);
+    assert.ok(out.ok);
+    assert.equal(out.format, "v2");
+    assert.deepEqual(out.cited, ["S1"], "a source never given is dropped");
+    assert.ok(out.sections[0]!.text.includes("    y = 2"), "code keeps its indentation");
+    assert.ok(prompts[0]!.includes("STANDING: Process Synchronisation (not started)"), "the learner's own not-started topic, not the note's own");
+    assert.ok(!prompts[0]!.includes("Deadlocks (not started)"));
+    assert.equal(out.refresher?.topic, "Process Synchronisation");
+  } finally { process.env.NOVA_TUTOR_V2 = "off"; }
 });

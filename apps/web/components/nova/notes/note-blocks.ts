@@ -44,8 +44,12 @@ type Span = { at?: number; to?: number }
 export type Block = Span & (
   | { kind: 'heading'; level: 1 | 2 | 3; text: string; id: string }
   | { kind: 'para'; lines: string[] }
-  | { kind: 'list'; ordered: boolean; items: string[] }
-  | { kind: 'code'; text: string }
+  // start: an ordered list's first number when it is not 1 (a list the
+  // writer split with blank lines keeps counting). depths: present only when
+  // an item is indented under another (1, or 2 for deeper), item by item.
+  | { kind: 'list'; ordered: boolean; items: string[]; start?: number; depths?: number[] }
+  // lang: the fence's language (```python), when one is written.
+  | { kind: 'code'; text: string; lang?: string }
   | { kind: 'math'; tex: string; tag: string | null }
   | { kind: 'image'; alt: string; id: string }
   | { kind: 'file'; name: string; id: string }
@@ -138,7 +142,7 @@ export function parseBlocks(body: string): Block[] {
 function parseLines(lines: string[], uniqueId: (text: string) => string, starts?: number[]): Block[] {
   const blocks: Block[] = []
   let para: string[] = []
-  let list: { ordered: boolean; items: string[] } | null = null
+  let list: { ordered: boolean; items: string[]; start?: number; depths?: number[] } | null = null
   let paraFrom = 0, listFrom = 0
   // The span of lines [from, to] (inclusive), when the line starts are known.
   const span = (from: number, to: number): Span => (starts ? { at: starts[from]!, to: starts[to]! + lines[to]!.length } : {})
@@ -157,9 +161,10 @@ function parseLines(lines: string[], uniqueId: (text: string) => string, starts?
       flush(i)
       const code: string[] = []
       const from = i
+      const lang = trimmed.slice(3).trim().split(' ')[0]!.toLowerCase()
       i++
       while (i < lines.length && !lines[i]!.trimStart().startsWith('```')) code.push(lines[i++]!)
-      blocks.push({ kind: 'code', text: code.join('\n'), ...span(from, Math.min(i, lines.length - 1)) })
+      blocks.push({ kind: 'code', text: code.join('\n'), ...(lang ? { lang } : {}), ...span(from, Math.min(i, lines.length - 1)) })
       continue
     }
     if (!trimmed.trim()) { flush(i); continue }
@@ -248,11 +253,26 @@ function parseLines(lines: string[], uniqueId: (text: string) => string, starts?
     let numbered = 0
     while (isDigit(trimmed[numbered])) numbered++
     const ordered = numbered > 0 && trimmed.startsWith('. ', numbered)
+    const indent = raw.length - trimmed.length
     if (bullet || ordered) {
       flushPara(lastText(i))
-      if (list && list.ordered !== ordered) flushList(lastText(i))
-      if (!list) { list = { ordered, items: [] }; listFrom = i }
+      // An item indented under an open list's item is a point inside it,
+      // whatever its marker (1. Step / "   - detail").
+      const depth = list && indent >= 2 ? (indent >= 6 ? 2 : 1) : 0
+      if (depth === 0 && list && list.ordered !== ordered) flushList(lastText(i))
+      if (!list) {
+        list = { ordered, items: [] }; listFrom = i
+        const first = ordered ? Number(trimmed.slice(0, numbered)) : 1
+        if (ordered && first !== 1 && Number.isFinite(first)) list.start = first
+      }
+      if (depth > 0 && !list.depths) list.depths = list.items.map(() => 0)
+      list.depths?.push(depth)
       list.items.push(bullet ? trimmed.slice(2) : trimmed.slice(numbered + 2))
+      continue
+    }
+    // A line indented under a list item carries on that item.
+    if (list && indent >= 2 && list.items.length) {
+      list.items[list.items.length - 1] += ` ${trimmed.trim()}`
       continue
     }
     flushList(lastText(i))

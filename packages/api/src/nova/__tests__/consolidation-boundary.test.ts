@@ -16,7 +16,9 @@ function sourceFiles(dir: string): string[] {
   });
 }
 
-const FILES = sourceFiles(NOVA_ROOT).map(full => ({
+// Eval scripts (__eval__/) are tools run by hand against the test database,
+// not part of Nova's path: they are not held to its boundaries.
+const FILES = sourceFiles(NOVA_ROOT).filter(full => !relative(NOVA_ROOT, full).split(sep).includes("__eval__")).map(full => ({
   path: relative(NOVA_ROOT, full).split(sep).join("/"),
   src:  readFileSync(full, "utf8"),
 }));
