@@ -73,7 +73,7 @@ function RotatingLine({ lines }: { lines: string[] }) {
   // the block is always as tall as its longest line: the studio never changes
   // size as the text rotates (owner, 1 Dec: the section kept resizing).
   return (
-    <div className="grid text-[13px] leading-relaxed text-foreground/60" aria-live="off" data-rotating-lines>
+    <div className="grid text-[14px] leading-relaxed text-foreground/65" aria-live="off" data-rotating-lines>
       {lines.map((line, i) => (
         <p key={i === at ? `on-${n}` : `off-${i}`} className={`[grid-area:1/1] line-clamp-3 ${i === at ? 'nova-rise' : 'invisible'}`} aria-hidden={i !== at}>{line}</p>
       ))}

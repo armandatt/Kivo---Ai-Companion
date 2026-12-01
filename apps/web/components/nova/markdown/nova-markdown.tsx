@@ -108,7 +108,7 @@ export function NovaMarkdown({ text, streaming = false, cite, className }: {
 }) {
   const body = streaming ? healPartial(text) : text
   return (
-    <div className={`nova-markdown ${className ?? ''}`} data-nova-markdown={streaming ? 'streaming' : 'done'}>
+    <div className={`nova-markdown [&_.note-prose]:text-[15px] [&_.note-prose]:leading-[1.7] ${className ?? ''}`} data-nova-markdown={streaming ? 'streaming' : 'done'}>
       <NoteBody body={body} links={[]} cite={cite} code={renderCode} compact />
     </div>
   )
