@@ -11,7 +11,7 @@
 // No regex (SKILL.md; the no-regex guard): the text is read by characters.
 
 // The readable fields of each reply, wherever they are in the object.
-export const TUTOR_LIVE_KEYS: readonly string[] = ["text", "question", "feedback"];
+export const TUTOR_LIVE_KEYS: readonly string[] = ["markdown", "text", "question", "feedback"];
 export const COPILOT_LIVE_KEYS: readonly string[] = ["reply", "question"];
 
 const ESCAPES: Record<string, string> = { '"': '"', "\\": "\\", "/": "/", b: "\b", f: "\f", n: "\n", r: "\r", t: "\t" };
