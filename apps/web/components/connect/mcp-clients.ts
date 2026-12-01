@@ -108,7 +108,11 @@ export const MCP_TOOLS: Array<{ group: string; items: Array<[name: string, what:
     ['add_knowledge_node', 'Add a subject or topics', 'write'],
     ['update_knowledge_node', 'Describe a topic (at once), or rename a subject or topic (needs approval)', 'write'],
     ['connect_knowledge_nodes', 'Connect two items on the map', 'write'],
-    ['build_knowledge_map', 'Build or extend a map from an outline (preview first)', 'approval'],
+    ['build_knowledge_map', 'Build or extend a map from an outline, adding to a subject you already have (preview first)', 'approval'],
+    ['find_duplicate_maps', 'Find maps that look like copies of each other, and which one looks original', 'read'],
+    ['delete_subject', 'Delete up to 10 subjects with everything inside them: one approval, restorable for 30 days', 'approval'],
+    ['delete_map', 'Delete up to 10 whole maps: one approval, you choose what happens to notes, restorable for 30 days', 'approval'],
+    ['clear_map', 'Empty a map but keep it (like Clear map): one approval, restorable for 30 days', 'approval'],
   ] },
   { group: 'Saved web pages', items: [
     ['save_page', 'Save a web page to Kivo, optionally filed under a subject or topic', 'write'],

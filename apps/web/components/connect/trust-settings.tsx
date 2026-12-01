@@ -82,7 +82,7 @@ export function TrustSettings() {
               </li>
             ))}
             <li className="flex items-center justify-between gap-3 px-4 py-3 text-sm"><span className="text-foreground">More than 10 items at once</span><span className="text-xs text-foreground/55">Always asks</span></li>
-            <li className="flex items-center justify-between gap-3 px-4 py-3 text-sm"><span className="text-foreground">Deleting a subject or topic</span><span className="text-xs text-foreground/55">Always asks</span></li>
+            <li className="flex items-center justify-between gap-3 px-4 py-3 text-sm"><span className="text-foreground">Deleting or clearing a subject, topic or whole map</span><span className="text-xs text-foreground/55">Always asks</span></li>
             <li className="flex items-center justify-between gap-3 px-4 py-3 text-sm"><span className="text-foreground">Deleting anything for good</span><span className="text-xs text-foreground/55">Never through an assistant</span></li>
           </ul>
         )}
