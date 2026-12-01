@@ -199,6 +199,8 @@ function Proposal({ proposal, flow, busy, onApply, onDiscard, onChange }: {
                 {i.subjectName && <span className="rounded-full bg-[var(--sc-soft)] px-2 py-px font-medium text-[var(--sc-ink)]">{i.subjectName}</span>}
                 <span>{i.kind === 'task' ? 'Task' : i.kind === 'topic' ? 'Topic' : 'Just for today'}</span>
               </p>
+              {/* Why it is in the day (planner v2): one line from their record. */}
+              {i.reason && i.change !== 'same' && <p className="mt-1 text-[12.5px] leading-snug text-foreground/70" data-plan-reason>{i.reason}</p>}
             </div>
             {word[i.change] && <span className="shrink-0 rounded-md bg-nova/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-nova-ink">{word[i.change]}</span>}
             <span className="w-16 shrink-0 text-right text-sm tabular-nums text-foreground/70">{i.minutes ? minutesLabel(i.minutes) : '—'}</span>

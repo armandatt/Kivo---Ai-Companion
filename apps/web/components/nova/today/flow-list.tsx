@@ -106,7 +106,8 @@ function Row({ item, index, count, active, busy, touched, dim, onOps, onStart, o
             </span>
           ) : item.spentMinutes !== null && item.spentMinutes > 0 && <span>{minutesLabel(item.spentMinutes)} focused today</span>}
           {running && <span className="font-medium text-nova-ink">Focusing now</span>}
-          {item.addedBy === 'nova' && <span title="Nova put this in the flow">· by Nova</span>}
+          {item.addedBy === 'nova' && <span title={item.reason ?? 'Nova put this in the flow'}>· by Nova</span>}
+          {item.reason && !done && <span className="basis-full text-foreground/60" data-plan-reason>{item.reason}</span>}
         </p>
       </div>
       <span aria-hidden className="w-7 sm:hidden" />
