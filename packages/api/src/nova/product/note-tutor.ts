@@ -512,16 +512,21 @@ export interface StandingTopic { topicId: string; topic: string; subjectId: stri
 // [S2] marks of given sources kept, any other taken out; unlike v1's
 // keepGivenCitations, spacing is left as written (code and nested lists
 // depend on it).
-export function keepCitationsAsWritten(text: string, given: Set<string>): string {
+// A bracket may mix sources and passages ("[S1 b23]", "[S1, b4; S2]"): the
+// sources stay as citations and the passages are handed back in `blocks`.
+export function keepCitationsAsWritten(text: string, given: Set<string>, blocks: string[] = []): string {
   let out = "";
   let i = 0;
+  const digits = (t: string) => t.length > 0 && [...t].every(c => c >= "0" && c <= "9");
+  const isLabel = (t: string) => t.length >= 2 && t[0] === "S" && digits(t.slice(1));
+  const isBlock = (t: string) => t.length >= 2 && t[0] === "b" && digits(t.slice(1));
   while (i < text.length) {
     if (text[i] === "[" && text[i + 1] === "S") {
       const close = text.indexOf("]", i);
-      const parts = close === -1 || close - i > 40 ? [] : text.slice(i + 1, close).split(",").map(t => t.trim());
-      const isLabel = (t: string) => t.length >= 2 && t[0] === "S" && [...t.slice(1)].every(c => c >= "0" && c <= "9");
-      if (parts.length > 0 && parts.every(isLabel)) {
-        out += parts.filter(t => given.has(t)).map(t => `[${t}]`).join("");
+      const parts = close === -1 || close - i > 40 ? [] : text.slice(i + 1, close).split(",").join(" ").split(";").join(" ").split(" ").map(t => t.trim()).filter(Boolean);
+      if (parts.length > 0 && parts.some(isLabel) && parts.every(t => isLabel(t) || isBlock(t))) {
+        out += parts.filter(t => isLabel(t) && given.has(t)).map(t => `[${t}]`).join("");
+        blocks.push(...parts.filter(isBlock));
         i = close + 1;
         continue;
       }
@@ -578,10 +583,11 @@ export function readV2Answer(
   if (!p) return null;
   const ids = sources.map(s => s.id);
   const editRequest = p.editRequest === true && mode === "explain";
-  let answer = typeof p.markdown === "string" ? withoutMarkers(keepCitationsAsWritten(p.markdown, new Set(ids))).trim().slice(0, ANSWER_MAX) : "";
+  const named: string[] = [];
+  let answer = typeof p.markdown === "string" ? withoutMarkers(keepCitationsAsWritten(p.markdown, new Set(ids), named)).trim().slice(0, ANSWER_MAX) : "";
   if (!answer && !editRequest) return null;
   const blocks = new Map(given.map(b => [b.id, b]));
-  const refs = list(p.refs).flatMap(x => (typeof x === "string" && blocks.has(x.trim()) ? [blocks.get(x.trim())!] : []))
+  const refs = [...list(p.refs), ...named].flatMap(x => (typeof x === "string" && blocks.has(x.trim()) ? [blocks.get(x.trim())!] : []))
     .filter((b, i, all) => all.findIndex(y => y.id === b.id) === i).slice(0, 3).map(refOf);
   const cited = citedIn(answer, ids);
   if (refs.length && !cited.includes("S1")) cited.push("S1");
@@ -591,8 +597,8 @@ export function readV2Answer(
   const headings = noteSections(given.map(b => b.text).join("\n\n")).map(h => h.title);
   const place = typeof p.place === "string" ? headings.find(h => words(h) === words(p.place as string)) ?? null : null;
   const examMarks = mode === "exam" ? marks ?? 5 : (EXAM_MARKS as readonly number[]).includes(p.examMarks as number) ? p.examMarks as ExamMarks : null;
-  const named = typeof p.refresher === "string" ? p.refresher.trim().toLowerCase() : "";
-  const refresher = named ? standing.find(t => t.topic.toLowerCase() === named) ?? null : null;
+  const asked = typeof p.refresher === "string" ? p.refresher.trim().toLowerCase() : "";
+  const refresher = asked ? standing.find(t => t.topic.toLowerCase() === asked) ?? null : null;
   if (editRequest) return { sections: [], followUps: [], notInSources: false, editRequest: true, place: null, cited: [], examMarks: null, refresher: null };
   return {
     sections: [{ basis: cited.length ? "notes" : "nova", heading: null, text: answer, refs }],

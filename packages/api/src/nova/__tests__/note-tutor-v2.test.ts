@@ -42,6 +42,12 @@ describe("the answer is checked", () => {
     expect(kept).toContain("   - nested  point [S2]");
   });
 
+  it("a bracket mixing a source and a passage keeps the citation and names the passage", () => {
+    const out = readV2Answer(v2({ markdown: "Money grows [S1 b1]. Also [S2, b9]." }), "explain", sources, blocks, [], null)!;
+    expect(out.sections[0]!.text).toBe("Money grows [S1]. Also [S2].");
+    expect(out.sections[0]!.refs!.map(r => r.block)).toEqual(["b1"]);
+  });
+
   it("numbers sources by first use; the note counts when its passages were named", () => {
     expect(citedIn("a [S2] b [S1] c [S2]", ["S1", "S2", "S3"])).toEqual(["S2", "S1"]);
     const out = readV2Answer(v2({ markdown: "Four conditions [S2].", refs: ["b1", "b99"] }), "explain", sources, blocks, [], null)!;

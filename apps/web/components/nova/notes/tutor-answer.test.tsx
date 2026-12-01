@@ -50,3 +50,9 @@ test('sources are numbered by first use; only cited ones show; the note chip nam
   for (const c of ['simpler', 'deeper', 'example', 'exam', 'quiz']) assert.match(html, new RegExp(`data-chip="${c}"`))
   assert.doesNotMatch(renderToStaticMarkup(<TutorAnswer reply={reply} question="q" busy={false} showRefresher={false} onAsk={() => {}} onReveal={() => {}} />), /data-tutor-refresher/)
 })
+
+test('two passages under one heading are one chip', () => {
+  const twice = { ...reply, sections: [{ ...reply.sections[0]!, refs: [ref, { ...ref, block: 'b3', hash: 'h2' }] }] }
+  const html = renderToStaticMarkup(<TutorAnswer reply={twice} question="q" busy={false} showRefresher={false} onAsk={() => {}} onReveal={() => {}} />)
+  assert.equal(html.split('[2] OS notes · Deadlocks').length - 1, 1)
+})

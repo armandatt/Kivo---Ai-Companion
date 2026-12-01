@@ -108,7 +108,8 @@ export function TutorAnswer({ reply, question, busy, showRefresher, onAsk, onRev
         <div className="flex flex-wrap gap-1.5 pt-0.5" data-tutor-source-chips>
           {numbered.flatMap(({ n, source, refs }) => {
             const label = source.kind === 'resource' ? `Saved page · ${source.title}` : source.title
-            if (source.id === 'S1' && refs.length) return refs.map(r => (
+            // One chip per place in the note: two passages under one heading are one chip.
+            if (source.id === 'S1' && refs.length) return refs.filter((r, i) => refs.findIndex(x => (x.heading ?? x.excerpt) === (r.heading ?? r.excerpt)) === i).map(r => (
               <button key={`${n}-${r.hash}`} type="button" onClick={() => onReveal(r)} title={`Show in your note: “${r.excerpt}”`}
                 className="inline-flex max-w-full items-center gap-1 rounded-md bg-nova/[0.08] px-2 py-0.5 text-[11px] font-medium text-nova-ink hover:bg-nova/15" data-source-chip={n}>
                 <BookMarked className="size-3 shrink-0" aria-hidden /><span className="truncate">[{n}] {label} · {r.heading ?? r.excerpt}</span>

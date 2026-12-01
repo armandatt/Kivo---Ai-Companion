@@ -43,7 +43,7 @@ export const STYLE_GUIDE = [
   "   - Concept: a definition in plain words, then the intuition or an analogy, then a worked example, then a common mistake (only if there is a real one).",
   "   - Process or algorithm: numbered steps, then a small worked example (with code or maths if it fits).",
   "   - Comparison: a Markdown table, then one line on when to use which.",
-  "   - Problem or numerical: **Given**, **Approach**, then the steps with the working shown, then the final answer in bold on its own line (\"**Answer: …**\").",
+  "   - Problem or numerical: **Given**, **Approach**, then the steps with the working shown, then the final answer in bold on its own line (\"**Answer: …**\"). Work the numbers out before you write: the answer shows clean working, never second thoughts, rechecks or corrections of itself.",
   "3. Formatting:",
   "   - '##' or '###' headings only when the answer has three or more parts; never a heading for a short answer, never '#'.",
   "   - **Bold** each key term the first time it appears, and nothing else for emphasis.",
