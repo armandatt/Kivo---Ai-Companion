@@ -142,7 +142,7 @@ export function TutorAnswer({ reply, question, busy, showRefresher, onAsk, onRev
         </span>
         <button type="button" className={chipClass} disabled={busy} onClick={() => chip('quiz')} data-chip="quiz"><ListChecks className="size-3" aria-hidden /> Quiz me</button>
       </div>
-      {chipNote && <p className="text-[11px] text-subtle" data-chip-credit-note>Each of these is a new Nova request and uses Nova credits (usually 1).</p>}
+      {chipNote && <p className="text-[11px] text-subtle" data-chip-credit-note>Each of these is a new answer and uses 1 Nova credit.</p>}
     </div>
   )
 }

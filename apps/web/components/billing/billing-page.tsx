@@ -259,7 +259,7 @@ function UsageTable({ a, readAt, onRefresh, offer, now }: { a: Allowances; readA
           )
         })}
       </ul>
-      <p className="mt-3 text-[11px] leading-relaxed text-foreground/45">Nova credits follow what each request really costs Kivo, so a short question uses less than a long document. They are not a count of messages or words.</p>
+      <p className="mt-3 text-[11px] leading-relaxed text-foreground/45">1 credit per Tutor answer, and per Telegram message. Other Nova work follows what it really costs Kivo, so a short question uses less than a long document.</p>
     </div>
   )
 }

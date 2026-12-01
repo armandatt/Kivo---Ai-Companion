@@ -176,7 +176,11 @@ export function creditRateVersion(micros = creditMicros()): string {
 // recorded on the entry. Buttons, commands, time pickers and automatic
 // messages call no learner-paid model (first-use wording is Kivo's).
 // NOVA_CREDIT_MODE=cost puts these back on measured cost.
-export const FLAT_CREDIT_FEATURES: ReadonlySet<string> = new Set(["telegram_understanding", "telegram_reply", "telegram_rewording", "telegram_onboarding"]);
+// Since 1 Dec the Tutor too (owner): every Tutor answer and every follow-up
+// chip (Simpler, Go deeper, Example, Exam answer, Quiz me) is one credit,
+// reserved before and refunded on failure; a retry inside one request is
+// the same interaction. The input size cap (CLAUDE_PROMPT_TOKENS_MAX) stays.
+export const FLAT_CREDIT_FEATURES: ReadonlySet<string> = new Set(["telegram_understanding", "telegram_reply", "telegram_rewording", "telegram_onboarding", "notes_tutor"]);
 export const FLAT_RATE_VERSION = "credits@flat:1_per_interaction";
 export function isFlatCredit(feature: string, env: Record<string, string | undefined> = process.env): boolean {
   return env.NOVA_CREDIT_MODE !== "cost" && FLAT_CREDIT_FEATURES.has(feature);
@@ -195,6 +199,8 @@ const RESERVE_ESTIMATE: Record<string, number> = {
   create_with_nova: 4, subject_studio: 3,
 };
 export function reserveEstimate(feature: string): number {
+  // A flat feature holds exactly what it will be charged.
+  if (isFlatCredit(feature)) return 1;
   return RESERVE_ESTIMATE[feature] ?? 1;
 }
 
