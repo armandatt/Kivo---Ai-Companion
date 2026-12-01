@@ -688,7 +688,9 @@ export async function tutorOnNote(
       const call = () => generate({
         model: "gpt-4o", systemInstruction: SYSTEM_V2,
         prompt: `${surfaceLanguageLine(options.language ?? null)}\n\n${tutorPrompt(request, sources, texts, { subjectName: material.note.subjectName, topicName: material.note.topicName, partial: window.partial, passage, paper, imagesGone: gone, task, standing })}`,
-        maxOutputTokens: request.mode === "exam" && request.marks === 10 ? 3_200 : request.mode === "deeper" ? 2_600 : 2_000, json: true, effort: tutorEffort(),
+        maxOutputTokens: request.mode === "exam" && request.marks === 10 ? 3_200 : request.mode === "deeper" ? 2_600 : 2_000, json: true,
+        // Exam answers at medium at least: at low, 10-mark answers came out short (eval, 1 Dec).
+        effort: request.mode === "exam" && tutorEffort() === "low" ? "medium" : tutorEffort(),
         ...(attachments.length ? { attachments, deadlineMs: TUTOR_FILES_DEADLINE_MS } : { deadlineMs: TUTOR_DEADLINE_MS + 10_000 }),
       });
       const read = async () => { const reply = await call(); return readV2Answer(typeof reply === "string" ? reply : "", request.mode, sources, window.blocks, standing, request.marks); };

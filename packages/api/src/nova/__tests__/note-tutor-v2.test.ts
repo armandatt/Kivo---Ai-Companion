@@ -130,6 +130,7 @@ describe("the call", () => {
     const generate = jest.fn().mockResolvedValue(v2({ markdown: "x" }));
     const out = await tutorOnNote("p1", "n1", { mode: "exam", marks: 2, message: "deadlocks" }, generate, jest.fn().mockResolvedValue(material()), jest.fn().mockResolvedValue([]), { loadStanding: jest.fn().mockResolvedValue([]) });
     expect(out.ok && out.examMarks).toBe(2);
+    expect(generate.mock.calls[0][0].effort).toBe("medium");
     expect(generate.mock.calls[0][0].prompt).toContain("A 2-mark answer");
   });
 
