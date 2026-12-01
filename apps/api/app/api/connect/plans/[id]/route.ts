@@ -12,6 +12,8 @@ import { approveAndApply } from "@repo/api/connect/plans"
 //@ts-ignore
 import { profileForAccount } from "@repo/api/connect/learner"
 //@ts-ignore
+import { learnerZone, timeIn } from "@repo/api/connect/map-deletion"
+//@ts-ignore
 import { scopeOfClient, setTrust } from "@repo/api/connect/trust"
 import { fail, sameSiteProblem, sessionUser } from "../../../../../lib/connect/web-access"
 import { connectOrigin } from "../../../../../lib/connect/config"
@@ -31,6 +33,9 @@ export async function GET(_req: Request, { params }: Ctx) {
   if (!plan) return fail(404, "not_found", "There is no such plan for this account.")
   const prior = await priorResult(user.userId, `plan:${id}`)
   const result = counts(prior?.result)
+  // Expiry in the learner's own zone (2 Dec), never UTC said as local.
+  const profileId = await profileForAccount(user.userId)
+  const timeZone = profileId ? await learnerZone(profileId) : "UTC"
   return NextResponse.json({
     ok: true,
     plan: {
@@ -40,6 +45,7 @@ export async function GET(_req: Request, { params }: Ctx) {
       appliesOnApproval: Array.isArray(plan.changes) && plan.changes.length > 0,
       applied: result ? { status: result.status ?? null, counts: result.counts } : null,
       expired: new Date(plan.expiresAt) < new Date(),
+      expiresLocal: timeIn(plan.expiresAt, timeZone), timeZone,
     },
   }, { headers: { "cache-control": "no-store" } })
 }
