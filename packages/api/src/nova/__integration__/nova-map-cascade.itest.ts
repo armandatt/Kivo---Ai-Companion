@@ -187,3 +187,114 @@ test("a map imported before is recognised in a new export: asked first, Update m
   assert.ok(copy.ok && copy.status === "complete", JSON.stringify(copy));
   assert.ok((await loadStudyStructure(B.profileId)).subjects.some(s => s.name === "Meteorology (imported)"));
 });
+
+// ── 2 Dec: cascade ops, plans in order, telling maps apart, batches, duplicates ──
+const { duplicateGroups } = await import("../product/map-identity.js");
+const { timeIn } = await import("../../connect/map-deletion.js");
+
+test("a plan is checked in order: every topic, then its subject, previews and runs in any order; removing twice is refused", async () => {
+  const who = await learner();
+  await edit(who.profileId, [{ op: "add_subject", name: "Old copy", topics: ["A"] }]);
+  let st = await loadStudyStructure(who.profileId);
+  const s = st.subjects[0]!;
+  await edit(who.profileId, [{ op: "add_topics", subjectId: s.id, names: ["A1"], parentName: "A" }]);
+  st = await loadStudyStructure(who.profileId);
+  const a = st.subjects[0]!.topics.find(t => t.name === "A")!, a1 = st.subjects[0]!.topics.find(t => t.name === "A1")!;
+  const plan = [{ op: "remove_topic" as const, topicId: a.id }, { op: "remove_topic" as const, topicId: a1.id }, { op: "remove_subject" as const, subjectId: s.id }];
+  const p = await previewChanges(who.profileId, plan);
+  assert.equal(p.report.status, "preview", JSON.stringify(p.report.items));
+  const r = await applyChanges(who.profileId, plan, { expectVersion: p.state.structure.version });
+  assert.equal(r.status, "completed", JSON.stringify(r.items));
+  assert.equal((await loadStudyStructure(who.profileId)).subjects.length, 0);
+
+  await edit(who.profileId, [{ op: "add_subject", name: "Twice", topics: ["X"] }]);
+  const t = (await loadStudyStructure(who.profileId)).subjects[0]!.topics[0]!;
+  const twice = await previewChanges(who.profileId, [{ op: "remove_topic", topicId: t.id }, { op: "remove_topic", topicId: t.id }]);
+  assert.equal(twice.report.status, "failed");
+  const full = await previewChanges(who.profileId, [{ op: "remove_subject", subjectId: (await loadStudyStructure(who.profileId)).subjects[0]!.id }]);
+  assert.match(full.report.items[0]!.message, /cascade: true/);
+});
+
+test("remove_subject cascade takes a 3-level subject; tasks are unfiled, a day's block stays as a focus item, and restore relinks it", async () => {
+  const m = await imd();
+  await edit(m.profileId, [{ op: "add_subject", name: "Deep", topics: ["Bottom"], parentName: "Monsoon" }]);
+  const task = await prisma.novaTask.create({ data: { profileId: m.profileId, title: "Revise onset", subjectId: m.monsoon.id, topicName: "Onset" } });
+  const day = new Date().toISOString().slice(0, 10);
+  const item = { id: "i1", kind: "topic", taskId: null, topicId: m.onset.id, title: "Onset", subjectName: "Monsoon", topicName: "Onset", minutes: 25, status: "planned", at: null, sessionId: null };
+  const flow = await prisma.novaDayFlow.create({ data: { profileId: m.profileId, day, items: [item], saved: true } });
+  const change = [{ op: "remove_subject" as const, subjectId: m.root.id, cascade: true }];
+  const p = await previewChanges(m.profileId, change);
+  assert.equal(p.report.status, "preview", JSON.stringify(p.report.items));
+  assert.equal(p.items[0]!.counts!.subjects, 4);
+  const r = await applyChanges(m.profileId, change, { expectVersion: p.state.structure.version });
+  assert.equal(r.status, "completed", JSON.stringify(r.items));
+  assert.match(r.items[0]!.message, /1 task unfiled; 1 plan block kept as plain focus items/);
+  assert.equal(await prisma.novaSubject.count({ where: { profileId: m.profileId } }), 0);
+  const t = await prisma.novaTask.findUnique({ where: { id: task.id } });
+  assert.ok(t && t.subjectId === null, "the task stays, unfiled");
+  const kept = (await prisma.novaDayFlow.findUnique({ where: { id: flow.id } }))!.items as Array<{ kind: string; topicId: string | null; title: string }>;
+  assert.deepEqual([kept[0]!.kind, kept[0]!.topicId, kept[0]!.title], ["focus", null, "Onset"]);
+  assert.ok(await prisma.novaStudySession.findUnique({ where: { id: m.session.id } }));
+  assert.ok((await restoreKnowledge(m.profileId, r.items[0]!.undo!.kind === "trash" ? r.items[0]!.undo!.trashId : "")).ok);
+  const back = (await prisma.novaDayFlow.findUnique({ where: { id: flow.id } }))!.items as Array<{ kind: string; topicId: string | null }>;
+  assert.deepEqual([back[0]!.kind, back[0]!.topicId], ["topic", m.onset.id], "the block is linked again");
+  assert.equal((await prisma.novaTask.findUnique({ where: { id: task.id } }))!.subjectId, m.monsoon.id, "the task is filed back");
+});
+
+test("clear_map keeps the map, empty; same-named maps are told apart in the preview", async () => {
+  const m = await imd();
+  await edit(m.profileId, [{ op: "add_subject", name: "IMD (imported)", topics: ["Radar", "Forecasting", "Nowcasting"] }]);
+  const copy = (await loadStudyStructure(m.profileId)).subjects.find(s => s.name === "IMD (imported)")!;
+  const p = await previewChanges(m.profileId, [{ op: "delete_map", subjectId: copy.id }]);
+  const id = p.items[0]!.identity!;
+  assert.equal(id.shortId, copy.id.slice(-6));
+  assert.equal(id.sameName.length, 1); assert.equal(id.sameName[0]!.subjectId, m.root.id); assert.equal(id.sameName[0]!.topics, 4);
+  assert.match(p.summary[0]!, /You have another named like this \(created .*, 4 topics, id .{6}\); it stays\./);
+
+  const c = await previewChanges(m.profileId, [{ op: "clear_map", subjectId: m.root.id, notes: "keep" }]);
+  const r = await applyChanges(m.profileId, [{ op: "clear_map", subjectId: m.root.id, notes: "keep" }], { expectVersion: c.state.structure.version });
+  assert.equal(r.status, "completed", JSON.stringify(r.items));
+  const st = await loadStudyStructure(m.profileId);
+  assert.ok(st.subjects.some(s => s.id === m.root.id && s.topics.length === 0), "the map stays, empty");
+  assert.ok(!st.subjects.some(s => s.name === "Monsoon"));
+});
+
+test("a batch of 7 maps is one plan and one apply, each listed; 11 is refused; another learner can't reach them", async () => {
+  const who = await learner();
+  await edit(who.profileId, Array.from({ length: 11 }, (_, i) => ({ op: "add_subject", name: `Copy ${i}`, topics: ["T"] })));
+  const subs = (await loadStudyStructure(who.profileId)).subjects;
+  const seven = subs.slice(0, 7).map(s => ({ op: "delete_map" as const, subjectId: s.id, notes: "keep" as const }));
+  const p = await previewChanges(who.profileId, seven);
+  assert.equal(p.report.status, "preview");
+  const r = await applyChanges(who.profileId, seven, { expectVersion: p.state.structure.version });
+  assert.equal(r.items.filter(i => i.status === "deleted").length, 7);
+  assert.equal((await loadStudyStructure(who.profileId)).subjects.length, 4);
+  const eleven = Array.from({ length: 11 }, () => ({ op: "delete_map" as const, subjectId: subs[8]!.id }));
+  const refused = await previewChanges(who.profileId, eleven);
+  assert.equal(refused.report.status, "failed");
+  assert.match(refused.report.items[0]!.message, /At most 10/);
+
+  const other = await learner();
+  const theirs = await previewChanges(other.profileId, [{ op: "delete_map", subjectId: subs[8]!.id }]);
+  assert.equal(theirs.report.status, "failed");
+  const tried = await applyChanges(other.profileId, [{ op: "delete_map", subjectId: subs[8]!.id }]);
+  assert.notEqual(tried.items[0]!.status, "deleted");
+  assert.equal(await prisma.novaSubject.count({ where: { id: subs[8]!.id } }), 1);
+});
+
+test("the duplicate finder flags an imported copy, names the studied one as original, and writes nothing", async () => {
+  const m = await imd();
+  await edit(m.profileId, [{ op: "add_subject", name: "IMD (imported)", topics: ["Forecasting"] }, { op: "add_subject", name: "Physics", topics: ["Optics"] }]);
+  const before = (await loadStudyStructure(m.profileId)).version;
+  const groups = await duplicateGroups(m.profileId);
+  assert.equal(groups.length, 1);
+  assert.equal(groups[0]!.original.subjectId, m.root.id, "the one with sessions");
+  assert.deepEqual(groups[0]!.copies.map(c => c.name), ["IMD (imported)"]);
+  assert.equal((await loadStudyStructure(m.profileId)).version, before);
+});
+
+test("expiry is said in the learner's own zone", () => {
+  const at = "2026-12-02T15:00:00.000Z";
+  assert.match(timeIn(at, "Asia/Kolkata"), /20:30.*GMT\+5:30|20:30.*IST/);
+  assert.match(timeIn(at, "America/New_York"), /10:00.*(EST|GMT-5)/);
+});
