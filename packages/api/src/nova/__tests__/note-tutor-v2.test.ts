@@ -154,3 +154,19 @@ describe("the call", () => {
     expect(tutor).toContain('from "../tutor/style"');
   });
 });
+
+describe("the extension's Ask Nova answers in the same style (1 Dec)", () => {
+  it("uses the shared style guide, without diagrams; NOVA_TUTOR_V2=off is as before", async () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { answerPageQuestion } = require("../product/page-question") as typeof import("../product/page-question");
+    const generate = jest.fn().mockResolvedValue("**Deadlock** is four conditions at once.");
+    await answerPageQuestion({ question: "What is a deadlock?", title: "OS", url: "https://example.com/os" }, generate);
+    const on = generate.mock.calls[0][0].systemInstruction as string;
+    expect(on).toContain("Answer first.");
+    expect(on).toContain("This page doesn't cover that.");
+    expect(on).not.toContain("mermaid");
+    process.env.NOVA_TUTOR_V2 = "off";
+    await answerPageQuestion({ question: "What is a deadlock?", title: "OS", url: "https://example.com/os" }, generate);
+    expect(generate.mock.calls[1][0].systemInstruction).not.toContain("Answer first.");
+  });
+});
