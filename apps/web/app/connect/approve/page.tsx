@@ -16,12 +16,15 @@ type Item = {
   action: string; kind: string; name: string; where: string | null; to: string | null; detail: string | null; destructive: boolean; text: string
   // A whole map (delete_map, 1 Dec): its tree and numbers; the learner chooses what happens to notes.
   tree?: Array<{ name: string; depth: number; topics: number; notes: number }>; counts?: Counts; choice?: 'notes'
+  // Which one it is (2 Dec): short id, date, where it came from, same-named others.
+  identity?: { shortId: string; created: string; source: { kind: string; label: string }; sameName: Array<{ shortId: string; created: string; topics: number }> }
 }
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`
 type Plan = {
   planId: string; summary: string[]; items: Item[] | null; expiresAt: string; client: string
   approvedAt: string | null; declinedAt: string | null; appliesOnApproval: boolean; alwaysKinds?: string[]
   applied: { status: string | null; counts: Record<string, number> } | null; expired: boolean
+  expiresLocal?: string; timeZone?: string
 }
 type Outcome = 'applied' | 'approved' | 'declined' | null
 
@@ -36,10 +39,17 @@ function MapRow({ item }: { item: Item }) {
   const c = item.counts!
   return (
     <li className="rounded-lg border border-coral-400/40 bg-coral-400/5 px-3 py-2.5" data-approve-map>
-      <span className="text-xs font-semibold uppercase tracking-wide text-coral-300">Delete map</span>
-      <p className="mt-0.5 font-medium text-ink-50">{item.name}: {[plural(c.subjects, 'subject'), plural(c.topics, 'topic'), plural(c.notes, 'note')].join(', ')}{c.savedPages ? `, ${plural(c.savedPages, 'saved page')}` : ''}</p>
+      <span className="text-xs font-semibold uppercase tracking-wide text-coral-300">{item.text.startsWith('Clear') ? 'Clear map (it stays, empty)' : 'Delete map'}</span>
+      <p className="mt-0.5 font-medium text-ink-50">{item.name}</p>
+      {item.identity && <p className="mt-0.5 text-xs text-ink-300" data-approve-identity>{item.identity.source.label} · id <code className="text-ink-200">{item.identity.shortId}</code></p>}
+      <p className="mt-0.5 text-ink-200">{[plural(c.subjects, 'subject'), plural(c.topics, 'topic'), plural(c.notes, 'note')].join(', ')}{c.savedPages ? `, ${plural(c.savedPages, 'saved page')}` : ''}{c.sessions ? `, ${plural(c.sessions, 'session')} (kept)` : ''}</p>
+      {item.identity && item.identity.sameName.length > 0 && (
+        <p className="mt-1 rounded-md border border-amber-300/30 bg-amber-300/8 px-2 py-1 text-xs text-ink-100" data-approve-same-name>
+          You have {item.identity.sameName.length === 1 ? 'another' : `${item.identity.sameName.length} others`} named like this: {item.identity.sameName.map(o => `created ${o.created}, ${plural(o.topics, 'topic')}, id ${o.shortId}`).join('; ')}. {item.identity.sameName.length === 1 ? 'That one stays.' : 'Those stay.'}
+        </p>
+      )}
       {c.studiedTopics > 0 && <p className="mt-0.5 text-ink-300">{plural(c.studiedTopics, 'topic')} you&rsquo;ve studied go too; your study sessions stay in your history.</p>}
-      {item.tree && item.tree.length > 1 && (
+      {item.tree && item.tree.length > 0 && (
         <details className="mt-1.5">
           <summary className="cursor-pointer text-ink-300">See everything inside</summary>
           <ul className="mt-1 space-y-0.5 text-ink-300">
@@ -149,7 +159,7 @@ function Approve() {
                 {busy === 'approve_always' ? 'Applying…' : `Approve and always allow this kind of change from ${plan.client}`}
               </button>
             )}
-            <p className="text-ink-300">Expires {new Date(plan.expiresAt).toLocaleTimeString()}. You can change what assistants may do without asking on the AI Assistants page.</p>
+            <p className="text-ink-300">Expires {plan.expiresLocal ?? new Date(plan.expiresAt).toLocaleString()}. You can change what assistants may do without asking on the AI Assistants page.</p>
           </>
         )}
       </div>

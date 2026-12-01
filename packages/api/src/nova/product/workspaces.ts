@@ -23,6 +23,7 @@
 import { putNoteCopyBackIn, takeNotesIn } from "./note-trash";
 import { masteryHistoryIn } from "./progress";
 import { putMasteryHistoryBackIn } from "../engines/topic-mastery-engine";
+import { relinkTopicsIn, unlinkTopicsIn } from "./day-flow";
 import { prisma } from "@repo/db/client";
 import { dayKey, resolveTimezone } from "../engines/learner-calendar";
 import { checkWorkspacePlan, planWrites, readStoredPlan, type WorkspacePlan } from "./workspace-plan";
@@ -205,9 +206,9 @@ class NoteChanged extends Error {}
 
 // Their workspaces, the one they worked on last first: what the Knowledge
 // Map draws one of (its subjects, and the tasks it made by its key).
-export async function workspaceScopes(profileId: string): Promise<Array<{ id: string; title: string; subjectIds: string[]; clientKey: string }>> {
+export async function workspaceScopes(profileId: string): Promise<Array<{ id: string; title: string; subjectIds: string[]; clientKey: string; templateId?: string | null }>> {
   const [rows, live] = await Promise.all([
-    prisma.novaWorkspace.findMany({ where: { profileId }, select: { id: true, title: true, subjectIds: true, clientKey: true }, orderBy: { updatedAt: "desc" }, take: WORKSPACES_MAX }),
+    prisma.novaWorkspace.findMany({ where: { profileId }, select: { id: true, title: true, subjectIds: true, clientKey: true, templateId: true }, orderBy: { updatedAt: "desc" }, take: WORKSPACES_MAX }),
     liveSubjectIds(profileId),
   ]);
   return liveRows(rows, live);
@@ -637,7 +638,7 @@ const fingerprintOf = (text: string): string => {
 };
 
 export type DeleteResult =
-  | { ok: true; scope: DeletionScope; trashId?: string | null }
+  | { ok: true; scope: DeletionScope; trashId?: string | null; unlinkedBlocks?: Array<{ day: string; title: string }> }
   | { ok: false; error: "not_found" | "changed"; message: string };
 
 type TxClient = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
@@ -740,7 +741,8 @@ export async function deleteMap(platformChatId: string, profileId: string, targe
   const ref = await refOfMap(profileId, target);
   if (!ref) return { ok: false, error: "not_found", message: "That isn't in your Kivo any more, so there's nothing to delete." };
   let copy: Omit<TrashSnapshot, "workspaces"> | null = null;
-  let extra: Pick<TrashSnapshot, "deletedNotes" | "history"> = {};
+  let extra: Pick<TrashSnapshot, "deletedNotes" | "history" | "flowLinks"> = {};
+  let unlinked: NonNullable<TrashSnapshot["flowLinks"]> = [];
   const workspaces: TrashSnapshot["workspaces"] = [];
   const keep = mode === "clear" ? await shellOf(profileId, target) : undefined;
   let trashId: string | null = null;
@@ -756,7 +758,9 @@ export async function deleteMap(platformChatId: string, profileId: string, targe
       const noteIds = [...scope.removes.notes.map(n => n.id), ...(notes === "delete" ? (await noteFilingIn(tx, profileId, filedUnder)).map(n => n.id) : [])];
       const [history, taken] = [await masteryHistoryIn(tx, topicIds), await takeNotesIn(tx, profileId, noteIds)];
       if (taken.length < scope.removes.notes.length) throw new NoteChanged();
-      extra = { ...(history.length ? { history } : {}), ...(taken.length ? { deletedNotes: taken as unknown as Array<Record<string, unknown>> } : {}) };
+      // A day's block on one of its topics stays, as a plain focus item (2 Dec).
+      unlinked = await unlinkTopicsIn(tx, profileId, topicIds);
+      extra = { ...(history.length ? { history } : {}), ...(taken.length ? { deletedNotes: taken as unknown as Array<Record<string, unknown>> } : {}), ...(unlinked.length ? { flowLinks: unlinked } : {}) };
       const touched = await tx.novaWorkspace.findMany({ where: { profileId, OR: [{ subjectIds: { hasSome: going.length ? going : ["-"] } }, ...(scope.workspaceId ? [{ id: scope.workspaceId }] : [])] } });
       for (const w of touched) workspaces.push({ id: w.id, removed: w.id === scope.workspaceId && !scope.clears, row: w as unknown as Record<string, unknown>, subjectIds: w.subjectIds });
     },
@@ -777,7 +781,7 @@ export async function deleteMap(platformChatId: string, profileId: string, targe
       trashId = await trashIn(tx, profileId, { kind: "workspaceId" in target ? "workspace" : "subject", title: scope.clears ? `${title} (cleared)` : title, snapshot: { ...copy!, workspaces: kept, ...extra } }, now);
     },
   });
-  return result.ok ? { ...result, trashId } : result;
+  return result.ok ? { ...result, trashId, unlinkedBlocks: unlinked.map(l => ({ day: l.day, title: l.title })) } : result;
 }
 
 export const listDeletedKnowledge = (profileId: string) => listTrash(profileId);
@@ -798,6 +802,7 @@ export async function restoreKnowledge(profileId: string, trashId: string, now =
       // A whole map's notes and its topics' history (1 Dec), after the subjects and topics they hang on.
       for (const n of snapshot.deletedNotes ?? []) await putNoteCopyBackIn(tx, profileId, n);
       if (snapshot.history?.length) await putMasteryHistoryBackIn(tx, profileId, snapshot.history, new Set(snapshot.topics.map(t => t.id as string)));
+      if (snapshot.flowLinks?.length) await relinkTopicsIn(tx, profileId, snapshot.flowLinks);
       const back = new Set(snapshot.subjects.map(s => s.id as string));
       for (const w of snapshot.workspaces) {
         const ids = w.subjectIds.filter(id => back.has(id));

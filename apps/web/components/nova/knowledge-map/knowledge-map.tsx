@@ -34,6 +34,7 @@ import { disconnectPlan } from './map-disconnect'
 import { runMapRequest, type MapAgentContext, type MapAgentRequest } from './map-agent'
 import { restoreDeleted, sendConnect, sendDisconnect, type MapDeleteMode, type MapDeleteTarget } from './map-structure-api'
 import { AddDialog, Breadcrumbs, DeleteDialog, DeleteWholeDialog, Legend, ShortcutsHelp } from './map-panels'
+import { DuplicateNotice } from './duplicate-notice'
 import { BOARD_PATH } from '@repo/api/nova/product/companion'
 import { mapColor } from './map-color'
 import { linkPath, treePath, TREE_STROKE } from './edge-path'
@@ -2486,6 +2487,9 @@ export function KnowledgeMap({ view, onChanged, onWorkspace, pendingScope = null
             <option value="all">Everything</option>
           </select>
         )}
+        {onWorkspace && <DuplicateNotice refreshKey={view.workspaces?.length}
+          onOpen={id => onWorkspace(`subject:${id}`)}
+          onDelete={(id, name) => setPanel({ kind: 'delete_map', target: { subjectId: id }, title: name, mode: 'delete' })} />}
         <Breadcrumbs trail={trail} canBack={stack.length > 1} onBack={goBack} onUp={goUp} onGo={goTo} />
         <div className="ml-auto flex flex-wrap items-center justify-end gap-1.5 max-sm:w-full">
           <div className="relative order-last w-full sm:order-none sm:w-44 xl:w-56">

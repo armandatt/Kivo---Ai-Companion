@@ -84,7 +84,7 @@ export function leftOutLines(x: Excluded): string[] {
 const plural = (n: number, word: string) => `${n.toLocaleString()} ${word}${n === 1 ? '' : 's'}`
 
 async function send(url: string, file: File): Promise<Response> {
-  return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/vnd.kivo.map+zip' }, body: file })
+  return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/vnd.kivo.map+zip', 'x-kivo-file-name': encodeURIComponent(file.name.slice(0, 160)) }, body: file })
 }
 
 /** Where an imported map opens: inside its subject (one root), else the whole map; played as a new map (`arrive=import`). */

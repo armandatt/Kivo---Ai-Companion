@@ -54,6 +54,8 @@ export async function POST(req: Request) {
     let background = false
     const r = await startImport(access.profileId, upload.bytes, {
       admit: importStorage(access), copy, mode,
+      // The file's name as chosen (x-kivo-file-name, encoded), to tell maps apart later.
+      fileName: (() => { try { return decodeURIComponent(req.headers.get("x-kivo-file-name") ?? "") || null } catch { return null } })(),
       background: (work: () => Promise<unknown>) => { background = true; after(async () => { try { await work() } finally { await slot.release() } }) },
     }).finally(() => { if (!background) void slot.release() })
     const status = r.ok ? (r.status === "running" ? 202 : 200) : r.reason === "storage" ? 413 : r.status === "refused" ? 422 : 500

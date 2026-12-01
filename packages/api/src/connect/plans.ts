@@ -21,6 +21,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { serverSecret } from "../auth/secrets";
 import { approvalNeeded, applyChanges, previewChanges, stateOf, type ApprovalItem, type Change, type ChangeReport } from "./changes";
 import { loadTrust, trustKindOf, type TrustKind } from "./trust";
+import { learnerZone, timeIn } from "./map-deletion";
 import { approvePendingPlan, finishKeyed, markPlanApplied, pendingPlan, priorResult, recordKeyed, storePendingPlan } from "./audit";
 
 export const PLAN_MINUTES = 30;
@@ -45,6 +46,8 @@ const same = (a: string, b: string) => a.length === b.length && timingSafeEqual(
 export interface PlanPreview {
   planId: string | null;
   expiresAt: string | null;
+  // The same moment in the learner's own zone, to say to them (2 Dec).
+  expiresLocal: string | null;
   approvalRequired: boolean;
   approvalReasons: string[];
   approveUrl: string | null;
@@ -58,14 +61,14 @@ export interface PlanPreview {
 const holdsText = (changes: Change[]) => changes.some(c => c.op === "create_note" || c.op === "append_to_note" || c.op === "insert_into_note" || c.op === "replace_note_body" || c.op === "edit_note_text");
 
 export async function preview(ctx: { userId: string; grantId: string; profileId: string; clientName: string; origin: string }, changes: Change[], now = new Date()): Promise<PlanPreview> {
-  const { report, summary, items, state } = await previewChanges(ctx.profileId, changes);
+  const { report, summary, items, state } = await previewChanges(ctx.profileId, changes, { userId: ctx.userId });
   const approval = approvalNeeded(changes);
-  if (report.status === "failed") return { planId: null, expiresAt: null, approvalRequired: approval.needed, approvalReasons: approval.why, approveUrl: null, summary, items, report };
+  if (report.status === "failed") return { planId: null, expiresAt: null, expiresLocal: null, approvalRequired: approval.needed, approvalReasons: approval.why, approveUrl: null, summary, items, report };
   const expiresAt = new Date(now.getTime() + PLAN_MINUTES * 60_000).toISOString();
   const planId = planIdOf(ctx.userId, state.structure.version, state.notes, changes, expiresAt);
   const kinds = [...new Set(changes.map(c => trustKindOf(c.op)).filter((k): k is TrustKind => !!k))];
   await storePendingPlan(ctx.userId, ctx.grantId, { planId, summary, items, expiresAt, client: ctx.clientName, kinds, ...(approval.needed && !holdsText(changes) ? { changes } : {}) });
-  return { planId, expiresAt, approvalRequired: approval.needed, approvalReasons: approval.why, approveUrl: `${ctx.origin}/connect/approve?plan=${planId}`, summary, items, report };
+  return { planId, expiresAt, expiresLocal: timeIn(expiresAt, await learnerZone(ctx.profileId)), approvalRequired: approval.needed, approvalReasons: approval.why, approveUrl: `${ctx.origin}/connect/approve?plan=${planId}`, summary, items, report };
 }
 
 export type ExecuteOutcome =

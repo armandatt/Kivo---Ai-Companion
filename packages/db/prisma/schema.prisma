@@ -2348,6 +2348,8 @@ model NovaImportJob {
   // an update merges into the map an earlier job made (targetJobId).
   sourceId      String?
   contentHash   String?
+  // The file's own name as the learner chose it (2 Dec), to tell maps apart.
+  fileName      String?
   mode          String?
   targetJobId   String?
   createdAt     DateTime @default(now())
