@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server"
 //@ts-ignore
 import { previewImport } from "@repo/api/portable/import"
-import { noteFail, requireNoteLearner } from "../../../../../../lib/nova/note-access"
+import { noteFail } from "../../../../../../lib/nova/note-access"
+import { requireImportLearner } from "../../../../../../lib/nova/import-access"
 import { crossSiteUpload, portableLimit, readUpload, uploadBytesLimit } from "../../../../../../lib/nova/portable-access"
 
 export const runtime = "nodejs"
@@ -13,7 +14,7 @@ export async function POST(req: Request) {
   try {
     const cross = crossSiteUpload(req)
     if (cross) return cross
-    const access = await requireNoteLearner()
+    const access = await requireImportLearner(req)
     if (access.denied) return access.denied
     const limited = await portableLimit("import-preview", access.platformChatId)
     if (limited) return limited

@@ -3,7 +3,7 @@
 import { FIRST_MAP_PATH, takeAfterSignup } from '@/lib/auth/after-signup';
 import { Suspense, useEffect, useRef, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, ArrowRight, Check, Loader2, Send } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, FileUp, LayoutTemplate, Loader2, Send, Sparkles } from 'lucide-react';
 import { AUDIENCES, AUDIENCE_LABEL, type Audience } from '@repo/api/nova/product/first-focus';
 import {
   CREATURE_NAME_MAX, DEFAULT_CREATURE_NAME, NICKNAME_MAX, ONBOARDING_V3, V3_FIELDS, checkCreatureName, checkNickname, checkOnboardingV3, type OnboardingFieldV3,
@@ -318,7 +318,7 @@ function OnboardingFlowContent() {
           )}
 
           {done ? (
-            <Finished done={done} onEnter={() => router.push(done.alreadyComplete ? '/home' : (takeAfterSignup() ?? FIRST_MAP_PATH))} headingRef={headingRef} />
+            <Finished done={done} onEnter={() => router.push(done.alreadyComplete ? '/home' : (takeAfterSignup() ?? FIRST_MAP_PATH))} onStart={path => router.push(takeAfterSignup() ?? path)} headingRef={headingRef} />
           ) : (
             <form onSubmit={next} className="flex flex-1 flex-col pt-10 sm:pt-14" aria-busy={!restored} data-step={step}>
               <div ref={headingRef} tabIndex={-1} key={step} className="kivo-step focus:outline-none">
@@ -503,9 +503,18 @@ function OnboardingFlowContent() {
 
 // After the server has saved the answers. Nothing here claims more than it
 // said: Telegram is "connected" only when the server reports the chat.
-function Finished({ done, onEnter, headingRef }: {
+// Three ways to start a first map (1 Dec): with Nova, from a roadmap someone
+// sent (.kivo; importing never waits for anything else), or from a template.
+const STARTS = [
+  { path: '/build', title: 'Build with Nova', body: 'Tell Nova what you’re working on and shape your map together.', icon: Sparkles, primary: true },
+  { path: '/map/import', title: 'Import a roadmap', body: 'Got a .kivo file from a senior or your batch? Start from it in one step.', icon: FileUp, primary: false },
+  { path: '/templates', title: 'Start from a template', body: 'A ready-made plan for a course, exam or goal, made yours.', icon: LayoutTemplate, primary: false },
+] as const
+
+function Finished({ done, onEnter, onStart, headingRef }: {
   done: { alreadyComplete: boolean; telegram: TelegramAnswer | null; creature: string };
   onEnter: () => void;
+  onStart: (path: string) => void;
   headingRef: React.RefObject<HTMLDivElement | null>;
 }) {
   return (
@@ -528,10 +537,27 @@ function Finished({ done, onEnter, headingRef }: {
         )}
       </ul>
       {done.telegram === 'yes' && <TelegramStep />}
-      <button type="button" onClick={onEnter}
-        className="mt-8 inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-action px-6 text-[15px] font-semibold text-action-foreground transition-colors hover:bg-action-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
-        {done.alreadyComplete ? 'Go to Kivo' : 'Build my first workspace with Nova'} <ArrowRight aria-hidden className="size-4" />
-      </button>
+      {done.alreadyComplete ? (
+        <button type="button" onClick={onEnter}
+          className="mt-8 inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-action px-6 text-[15px] font-semibold text-action-foreground transition-colors hover:bg-action-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+          Go to Kivo <ArrowRight aria-hidden className="size-4" />
+        </button>
+      ) : (
+        <div className="mt-8" data-onboarding-starts>
+          <p className="text-sm font-medium text-foreground">How do you want to start your first map?</p>
+          <div className="mt-3 grid gap-3 sm:grid-cols-3">
+            {STARTS.map(s => (
+              <button key={s.path} type="button" onClick={() => onStart(s.path)} data-onboarding-start={s.path}
+                className={`group flex flex-col items-start rounded-2xl border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${s.primary ? 'border-action/50 bg-action/[0.08] hover:bg-action/[0.12]' : 'border-border bg-card hover:bg-foreground/[0.04]'}`}>
+                <s.icon aria-hidden className="size-5 text-action-ink" />
+                <span className="mt-3 text-[15px] font-semibold text-foreground">{s.title}</span>
+                <span className="mt-1 text-[13px] leading-snug text-foreground/65">{s.body}</span>
+                <span className="mt-3 inline-flex items-center gap-1 text-[13px] font-medium text-action-ink">Start <ArrowRight aria-hidden className="size-3.5 transition-transform group-hover:translate-x-0.5" /></span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
     </section>
   );
 }

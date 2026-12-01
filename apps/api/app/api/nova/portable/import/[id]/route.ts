@@ -1,7 +1,8 @@
 import { after, NextResponse } from "next/server"
 //@ts-ignore
 import { importStatus, resumeImport } from "@repo/api/portable/import"
-import { noteFail, requireNoteLearner } from "../../../../../../lib/nova/note-access"
+import { noteFail } from "../../../../../../lib/nova/note-access"
+import { requireImportLearner } from "../../../../../../lib/nova/import-access"
 import { importStorage, portableLimit, portableSlot } from "../../../../../../lib/nova/portable-access"
 //@ts-ignore
 import { crossSiteProblem } from "@repo/api/auth/request-origin"
@@ -16,7 +17,7 @@ export const maxDuration = 120
 // stopped), complete with the map's ids, or failed with why. Read-only.
 export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> }) {
   try {
-    const access = await requireNoteLearner()
+    const access = await requireImportLearner()
     if (access.denied) return access.denied
     const { id } = await ctx.params
     if (typeof id !== "string" || id.length > 40) return noteFail(400, "invalid", "That import doesn't exist.")
@@ -36,7 +37,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   try {
     const cross = crossSiteProblem(req.headers, [connectOrigin(), process.env.NEXT_PUBLIC_APP_URL ?? null])
     if (cross) return noteFail(cross.status, "forbidden", cross.error)
-    const access = await requireNoteLearner()
+    const access = await requireImportLearner(req)
     if (access.denied) return access.denied
     const limited = await portableLimit("import", access.platformChatId)
     if (limited) return limited
