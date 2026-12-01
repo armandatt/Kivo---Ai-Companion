@@ -84,6 +84,7 @@ function mermaidErrors(md: string): string[] {
 }
 function band(q: Q, mode: string, examMarks: number | null | undefined): [number, number] | null {
   if (q.type === "numerical") return null;   // the full working decides
+  if (q.type === "in_notes") return [30, LENGTH_BAND.default[1]];   // a look-up: "shorter when the question is small"
   const marks = q.marks ?? examMarks ?? null;
   if (marks === 2 || marks === 5 || marks === 10) return LENGTH_BAND[marks];
   if (mode === "simpler" || mode === "deeper" || mode === "summary") return LENGTH_BAND[mode];
