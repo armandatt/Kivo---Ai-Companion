@@ -18,6 +18,7 @@ import type { NoteRef } from '@repo/api/nova/product/note-outline'
 import { NoteBody } from './note-body'
 import type { EditAsk } from './nova-editor'
 import { MODE_LABEL, insertFor, refsOf, type InsertPart, type TutorAsk, type TutorWork } from './tutor-session'
+import { TutorAnswer } from './tutor-answer'
 
 // from: the reply and the part being added, so the page can work out where
 // in the note it belongs (tutor-session.ts placementHint).
@@ -71,8 +72,12 @@ function Reveal({ i, fresh, children }: { i: number; fresh: boolean; children: R
   return <div className={fresh ? 'nova-reveal' : ''} style={fresh ? { ['--i' as string]: Math.min(i, 8) } : undefined}>{children}</div>
 }
 
-export function ReplyView({ reply, work, fresh, busy, onWork, onAsk, onInsert, onUseTitle, onReveal, onEditor }: {
+export function ReplyView({ reply, work, fresh, busy, onWork, onAsk, onInsert, onUseTitle, onReveal, onEditor, question = '', showRefresher = false }: {
   reply: TutorReply
+  // Tutor v2: what the learner asked (sent with a chip's follow-up), and
+  // whether this reply's refresher offer is the first for its topic.
+  question?: string
+  showRefresher?: boolean
   work: TutorWork
   fresh: boolean
   busy: boolean
@@ -107,7 +112,12 @@ export function ReplyView({ reply, work, fresh, busy, onWork, onAsk, onInsert, o
       {/* Each part reads as a short section: its heading, its text, and the
           passages of the note it rests on. What Nova adds beyond the note is
           said so, once, above it. */}
-      {reply.sections.map((s, i) => (
+      {reply.format === 'v2' && reply.sections.length > 0 && (
+        <Reveal i={n++} fresh={fresh}>
+          <TutorAnswer reply={reply} question={question} busy={busy} showRefresher={showRefresher} onAsk={onAsk} onReveal={onReveal} />
+        </Reveal>
+      )}
+      {reply.format !== 'v2' && reply.sections.map((s, i) => (
         <Reveal key={`s${i}`} i={n++} fresh={fresh}>
           <section data-tutor-section={s.basis}>
             {s.basis === 'nova' && <p className="mb-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-subtle" data-basis="nova">Beyond your notes</p>}
