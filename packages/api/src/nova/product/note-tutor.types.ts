@@ -84,6 +84,8 @@ export interface TutorRequest {
   // follows, so the follow-up builds on that answer, not a fresh guess.
   marks?:         ExamMarks;
   followUpOf?:    { question: string; answer: string };
+  // evaluate: where the exercise came from (logged as a TutorCheck).
+  origin?:        "quiz_me" | "practice" | "check";
 }
 
 // A part of an explanation. "notes" means what the learner's sources say,

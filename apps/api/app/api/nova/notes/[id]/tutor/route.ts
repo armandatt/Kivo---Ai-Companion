@@ -13,6 +13,8 @@ import { TUTOR_LIVE_KEYS } from "@repo/api/nova/product/reply-stream"
 import { loadChosenLanguage } from "@repo/api/nova/product/surface-language"
 //@ts-ignore
 import { liveGenerate } from "@repo/api/nova/product/reply-live"
+//@ts-ignore
+import { recordTutorCheck } from "@repo/api/nova/product/tutor-checks"
 import { rateGate } from "../../../../../../lib/rate-limits"
 
 export const runtime = "nodejs"
@@ -41,7 +43,7 @@ export async function POST(req: Request, { params }: Context) {
     const noteId = (await params).id
     return await answerLive(req, async onLive => {
       const language = await loadChosenLanguage(access.platformChatId)
-      const run = await metered(access.platformChatId, () => onLive ? tutorOnNote(access.profileId, noteId, read.body, liveGenerate(onLive, TUTOR_LIVE_KEYS), undefined, undefined, { language }) : tutorOnNote(access.profileId, noteId, read.body, undefined, undefined, undefined, { language }), { feature: "notes_tutor" })
+      const run = await metered(access.platformChatId, () => onLive ? tutorOnNote(access.profileId, noteId, read.body, liveGenerate(onLive, TUTOR_LIVE_KEYS), undefined, undefined, { language, recordCheck: (c: Parameters<typeof recordTutorCheck>[1]) => recordTutorCheck(access.profileId, c) }) : tutorOnNote(access.profileId, noteId, read.body, undefined, undefined, undefined, { language, recordCheck: (c: Parameters<typeof recordTutorCheck>[1]) => recordTutorCheck(access.profileId, c) }), { feature: "notes_tutor" })
       if (!run.ok) return run.response
       const result = run.value as Awaited<ReturnType<typeof tutorOnNote>>
       if (result.ok) return NextResponse.json(result, { headers: { "cache-control": "no-store" } })

@@ -74,6 +74,7 @@ export type ParsedTutor = Required<Pick<TutorRequest, "mode">> & {
   images: string[]; imagesNew: number;
   // Tutor v2: the marks of an exam answer, and the answer a chip follows up.
   marks: ExamMarks | null; followUpOf: { question: string; answer: string } | null;
+  origin: "quiz_me" | "practice" | "check" | null;
 };
 
 export function parseTutorRequest(raw: unknown): { ok: true; request: ParsedTutor } | { ok: false; refusal: Refusal } {
@@ -122,7 +123,7 @@ export function parseTutorRequest(raw: unknown): { ok: true; request: ParsedTuto
   const f = input.followUpOf as { question?: unknown; answer?: unknown } | null | undefined;
   const followUpOf = f && typeof f === "object" && typeof f.answer === "string" && f.answer.trim()
     ? { question: clean(f.question, FOLLOW_UP_QUESTION_MAX), answer: clean(f.answer, FOLLOW_UP_ANSWER_MAX) } : null;
-  return { ok: true, request: { mode, message: message || null, selection: selection || null, noteVersion, history, results, exercise, answer, files: checked.files, images, imagesNew: Math.min(fresh.length, images.length), marks: mode === "exam" ? marks ?? 5 : marks, followUpOf } };
+  return { ok: true, request: { mode, message: message || null, selection: selection || null, noteVersion, history, results, exercise, answer, files: checked.files, images, imagesNew: Math.min(fresh.length, images.length), marks: mode === "exam" ? marks ?? 5 : marks, followUpOf, origin: input.origin === "quiz_me" || input.origin === "practice" || input.origin === "check" ? input.origin : null } };
 }
 
 // ── Where a passage sits in the note ──────────────────────────────────────────
@@ -635,7 +636,11 @@ export async function tutorOnNote(
   generate: typeof generateOpenAIText = generateOpenAIText,
   load: (profileId: string, noteId: string, options: { bodyMax?: number }) => Promise<NoteSources | null> = noteSources,
   loadResources: typeof listResourceSources = listResourceSources,
-  options: { language?: ReplyLanguage | null; loadImages?: typeof noteImagesForModel; loadStanding?: typeof standingFor } = {},
+  options: {
+    language?: ReplyLanguage | null; loadImages?: typeof noteImagesForModel; loadStanding?: typeof standingFor;
+    // Given by the route: a checked answer is logged (tutor-checks.ts). Absent, nothing is stored.
+    recordCheck?: (check: { noteId: string; subjectId: string | null; topicName: string | null; origin: "quiz_me" | "practice" | "check"; question: string; result: TutorResult }) => Promise<void>;
+  } = {},
 ): Promise<TutorResponse> {
   const parsed = parseTutorRequest(raw);
   if (!parsed.ok) return parsed.refusal;
@@ -729,6 +734,9 @@ export async function tutorOnNote(
       const f = unreadableReply();
       logModelFailure("notes_tutor", request.mode, f, { noteChars: material.note.body.length, partial: window.partial });
       return { ...refuse("unavailable", f.message), retryable: true };
+    }
+    if (request.mode === "evaluate" && parts.verdict && request.exercise && options.recordCheck) {
+      await options.recordCheck({ noteId: material.note.id, subjectId: material.note.subjectId, topicName: material.note.topicName, origin: request.origin ?? "practice", question: request.exercise.question, result: parts.verdict.result });
     }
     const out: TutorReply = {
       ok: true, mode: request.mode, sources, noteVersion: material.note.updatedAt,

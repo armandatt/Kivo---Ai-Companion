@@ -298,6 +298,20 @@ export function withoutFiles(e: TutorEntry): TutorEntry {
 export const canRetry = (ask: TutorAsk) =>
   (ask.attached?.length ?? 0) <= (ask.images?.length ?? 0) + (ask.files?.length ?? 0) + (ask.toStore?.length ?? 0)
 
+// What is kept of a conversation: the newest KEEP turns, no file bytes.
+export const storable = (entries: TutorEntry[]): TutorEntry[] => entries.slice(-KEEP).map(withoutFiles)
+
+// Two copies of one conversation (this tab, the server, another tab's
+// write), as one: every turn of either, once (by id), in the order they
+// happened, the newest KEEP.
+export function mergeEntries(a: TutorEntry[], b: unknown[]): TutorEntry[] {
+  const seen = new Map<string, TutorEntry>()
+  for (const e of [...a, ...(b as TutorEntry[])]) if (e && typeof e.id === 'string' && ['learner', 'nova', 'error', 'stopped'].includes(e.role) && !seen.has(e.id)) seen.set(e.id, e)
+  return [...seen.values()].sort((x, y) => (x.at ?? 0) - (y.at ?? 0)).slice(-KEEP)
+}
+const sameIds = (a: TutorEntry[], b: TutorEntry[]) => a.length === b.length && a.every((e, i) => e.id === b[i]!.id)
+export { sameIds }
+
 export function saveConversation(store: Store | null, noteId: string, entries: TutorEntry[]): void {
   try {
     if (entries.length === 0) store?.removeItem(KEY(noteId))
