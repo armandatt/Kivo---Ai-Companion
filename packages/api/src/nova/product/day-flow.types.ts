@@ -54,16 +54,20 @@ export interface FlowItem {
   // Finished sessions already applied to it (session reducer, 29 Nov): a
   // session is applied once, however often its end is reported.
   settledSessionIds?: string[];
+  // Why the planner put it in the day (planner v2): one line from the record.
+  reason?: string;
   // The session whose finish met today's time and so marked it done (and its
   // task done), with the task's status before, for Undo. null/absent: not that way.
   autoDone?: { sessionId: string; taskStatus: string } | null;
 }
 
 // What adding takes: the reference, and today's time.
+// reason: the planner's one line on why it is in the day (planner v2, 1 Dec),
+// built from the record; shown on the item, never acted on.
 export type NewFlowItem =
-  | { kind: "task"; taskId: string; minutes?: number | null }
-  | { kind: "topic"; topicId: string; minutes?: number | null }
-  | { kind: "focus"; title: string; minutes?: number | null };
+  | { kind: "task"; taskId: string; minutes?: number | null; reason?: string }
+  | { kind: "topic"; topicId: string; minutes?: number | null; reason?: string }
+  | { kind: "focus"; title: string; minutes?: number | null; reason?: string };
 
 export type FlowOp =
   | { op: "add"; item: NewFlowItem; at?: number }
@@ -187,6 +191,8 @@ export interface PreviewItem {
   minutes:     number | null;
   status:      FlowItemStatus;
   change:      "added" | "moved" | "changed" | "same";
+  // Why the planner put it in the day (planner v2). Optional: the web ships first.
+  reason?:     string;
 }
 
 // A change to today's flow that Nova proposes and has not made. Approving

@@ -260,7 +260,7 @@ function claudeClient(apiKey: string): Anthropic {
 async function generateWithClaude(input: LlmRequest, apiKey: string, seen: Seen): Promise<string> {
   const model = claudeModelFor(input.model, process.env);
   seen.model = model;
-  const params = buildClaudeRequest(input, model, claudeEffortFor(input.model, process.env));
+  const params = buildClaudeRequest(input, model, input.effort ?? claudeEffortFor(input.model, process.env));
   // A caller with a deadline gets its answer, or its failure, inside it: the
   // SDK's own retries (429, 5xx, connection) run until the deadline cuts them
   // off. Without one, an attempt may take as long as long work needs.

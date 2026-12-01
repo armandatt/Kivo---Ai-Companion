@@ -44,6 +44,10 @@ import { serverSecret } from "../../auth/secrets";
 import { changeDayFlow, loadDayFlow, planAdditions, previewDayFlow } from "./day-flow";
 import { MIN_PLAN_ITEMS } from "./day-flow-rules";
 import { planContextLines } from "./plan-context";
+import { groundDurations } from "../brains/grounded-reply";
+import { buildPlanningSnapshot, plannerV2Enabled, progressFacts, type PlanningSnapshot } from "./planning-snapshot";
+import { validatePlan, type Candidate } from "../engines/plan-v2";
+import { PLAN_V2 } from "../engines/plan-v2.config";
 import { previewOf } from "./day-flow-rules";
 import { loadNovaToday } from "./today";
 import { loadStudyStructure } from "./setup-edit";
@@ -94,7 +98,7 @@ export const COPILOT_SYSTEM = [
   "You are Nova on the learner's Today page. Your one job is helping them design today's flow: the list of what they will do today, in their order, with today's time for each. The learner is the planner; you are the collaborator. You understand what they want, ask what is missing, propose something concrete, and wait for their yes. You never change anything yourself: code shows your proposal in the playground and applies it only when they approve it.",
   "You are given TODAY (the flow's items, labels i1, i2… in order, with state and minutes), their open TASKS (labels c…), their MAP (their Knowledge Map: top-level subjects, the subjects and topics inside them; topics you can add carry a label c…), CONTEXT (dates, goals), the subject they SELECTED on the page if any, any OPEN PROPOSAL, and the conversation so far.",
   "Reply with one JSON object only:",
-  `{"intent": "ask" | "propose" | "approve" | "decline" | "elsewhere", "reply": string, "question": string | null, "choices": [string], "heard": [{"kind": "priority" | "time" | "energy" | "avoid" | "deadline" | "approach", "quote": string}], "ops": [op]}`,
+  `{"intent": "ask" | "propose" | "approve" | "decline" | "elsewhere" | "answer", "reply": string, "question": string | null, "choices": [string], "heard": [{"kind": "priority" | "time" | "energy" | "avoid" | "deadline" | "approach", "quote": string}], "ops": [op]}`,
   "",
   "CONTEXT IS NOT A DECISION. Knowing their subjects, a task due tomorrow or what they studied last does not mean they want it today, or first. A selected subject is what they are looking at, not a request to study all of it. Use what you know to ask better questions and offer real options (\"your Finance map has Basic Finance, Accounting and Corporate Finance\"), never as their answer.",
   "",
@@ -117,6 +121,7 @@ export const COPILOT_SYSTEM = [
   "- If an OPEN PROPOSAL exists and they ask for something different, propose the new version in full (it replaces the open one).",
   "intent approve: they clearly say yes to the OPEN PROPOSAL as it stands. Not when they also change something: then propose again.",
   "intent decline: they say no to the OPEN PROPOSAL, or want to keep their plan as it is. reply: a short acknowledgement.",
+  "intent answer: a question about their own study record: what they completed (last, this week), what is in progress, what is left in a subject, what is due for review, what they studied, their deadlines. Answer only from PROGRESS FACTS, naming the topics and dates exactly as written there; if the facts show none (\"no topic is marked completed yet\"), say so plainly. Never guess or add a topic, date or number that is not in PROGRESS FACTS. No ops. You may offer to plan around it.",
   "intent elsewhere: they ask for something that is not planning today: explaining or teaching a topic, editing notes, creating, renaming or rescheduling a task, changing a deadline or the Knowledge Map. No ops. reply: one friendly sentence saying where that is done (Focus or the note's Nova for learning and notes, the Board for tasks, Knowledge or Build with Nova for the map), and offer to put it in today's flow if that helps.",
   "",
   "heard: facts about today from the learner's own words in this conversation that shape what you propose, each with the exact words they used as quote. Never from MAP or CONTEXT. [] when none.",
@@ -218,8 +223,8 @@ export function copilotPrompt(flow: NovaDayView, message: string, history: Array
 
 // ── What code keeps of the reply ─────────────────────────────────────────────
 
-export type CopilotIntent = "ask" | "propose" | "approve" | "decline" | "elsewhere";
-const INTENTS: readonly CopilotIntent[] = ["ask", "propose", "approve", "decline", "elsewhere"];
+export type CopilotIntent = "ask" | "propose" | "approve" | "decline" | "elsewhere" | "answer";
+const INTENTS: readonly CopilotIntent[] = ["ask", "propose", "approve", "decline", "elsewhere", "answer"];
 export type HeardKind = "priority" | "time" | "energy" | "avoid" | "deadline" | "approach";
 const HEARD: readonly HeardKind[] = ["priority", "time", "energy", "avoid", "deadline", "approach"];
 
@@ -300,6 +305,8 @@ export function decideStep(read: CopilotReading, ctx: { learnerWords: string; dr
   if (read.intent === "approve") return ctx.hasOpen ? { kind: "approve" } : { kind: "say" };
   if (read.intent === "decline") return ctx.hasOpen ? { kind: "decline" } : { kind: "say" };
   if (read.intent === "elsewhere") return { kind: "elsewhere" };
+  // A question about their record is answered in words, never with ops.
+  if (read.intent === "answer") return { kind: "say" };
   if (read.intent === "ask") {
     const question = read.question ?? read.reply;
     return question ? { kind: "ask", question, choices: read.choices, overruled: false } : { kind: "say" };
@@ -418,6 +425,8 @@ async function rankedProposal(profileId: string, platformChatId: string, flow: N
 // Kept for callers that want the ranking alone (Telegram's quick plan).
 export async function proposeDayPlan(profileId: string, platformChatId: string, now = new Date()): Promise<CopilotResponse> {
   const flow = await loadDayFlow(profileId, platformChatId, now);
+  // Planner v2: the same ranked, checked day as Today's Propose a plan.
+  if (plannerV2Enabled()) { const s = await buildPlanningSnapshot(profileId, platformChatId, now, now).catch(() => null); if (s) return draftProposal(profileId, platformChatId, flow, s) }
   return rankedProposal(profileId, platformChatId, flow, await planAdditions(profileId, platformChatId, now));
 }
 
@@ -427,6 +436,38 @@ function planRequestLines(plan: Plan): string[] {
     `PLAN REQUEST: the learner pressed "Propose a plan". Propose a whole day now (intent propose, do not ask): at least ${MIN_PLAN_ITEMS} items in today's flow, filling their time, in a sensible order (what is due or reviewed first, harder new material while fresh, lighter work last). Personalise it to everything under LEARNER and CONTEXT: their goals and what they are learning for, their dates, how they actually study (time of day, session length), what they studied this week and how it felt, topics in progress, weak or due, and recent notes; never repeat a topic they just studied unless its review is due. Say in reply, in one or two sentences, why this day for them.`,
     "Add their own tasks and topics with {\"op\":\"add\",\"ref\":label} using the label MAP or TASKS gives them, never as a focus item: a focus item is only for something that is not on record. A review of a topic is that topic.",
     ...(plan.picks.length ? ["RANKED FROM THEIR RECORD (use these unless what they said or their goals clearly point elsewhere):", ...plan.picks.map((p, i) => `${i + 1}. {{${p.kind}:${p.id}}} ${p.title} (${p.kind}${p.kind === "topic" ? `, ${p.subjectName}` : ""}): ${p.why}`)] : []),
+  ];
+}
+
+// ── Planner v2 (1 Dec) ───────────────────────────────────────────────────────
+// Plan generation's effort, by switch (owner's choice after the eval): low
+// unless NOVA_PLAN_EFFORT says otherwise. Chat keeps its own.
+const planEffort = (): "low" | "medium" | "high" => { const e = (process.env.NOVA_PLAN_EFFORT ?? "low").toLowerCase(); return e === "medium" || e === "high" ? e : "low" };
+const v2Op = (c: Candidate): FlowOp => ({ op: "add", item: c.kind === "task" ? { kind: "task", taskId: c.id, minutes: c.minutes, reason: c.reason } : { kind: "topic", topicId: c.id, minutes: c.minutes, reason: c.reason } });
+
+function nothingToPlan(s: PlanningSnapshot): string {
+  if (s.availability.avoided) return "Today is a day you keep free in your plan settings, so I haven't planned anything. Enjoy it.";
+  if (s.draft.note === "Your day is full.") return "Your day is already full. Tell me if you want to swap something.";
+  if (s.inputs.budget < 15) return "There's no free time left in your day for more. Tell me if you'd like to swap something in.";
+  const optional = s.inputs.topics.filter(t => t.status !== "not_started" && t.memoryPercent !== null).sort((a, b) => (a.memoryPercent ?? 100) - (b.memoryPercent ?? 100))[0];
+  return `Nothing is due, in progress or close to a deadline today, so there's no plan to make.${optional ? ` If you'd like something light, an optional review of ${optional.name} (memory ${optional.memoryPercent}%) would keep it fresh.` : ""}`;
+}
+
+// The code's own day, when the model is unavailable or its plan broke a rule.
+async function draftProposal(profileId: string, platformChatId: string, flow: NovaDayView, s: PlanningSnapshot, lead?: string): Promise<Ready> {
+  if (!s.draft.items.length) return answer({ reply: nothingToPlan(s) });
+  const made = await propose(profileId, platformChatId, flow, s.draft.items.map(v2Op));
+  if (!made.ok) return answer({ reply: `I couldn't put a plan together: ${made.message}` });
+  const list = s.draft.items.slice(0, 4).map(c => `${c.title} (${c.reason})`).join("; ");
+  return answer({ reply: `${lead ?? "Here's a plan for today from your record"}: ${list}${s.draft.items.length > 4 ? `; and ${s.draft.items.length - 4} more` : ""}. Apply it, or change anything first.`, pending: made.pending });
+}
+
+function v2PlanRequestLines(s: PlanningSnapshot): string[] {
+  return [
+    "PLANNING FACTS (their record, exact):", ...s.facts,
+    `PLAN REQUEST: the learner pressed "Propose a plan". Propose the day now (intent propose, do not ask). Code ranked CANDIDATES from their record and built DRAFT inside their time. Start from DRAFT. You may reorder it, swap an item for another CANDIDATE, or change an item's minutes (10 to ${PLAN_V2.maxBlock}), but: only add CANDIDATES (with "ref" set to the label shown), never a focus item or anything else; keep the total minutes at or under ${s.inputs.budget}; at most ${s.inputs.slotsLeft} items; keep every item marked CRITICAL. Do not remove or move items already in TODAY. In reply, in one or two warm sentences in their language, say why this day for them, using only PLANNING FACTS and the candidates' reasons. Never state total minutes or item counts (the page shows them), and never call it a first day or a day back unless PLANNING FACTS say so.`,
+    "CANDIDATES (best first):", ...s.candidates.slice(0, 14).map(c => `{{${c.kind}:${c.id}}} ${c.title}${c.subject ? ` (${c.subject})` : ""}: ${c.role}, ${c.minutes} min. ${c.reason}${c.critical ? ". CRITICAL" : ""}`),
+    `DRAFT (${s.draft.minutes} of ${s.inputs.budget} min${s.draft.breaks ? `, with ${s.draft.breaks} short break(s)` : ""}): ${s.draft.items.map(c => `{{${c.kind}:${c.id}}} ${c.minutes} min`).join(", ")}`,
   ];
 }
 
@@ -460,7 +501,16 @@ export async function askCopilot(
   const open = sent && sent.version === flow.version && sameId(sent.id, pendingIdOf(profileId, sent.version, sent.ops)) ? sent : null;
   const openView = open ? await propose(profileId, platformChatId, flow, open.ops) : null;
   const known = await extras({ profileId, platformChatId }).catch(() => ({ lines: [] }) as CopilotExtras);
-  const plan = proposePlan ? await planAdditions(profileId, platformChatId).catch(() => null) : null;
+  // Their record, read by code (planning-snapshot.ts progressFacts): what a
+  // question about their progress is answered from (intent answer).
+  const facts = await progressFacts(profileId).catch(() => [] as string[]);
+  if (facts.length) known.lines.push("PROGRESS FACTS (their record, exact):", ...facts);
+  // Planner v2 (NOVA_PLANNER_V2): code ranks and drafts; the model chooses
+  // among the candidates and explains; code checks the result.
+  const v2 = proposePlan && plannerV2Enabled() ? await buildPlanningSnapshot(profileId, platformChatId).catch(() => null) : null;
+  const plan = proposePlan && !v2 ? await planAdditions(profileId, platformChatId).catch(() => null) : null;
+  if (v2 && !v2.draft.items.length) return answer({ reply: nothingToPlan(v2) });
+  if (v2) known.lines.push(...v2PlanRequestLines(v2));
   // The whole learner (plan-context.ts): who they are, how they study, the
   // last week, every topic as it stands, recent notes and pages.
   if (plan) known.lines.push(...await planContextLines(profileId, platformChatId).catch(() => [] as string[]), ...planRequestLines(plan));
@@ -476,12 +526,13 @@ export async function askCopilot(
   for (let attempt = 1; attempt <= 2 && !read; attempt++) {
     let text: string;
     try {
-      text = String(await generate({ model: "gpt-4o", systemInstruction: COPILOT_SYSTEM, prompt, maxOutputTokens: 1_500, ...(files.files.length ? { attachments: files.files } : {}), deadlineMs: Math.max(1_000, timeLeft(deadlineMs, started)), json: true }) ?? "");
+      text = String(await generate({ model: "gpt-4o", systemInstruction: COPILOT_SYSTEM, prompt, maxOutputTokens: 1_500, ...(v2 ? { effort: planEffort() } : {}), ...(files.files.length ? { attachments: files.files } : {}), deadlineMs: Math.max(1_000, timeLeft(deadlineMs, started)), json: true }) ?? "");
     } catch (err) {
       const f = modelFailure(err, Date.now() - started >= deadlineMs - 25);
       if (f.problem === "unreadable" && attempt === 1 && timeLeft(deadlineMs, started) > 8_000) continue;
       logModelFailure("today_copilot", "ask", f, meta(attempt));
       // Propose a plan still answers: from the ranking alone.
+      if (v2) return draftProposal(profileId, platformChatId, flow, v2, "I couldn't reach my full planner just now, so here's the plan worked out from your record");
       if (plan) return rankedProposal(profileId, platformChatId, flow, plan, "I couldn't reach my full planner just now, so here's a plan from your board and map");
       return { ...refuse("unavailable", `${f.message.replace("nothing was done", "nothing changed")}${f.retryable ? "" : " You can still plan by hand."}`), retryable: f.retryable };
     }
@@ -489,6 +540,7 @@ export async function askCopilot(
     if (!read && (attempt === 2 || timeLeft(deadlineMs, started) <= 8_000)) {
       const f = unreadableReply();
       logModelFailure("today_copilot", "ask", f, meta(attempt));
+      if (v2) return draftProposal(profileId, platformChatId, flow, v2, "I couldn't reach my full planner just now, so here's the plan worked out from your record");
       if (plan) return rankedProposal(profileId, platformChatId, flow, plan, "I couldn't reach my full planner just now, so here's a plan from your board and map");
       return { ...refuse("unavailable", f.message.replace("nothing was done", "nothing changed")), retryable: true };
     }
@@ -500,6 +552,35 @@ export async function askCopilot(
   // gave twelve messages ago is still the time they gave.
   const learnerWords = [...earlier, ...history.filter(h => h.role === "learner").map(h => h.text), message].join("\n");
   const step = decideStep(read, { learnerWords, draftNow, hasOpen: open !== null });
+  // Planner v2: the model's additions are kept only if they keep every rule.
+  if (v2) {
+    const adds = step.kind === "propose" ? step.ops.filter((o): o is Extract<FlowOp, { op: "add" }> => o.op === "add" && o.item.kind !== "focus") : [];
+    const refs = adds.map(o => ({ ref: o.item.kind === "task" ? `task:${(o.item as { taskId: string }).taskId}` : `topic:${(o.item as { topicId: string }).topicId}`, minutes: o.item.minutes ?? null }));
+    // Never a thin day: a plan under MIN_PLAN_ITEMS is topped up from the
+    // draft, in its order, while the time and the rules allow.
+    const byRef = new Map(v2.candidates.map(c => [c.ref, c]));
+    const open = flow.items.filter(i => i.status === "planned" || i.status === "active").length;
+    for (const c of v2.draft.items) {
+      if (open + refs.length >= MIN_PLAN_ITEMS) break;
+      if (refs.some(r => r.ref === c.ref)) continue;
+      const trial = [...refs, { ref: c.ref, minutes: c.minutes }];
+      if (!validatePlan(trial, v2.inputs, v2.candidates).ok && refs.length) continue;
+      refs.push({ ref: c.ref, minutes: c.minutes });
+      adds.push(v2Op(byRef.get(c.ref)!) as Extract<FlowOp, { op: "add" }>);
+    }
+    const check = refs.length ? validatePlan(refs, v2.inputs, v2.candidates) : { ok: false as const, problems: ["no additions"] };
+    logContext("planner_v2", { adds: refs.length, valid: check.ok, problems: check.ok ? 0 : check.problems.length, effort: planEffort() });
+    if (!check.ok) return draftProposal(profileId, platformChatId, flow, v2);
+    const reasons = new Map(v2.candidates.map(c => [c.ref, c.reason]));
+    const ops: FlowOp[] = adds.map((o, i) => ({ ...o, item: { ...o.item, reason: reasons.get(refs[i]!.ref) } }) as FlowOp);
+    const made = await propose(profileId, platformChatId, flow, ops);
+    if (!made.ok) return draftProposal(profileId, platformChatId, flow, v2);
+    // A length the explanation states must be one the plan has (a total it
+    // added up wrong is taken out, never shown).
+    const told = [...refs.map(r => `${r.minutes ?? reasons.get(r.ref) ?? ""} minutes`), ...v2.candidates.map(c => `${c.minutes} minutes`), `${v2.inputs.budget} minutes`, ...v2.facts].join("\n");
+    const grounded = groundDurations(read.reply || "", told).reply.trim();
+    return answer({ reply: grounded || "Here's a plan for today from your record. Apply it?", pending: made.pending });
+  }
   // Propose a plan: a proposal, never a question, and never a thin day.
   if (plan) {
     if (step.kind !== "propose") return rankedProposal(profileId, platformChatId, flow, plan);
