@@ -1,0 +1,37 @@
+{
+  "about": "Topic marked Completed yesterday is not new learning.",
+  "learner": {
+    "name": "Kabir",
+    "subjects": [
+      {
+        "name": "DBMS",
+        "topics": [
+          "Normalization",
+          "Indexing",
+          "Transactions"
+        ]
+      }
+    ],
+    "status": {
+      "DBMS/Normalization": {
+        "status": "completed",
+        "daysAgo": 1
+      }
+    },
+    "sessions": [
+      {
+        "topic": "DBMS/Normalization",
+        "daysAgo": 1,
+        "minutes": 40,
+        "outcome": "good"
+      }
+    ]
+  },
+  "expect": {
+    "kind": "plan",
+    "excludeTitles": [
+      "Normalization"
+    ],
+    "budgetRespected": true
+  }
+}

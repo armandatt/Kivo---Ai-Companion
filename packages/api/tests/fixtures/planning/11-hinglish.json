@@ -1,0 +1,55 @@
+{
+  "about": "Hinglish request: explanation in Hinglish, same items as English.",
+  "language": "hinglish",
+  "learner": {
+    "name": "Riya H",
+    "subjects": [
+      {
+        "name": "OS",
+        "topics": [
+          "Deadlocks",
+          "Paging",
+          "Scheduling"
+        ]
+      },
+      {
+        "name": "DSA",
+        "topics": [
+          "Graphs",
+          "Heaps"
+        ]
+      }
+    ],
+    "status": {
+      "DSA/Graphs": {
+        "status": "in_progress",
+        "daysAgo": 3
+      }
+    },
+    "sessions": [
+      {
+        "topic": "DSA/Graphs",
+        "daysAgo": 1,
+        "minutes": 30,
+        "outcome": "good"
+      }
+    ],
+    "exams": [
+      {
+        "subject": "OS",
+        "title": "OS exam",
+        "inDays": 2
+      }
+    ]
+  },
+  "expect": {
+    "kind": "plan",
+    "hinglish": true,
+    "mustInclude": [
+      "Deadlocks",
+      "Paging",
+      "Scheduling"
+    ],
+    "budgetRespected": true
+  }
+}

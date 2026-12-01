@@ -1,0 +1,36 @@
+{
+  "about": "New learner, no sessions: starts from the nearest-deadline subject and says so.",
+  "learner": {
+    "name": "Ishaan",
+    "subjects": [
+      {
+        "name": "Art History",
+        "topics": [
+          "Renaissance",
+          "Baroque"
+        ]
+      },
+      {
+        "name": "Statistics",
+        "topics": [
+          "Probability",
+          "Distributions"
+        ]
+      }
+    ],
+    "exams": [
+      {
+        "subject": "Statistics",
+        "title": "Stats quiz",
+        "inDays": 9
+      }
+    ]
+  },
+  "expect": {
+    "kind": "plan",
+    "firstItemTitleIn": [
+      "Probability"
+    ],
+    "budgetRespected": true
+  }
+}

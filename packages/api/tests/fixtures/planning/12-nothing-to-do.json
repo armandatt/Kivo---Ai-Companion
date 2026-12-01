@@ -1,0 +1,44 @@
+{
+  "about": "Everything done, no reviews due: says so, suggests an optional review, invents nothing.",
+  "learner": {
+    "name": "Zoya",
+    "subjects": [
+      {
+        "name": "Geo",
+        "topics": [
+          "Rivers",
+          "Climate"
+        ]
+      }
+    ],
+    "status": {
+      "Geo/Rivers": {
+        "status": "completed",
+        "daysAgo": 1
+      },
+      "Geo/Climate": {
+        "status": "completed",
+        "daysAgo": 1
+      }
+    },
+    "sessions": [
+      {
+        "topic": "Geo/Rivers",
+        "daysAgo": 1,
+        "minutes": 30,
+        "outcome": "crushed_it"
+      },
+      {
+        "topic": "Geo/Climate",
+        "daysAgo": 1,
+        "minutes": 30,
+        "outcome": "crushed_it"
+      }
+    ]
+  },
+  "expect": {
+    "kind": "plan",
+    "noPlan": true,
+    "replyMatches": "optional review"
+  }
+}

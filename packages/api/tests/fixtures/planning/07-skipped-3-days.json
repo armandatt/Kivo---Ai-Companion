@@ -1,0 +1,39 @@
+{
+  "about": "An item skipped 3 days running comes back smaller (or not at all).",
+  "learner": {
+    "name": "Neha",
+    "subjects": [
+      {
+        "name": "Econ",
+        "topics": [
+          "Inflation",
+          "Elasticity",
+          "GDP"
+        ]
+      }
+    ],
+    "status": {
+      "Econ/Inflation": {
+        "status": "in_progress",
+        "daysAgo": 5
+      }
+    },
+    "undone": [
+      {
+        "topic": "Econ/Inflation",
+        "daysAgo": [
+          1,
+          2,
+          3
+        ]
+      }
+    ]
+  },
+  "expect": {
+    "kind": "plan",
+    "itemMinutesMax": {
+      "Inflation": 22
+    },
+    "budgetRespected": true
+  }
+}

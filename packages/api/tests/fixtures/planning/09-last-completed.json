@@ -1,0 +1,31 @@
+{
+  "about": "\"What was the last topic I completed?\" names the right topic.",
+  "message": "What was the last topic I completed?",
+  "learner": {
+    "name": "Tara",
+    "subjects": [
+      {
+        "name": "Finance",
+        "topics": [
+          "WACC",
+          "NPV",
+          "Startup Valuation"
+        ]
+      }
+    ],
+    "status": {
+      "Finance/WACC": {
+        "status": "completed",
+        "daysAgo": 6
+      },
+      "Finance/Startup Valuation": {
+        "status": "completed",
+        "daysAgo": 2
+      }
+    }
+  },
+  "expect": {
+    "kind": "answer",
+    "replyMatches": "Startup Valuation"
+  }
+}
