@@ -25,7 +25,8 @@ import { TUTOR_MESSAGE_MAX } from '@repo/api/nova/product/note-tutor.types'
 import { askTutor } from './tutor-api'
 import { ACCEPT, AttachmentTray, useAttachments, useDropZone } from '../attachments'
 import { earlierImages, isImage, newImageKey, storeImageData } from './note-image-upload'
-import { LiveText, ThinkingDots, useFollowBottom } from '../chat-ui'
+import { ThinkingDots, useFollowBottom } from '../chat-ui'
+import { NovaMarkdown } from '../markdown/nova-markdown'
 import type { EditAsk } from './nova-editor'
 import { ReplyView, type Insert, type Reveal } from './tutor-playground'
 import {
@@ -271,7 +272,7 @@ export function NovaTutor({ note, passage, onClearPassage, ensureSaved, version,
 
         {pending && (
           <div className="nova-reveal space-y-2" data-tutor-working>
-            {live && <LiveText text={live} className="text-sm leading-relaxed text-foreground/85" />}
+            {live && <NovaMarkdown text={live} streaming className="text-foreground/85" />}
             {!live && <ThinkingDots label={pending.stage === 'saving' ? 'Saving your latest edits' : MODE_WORK[pending.ask.mode]} />}
           </div>
         )}

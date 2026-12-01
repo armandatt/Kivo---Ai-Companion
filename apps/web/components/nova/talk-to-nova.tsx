@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { ArrowUp, Loader2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { sendNovaMessage } from './nova-api'
+import { NovaMarkdown } from './markdown/nova-markdown'
 
 type Turn = { from: 'nova' | 'you'; text: string; link?: { label: string; path: string } }
 
@@ -64,17 +65,18 @@ export function TalkToNova({ opening, placeholder, onReplied, className, about, 
         <div className={cn('overflow-y-auto', roomy ? 'max-h-[min(30rem,52vh)] space-y-4 p-5' : 'max-h-80 space-y-3 p-4 sm:p-5')} aria-live="polite">
           {turns.map((turn, i) => (
             <div key={i} className={cn('flex', turn.from === 'you' && 'justify-end')}>
-              <p className={cn(
-                'whitespace-pre-wrap rounded-2xl',
+              <div className={cn(
+                'rounded-2xl',
                 roomy ? 'max-w-[92%] px-4 py-3 text-[14.5px] leading-7' : 'max-w-[85%] px-3.5 py-2.5 text-sm leading-relaxed',
-                turn.from === 'you' ? 'bg-keppel-400/15 text-foreground' : 'bg-white/5 text-foreground/85',
+                turn.from === 'you' ? 'whitespace-pre-wrap bg-keppel-400/15 text-foreground' : 'bg-white/5 text-foreground/85',
               )}>
-                {turn.text}
+                {/* Nova's words are Markdown: drawn by the one renderer (NovaMarkdown). */}
+                {turn.from === 'nova' ? <NovaMarkdown text={turn.text} /> : turn.text}
                 {/* Only a path on this site: the server names it, never a full address. */}
                 {turn.link && turn.link.path.startsWith('/') && !turn.link.path.startsWith('//') && (
                   <Link href={turn.link.path} className="mt-2 block w-fit rounded-lg bg-action px-3 py-1.5 text-xs font-semibold text-action-foreground hover:bg-action-hover">{turn.link.label}</Link>
                 )}
-              </p>
+              </div>
             </div>
           ))}
           {sending && (

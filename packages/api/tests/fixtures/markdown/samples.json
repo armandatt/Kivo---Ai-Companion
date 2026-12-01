@@ -1,0 +1,13 @@
+{
+ "concept": "A **deadlock** is a set of processes each waiting for a resource another holds, so none can move [S1].\n\n**Intuition:** four cars at a four-way stop, each waiting for the car on its right.\n\n- **Mutual exclusion**: one holder at a time\n- **Hold and wait**: keep one, ask for another\n\nThe chance grows like $p^n$ with $n$ processes.",
+ "table": "Use a **mutex** for ownership, a **semaphore** for counting.\n\n| | Mutex | Semaphore |\n|---|---|---|\n| Holds | one owner | a count |\n| Released by | the owner | anyone |\n\nUse a semaphore when several may enter at once.",
+ "maths": "The present value is the future value discounted.\n\n$$\nPV = \\frac{FV}{(1+r)^n}\n$$\n\n**Given:** $FV = 1100$, $r = 0.1$, $n = 1$.\n\n**Answer: $PV = 1000$**",
+ "code": "Binary search halves the range each step, so it runs in $O(\\log n)$.\n\n```python\ndef search(a, x):\n    lo, hi = 0, len(a) - 1\n    while lo <= hi:\n        mid = (lo + hi) // 2\n        if a[mid] < x and x > 0:\n            lo = mid + 1\n        else:\n            hi = mid - 1\n    return lo\n```",
+ "nested": "1. **Detect** the cycle\n   - build the wait-for graph\n   - look for a cycle\n2. **Recover**\n   - kill a process\n\n3. **Prevent** it next time",
+ "mermaid": "The handshake takes three messages.\n\n```mermaid\nsequenceDiagram\n  Client->>Server: SYN\n  Server->>Client: SYN-ACK\n  Client->>Server: ACK\n```\n\nThen data flows.",
+ "partial_fence": "Here is the code:\n\n```python\ndef f(x):\n    return x *",
+ "partial_table": "| A | B |\n|---|---|\n| 1 | 2 |\n| 3 | fo",
+ "partial_math": "The formula:\n\n$$\nPV = \\frac{FV}",
+ "partial_mermaid": "Steps:\n\n```mermaid\nflowchart LR\n  A-->",
+ "escape": "Use `a < b && c > d` and never <script>alert(1)</script> in **HTML**."
+}

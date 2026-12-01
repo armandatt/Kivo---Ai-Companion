@@ -273,6 +273,28 @@ function block(b, doc, katex) {
     case 'hr': return doc.createElement('hr')
     case 'math': return math(b.tex, true, doc, katex)
     case 'code': {
+      // A diagram is drawn on Kivo, not in the panel: a line says so.
+      if (b.lang === 'mermaid') {
+        const p = doc.createElement('p')
+        p.className = 'md-diagram'
+        p.textContent = 'A diagram goes with this answer. Open it in Kivo to see it.'
+        return p
+      }
+      // The code, with its language and Copy (Nova's answers, as on the web).
+      const wrap = doc.createElement('div')
+      wrap.className = 'md-code-block'
+      const head = doc.createElement('div')
+      head.className = 'md-code-head'
+      const label = doc.createElement('span')
+      label.textContent = b.lang || 'code'
+      const copy = doc.createElement('button')
+      copy.type = 'button'
+      copy.className = 'md-copy'
+      copy.textContent = 'Copy'
+      copy.addEventListener('click', () => {
+        navigator.clipboard?.writeText(b.text).then(() => { copy.textContent = 'Copied'; setTimeout(() => { copy.textContent = 'Copy' }, 1500) }).catch(() => {})
+      })
+      head.append(label, copy)
       const pre = doc.createElement('pre')
       pre.className = 'md-code'
       pre.tabIndex = 0
@@ -280,7 +302,8 @@ function block(b, doc, katex) {
       const code = doc.createElement('code')
       code.textContent = b.text
       pre.append(code)
-      return pre
+      wrap.append(head, pre)
+      return wrap
     }
     case 'quote': {
       const q = doc.createElement('blockquote')

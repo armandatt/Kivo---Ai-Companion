@@ -20,7 +20,10 @@ import { Tex } from './tex'
 
 // cite: Nova's text (the tutor) marks what a claim rests on with [S1], [S2]…;
 // given, each such mark is drawn by it. A note has none and passes nothing.
-type Resolve = ((title: string) => NoteLinkRef | undefined) & { cite?: (label: string, key: string) => ReactNode | null }
+// code: Nova's answers draw a fenced block their own way (NovaMarkdown:
+// highlighting, Copy, diagrams); a note passes nothing.
+export type CodeRender = (text: string, lang: string | undefined, key: string) => ReactNode
+type Resolve = ((title: string) => NoteLinkRef | undefined) & { cite?: (label: string, key: string) => ReactNode | null; code?: CodeRender }
 
 // Where a [[link]] goes: the note with that title, else the topic, else a
 // new note with that title (the learner sees it is not written yet).
@@ -194,9 +197,22 @@ function render(blocks: Block[], key: string, resolve: Resolve, nested = false):
             </ul>
           )
         }
-        const items = b.items.map((it, j) => <li key={`${k}-${j}`} className="my-1 pl-1.5">{line(it, `${k}-${j}`, resolve)}</li>)
+        // Points indented under an item are a list inside it.
+        const depths = b.depths ?? b.items.map(() => 0)
+        const groups: Array<{ at: number; inner: number[] }> = []
+        depths.forEach((d, j) => { if (d === 0 || !groups.length) groups.push({ at: j, inner: [] }); else groups[groups.length - 1]!.inner.push(j) })
+        const items = groups.map(g => (
+          <li key={`${k}-${g.at}`} className="my-1 pl-1.5">
+            {line(b.items[g.at]!, `${k}-${g.at}`, resolve)}
+            {g.inner.length > 0 && (
+              <ul className="mt-1 list-[circle] space-y-1 pl-5" data-nested-list>
+                {g.inner.map(j => <li key={`${k}-${j}`} className={`pl-1 ${depths[j] === 2 ? 'ml-5' : ''}`}>{line(b.items[j]!, `${k}-${j}`, resolve)}</li>)}
+              </ul>
+            )}
+          </li>
+        ))
         return b.ordered
-          ? <ol key={k} className={`my-3 list-decimal space-y-1 pl-6 ${edge}`} {...span}>{items}</ol>
+          ? <ol key={k} start={b.start} className={`my-3 list-decimal space-y-1 pl-6 ${edge}`} {...span}>{items}</ol>
           : <ul key={k} className={`my-3 list-disc space-y-1 pl-6 ${edge}`} {...span}>{items}</ul>
       }
       case 'math': return (
@@ -222,7 +238,8 @@ function render(blocks: Block[], key: string, resolve: Resolve, nested = false):
           {b.alt && <figcaption className="mt-1.5 font-sans text-xs text-subtle">{b.alt}</figcaption>}
         </figure>
       )
-      case 'code': return <pre key={k} className={`my-4 overflow-x-auto rounded-lg border border-white/6 bg-white/[0.03] px-4 py-3 font-mono text-[13px] leading-relaxed text-foreground/85 ${edge}`} {...span}><code>{b.text}</code></pre>
+      case 'code': if (resolve.code) return <div key={k} className={edge} {...span}>{resolve.code(b.text, b.lang, k)}</div>
+        return <pre key={k} className={`my-4 overflow-x-auto rounded-lg border border-white/6 bg-white/[0.03] px-4 py-3 font-mono text-[13px] leading-relaxed text-foreground/85 ${edge}`} {...span}><code>{b.text}</code></pre>
       case 'quote': return <blockquote key={k} className={`note-quote my-5 border-l-2 pl-4 italic ${edge}`} {...span}>{lines(b.lines, k, resolve)}</blockquote>
       case 'rule': return <hr key={k} className="note-rule my-9" {...span} />
       case 'callout': return <Callout key={k} block={b} k={k} resolve={resolve} span={span} />
@@ -319,8 +336,9 @@ function PaperHeader({ card, title, nav, span, onRead }: { card: PaperCard; titl
   )
 }
 
-export function NoteBody({ body, links, serif = false, reading, cite, compact = false, title, onReadPdf, onToggleCheck }: {
+export function NoteBody({ body, links, serif = false, reading, cite, code, compact = false, title, onReadPdf, onToggleCheck }: {
   body: string; links: NoteLinkRef[]; serif?: boolean
+  code?: CodeRender
   // The learner's reading setting (note-reading.ts). Given: it sets the face, size and measure.
   reading?: Reading
   // Ticks a checklist item (the note's reader and preview); without it, boxes are shown only.
@@ -334,7 +352,7 @@ export function NoteBody({ body, links, serif = false, reading, cite, compact = 
   title?: string
 }) {
   const byKey = new Map(links.map(l => [linkKey(l.title), l] as const))
-  const resolve: Resolve = Object.assign((t: string) => byKey.get(linkKey(t)), { cite })
+  const resolve: Resolve = Object.assign((t: string) => byKey.get(linkKey(t)), { cite, code })
   const blocks = parseBlocks(body)
   const region = compact ? null : paperRegion(body)
   const card = region ? readPaperCard(body)?.card ?? null : null
