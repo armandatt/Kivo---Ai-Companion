@@ -496,7 +496,8 @@ export type ImportResult =
 // asked (reason already_imported, with the map that is there). "new" imports
 // without asking.
 export type ImportMode = "update" | "copy" | "new";
-export interface ImportOptions { now?: Date; admit?: StorageAdmit; copy?: boolean; mode?: ImportMode; background?: (work: () => Promise<unknown>) => void }
+// fileName (2 Dec): the file's own name, kept to tell maps apart later.
+export interface ImportOptions { now?: Date; admit?: StorageAdmit; copy?: boolean; mode?: ImportMode; fileName?: string | null; background?: (work: () => Promise<unknown>) => void }
 
 export async function startImport(profileId: string, bytes: Uint8Array, options: ImportOptions | Date = {}): Promise<ImportResult> {
   const opts: ImportOptions = options instanceof Date ? { now: options } : options;
@@ -507,7 +508,8 @@ export async function startImport(profileId: string, bytes: Uint8Array, options:
   const mode: ImportMode | undefined = opts.mode ?? (opts.copy ? "copy" : undefined);
   const jobs = await jobsOf(profileId, manifest.packageId);
   if (jobs.some(j => j.packageSha256 !== sha256)) return { ok: false, status: "refused", reason: "different_file", message: MESSAGES.different_file! };
-  const identity = { sourceId: pkg.attribution.sourceId ?? null, contentHash: contentHash(pkg) };
+  const fileName = typeof opts.fileName === "string" && opts.fileName.trim() ? opts.fileName.trim().replace(/[\u0000-\u001f]/g, "").slice(0, 160) : null;
+  const identity = { sourceId: pkg.attribution.sourceId ?? null, contentHash: contentHash(pkg), fileName };
   if (mode === "update") {
     const structure = await loadStudyStructure(profileId);
     const existing = await existingImportOf(profileId, pkg, manifest.packageId, sha256, structure);
@@ -551,7 +553,7 @@ export async function startImport(profileId: string, bytes: Uint8Array, options:
 // (one at a time per map: a stopped one is resumed, not started again).
 async function startUpdate(
   profileId: string, pkg: MapPackage, packageId: string, sha256: string, structure: StudyStructure, existing: ExistingImport,
-  identity: { sourceId: string | null; contentHash: string }, opts: ImportOptions & { now: Date }, assetData: Map<string, Uint8Array>,
+  identity: { sourceId: string | null; contentHash: string; fileName: string | null }, opts: ImportOptions & { now: Date }, assetData: Map<string, Uint8Array>,
 ): Promise<ImportResult> {
   const open = await prisma.novaImportJob.findFirst({ where: { profileId, targetJobId: existing.jobId, status: { not: "complete" } }, select: { id: true } });
   if (open) return resumeImport(profileId, open.id, { ...opts, assetData });
