@@ -515,25 +515,32 @@ export async function undoAutoDone(input: Changing & { itemId: unknown }): Promi
 }
 
 // ── A deleted map's topics on the learner's days (2 Dec) ─────────────────────
-// A whole map deleted (workspaces.ts deleteMap) leaves a day's block on one of
-// its topics as a plain focus item under the same title: unlinked, never
-// removed, so the day, its time and its sessions stay. The links are kept with
-// the deleted map and put back on restore when the item is still as it was.
-export type FlowLink = { flowId: string; itemId: string; topicId: string; day: string; title: string };
-type FlowTx = Pick<typeof prisma, "novaDayFlow">;
+// A whole map deleted (workspaces.ts deleteMap): a block on one of its topics
+// today or on a later day is removed from that day (owner's choice, 2 Dec),
+// so its plan reminder retires through the usual reconcile. A block already
+// running or done, and any block on a past day, stays as a plain focus item
+// under the same title: its session and time are history. Every change is
+// kept with the deleted map and undone on restore (a removed block goes back
+// where it was, a kept one is linked again) when the day is still as it was.
+export type FlowLink = { flowId: string; itemId: string; topicId: string; day: string; title: string; removed?: boolean; at?: number; item?: FlowItem };
+type FlowTx = Pick<typeof prisma, "novaDayFlow" | "novaAcademicProfile">;
 
-export async function unlinkTopicsIn(tx: FlowTx, profileId: string, topicIds: string[]): Promise<FlowLink[]> {
+export async function unlinkTopicsIn(tx: FlowTx, profileId: string, topicIds: string[], now = new Date()): Promise<FlowLink[]> {
   if (topicIds.length === 0) return [];
   const going = new Set(topicIds);
+  const profile = await tx.novaAcademicProfile.findUnique({ where: { id: profileId }, select: { timezone: true } });
+  const today = dayKey(now, resolveTimezone(profile?.timezone ?? null));
   const rows = await tx.novaDayFlow.findMany({ where: { profileId }, orderBy: { day: "desc" }, take: 60, select: { id: true, day: true, items: true } });
   const out: FlowLink[] = [];
   for (const r of rows) {
     const items = (Array.isArray(r.items) ? r.items : []) as unknown as FlowItem[];
     if (!items.some(i => i.kind === "topic" && i.topicId && going.has(i.topicId))) continue;
-    const next = items.map(i => {
-      if (i.kind !== "topic" || !i.topicId || !going.has(i.topicId)) return i;
-      out.push({ flowId: r.id, itemId: i.id, topicId: i.topicId, day: r.day, title: i.title });
-      return { ...i, kind: "focus" as const, topicId: null };
+    const next: FlowItem[] = [];
+    items.forEach((i, at) => {
+      if (i.kind !== "topic" || !i.topicId || !going.has(i.topicId)) { next.push(i); return; }
+      const removable = r.day >= today && (i.status === "planned" || i.status === "later") && !i.sessionId;
+      out.push({ flowId: r.id, itemId: i.id, topicId: i.topicId, day: r.day, title: i.title, ...(removable ? { removed: true, at, item: i } : {}) });
+      if (!removable) next.push({ ...i, kind: "focus" as const, topicId: null });
     });
     await tx.novaDayFlow.updateMany({ where: { id: r.id, profileId }, data: { items: next as never, version: { increment: 1 } } });
   }
@@ -548,15 +555,21 @@ export async function relinkTopicsIn(tx: FlowTx & Pick<typeof prisma, "novaTopic
     const row = await tx.novaDayFlow.findFirst({ where: { id: flowId, profileId }, select: { items: true } });
     if (!row) continue;
     const mine = links.filter(l => l.flowId === flowId && back.has(l.topicId));
-    const items = (Array.isArray(row.items) ? row.items : []) as unknown as FlowItem[];
+    let items = (Array.isArray(row.items) ? row.items : []) as unknown as FlowItem[];
     let changed = false;
-    const next = items.map(i => {
-      const l = mine.find(x => x.itemId === i.id);
+    items = items.map(i => {
+      const l = mine.find(x => !x.removed && x.itemId === i.id);
       if (!l || i.kind !== "focus" || i.topicId !== null) return i;
       changed = true; n++;
       return { ...i, kind: "topic" as const, topicId: l.topicId };
     });
-    if (changed) await tx.novaDayFlow.updateMany({ where: { id: flowId, profileId }, data: { items: next as never, version: { increment: 1 } } });
+    // Removed blocks back where they were, in their old order, once each.
+    for (const l of mine.filter(x => x.removed && x.item).sort((a, b) => (a.at ?? 0) - (b.at ?? 0))) {
+      if (items.some(i => i.id === l.itemId)) continue;
+      items = [...items.slice(0, l.at ?? items.length), l.item!, ...items.slice(l.at ?? items.length)];
+      changed = true; n++;
+    }
+    if (changed) await tx.novaDayFlow.updateMany({ where: { id: flowId, profileId }, data: { items: items as never, version: { increment: 1 } } });
   }
   return n;
 }

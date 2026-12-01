@@ -215,29 +215,35 @@ test("a plan is checked in order: every topic, then its subject, previews and ru
   assert.match(full.report.items[0]!.message, /cascade: true/);
 });
 
-test("remove_subject cascade takes a 3-level subject; tasks are unfiled, a day's block stays as a focus item, and restore relinks it", async () => {
+test("remove_subject cascade takes a 3-level subject; tasks are unfiled, today's block is removed and a past day's kept as a focus item; restore puts both back", async () => {
   const m = await imd();
   await edit(m.profileId, [{ op: "add_subject", name: "Deep", topics: ["Bottom"], parentName: "Monsoon" }]);
   const task = await prisma.novaTask.create({ data: { profileId: m.profileId, title: "Revise onset", subjectId: m.monsoon.id, topicName: "Onset" } });
   const day = new Date().toISOString().slice(0, 10);
   const item = { id: "i1", kind: "topic", taskId: null, topicId: m.onset.id, title: "Onset", subjectName: "Monsoon", topicName: "Onset", minutes: 25, status: "planned", at: null, sessionId: null };
-  const flow = await prisma.novaDayFlow.create({ data: { profileId: m.profileId, day, items: [item], saved: true } });
+  const other = { ...item, id: "i0", kind: "focus", topicId: null, title: "Stretch" };
+  const flow = await prisma.novaDayFlow.create({ data: { profileId: m.profileId, day, items: [other, item], saved: true } });
+  const past = await prisma.novaDayFlow.create({ data: { profileId: m.profileId, day: "2026-11-01", items: [{ ...item, id: "p1" }], saved: true } });
   const change = [{ op: "remove_subject" as const, subjectId: m.root.id, cascade: true }];
   const p = await previewChanges(m.profileId, change);
   assert.equal(p.report.status, "preview", JSON.stringify(p.report.items));
   assert.equal(p.items[0]!.counts!.subjects, 4);
   const r = await applyChanges(m.profileId, change, { expectVersion: p.state.structure.version });
   assert.equal(r.status, "completed", JSON.stringify(r.items));
-  assert.match(r.items[0]!.message, /1 task unfiled; 1 plan block kept as plain focus items/);
+  assert.match(r.items[0]!.message, /1 task unfiled; 1 plan block removed from today or later \(Onset, .*\); 1 past or started block kept as plain focus items/);
   assert.equal(await prisma.novaSubject.count({ where: { profileId: m.profileId } }), 0);
   const t = await prisma.novaTask.findUnique({ where: { id: task.id } });
   assert.ok(t && t.subjectId === null, "the task stays, unfiled");
-  const kept = (await prisma.novaDayFlow.findUnique({ where: { id: flow.id } }))!.items as Array<{ kind: string; topicId: string | null; title: string }>;
+  const today = (await prisma.novaDayFlow.findUnique({ where: { id: flow.id } }))!.items as Array<{ id: string }>;
+  assert.deepEqual(today.map(i => i.id), ["i0"], "today's block on the deleted topic is gone; the rest of the day stays");
+  const kept = (await prisma.novaDayFlow.findUnique({ where: { id: past.id } }))!.items as Array<{ kind: string; topicId: string | null; title: string }>;
   assert.deepEqual([kept[0]!.kind, kept[0]!.topicId, kept[0]!.title], ["focus", null, "Onset"]);
   assert.ok(await prisma.novaStudySession.findUnique({ where: { id: m.session.id } }));
   assert.ok((await restoreKnowledge(m.profileId, r.items[0]!.undo!.kind === "trash" ? r.items[0]!.undo!.trashId : "")).ok);
-  const back = (await prisma.novaDayFlow.findUnique({ where: { id: flow.id } }))!.items as Array<{ kind: string; topicId: string | null }>;
-  assert.deepEqual([back[0]!.kind, back[0]!.topicId], ["topic", m.onset.id], "the block is linked again");
+  const back = (await prisma.novaDayFlow.findUnique({ where: { id: flow.id } }))!.items as Array<{ id: string; kind: string; topicId: string | null }>;
+  assert.deepEqual(back.map(i => [i.id, i.kind, i.topicId]), [["i0", "focus", null], ["i1", "topic", m.onset.id]], "today's block is back where it was");
+  const pastBack = (await prisma.novaDayFlow.findUnique({ where: { id: past.id } }))!.items as Array<{ kind: string; topicId: string | null }>;
+  assert.deepEqual([pastBack[0]!.kind, pastBack[0]!.topicId], ["topic", m.onset.id], "the past block is linked again");
   assert.equal((await prisma.novaTask.findUnique({ where: { id: task.id } }))!.subjectId, m.monsoon.id, "the task is filed back");
 });
 

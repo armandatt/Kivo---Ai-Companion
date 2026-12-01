@@ -638,7 +638,7 @@ const fingerprintOf = (text: string): string => {
 };
 
 export type DeleteResult =
-  | { ok: true; scope: DeletionScope; trashId?: string | null; unlinkedBlocks?: Array<{ day: string; title: string }> }
+  | { ok: true; scope: DeletionScope; trashId?: string | null; unlinkedBlocks?: Array<{ day: string; title: string; removed: boolean }> }
   | { ok: false; error: "not_found" | "changed"; message: string };
 
 type TxClient = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
@@ -759,7 +759,7 @@ export async function deleteMap(platformChatId: string, profileId: string, targe
       const [history, taken] = [await masteryHistoryIn(tx, topicIds), await takeNotesIn(tx, profileId, noteIds)];
       if (taken.length < scope.removes.notes.length) throw new NoteChanged();
       // A day's block on one of its topics stays, as a plain focus item (2 Dec).
-      unlinked = await unlinkTopicsIn(tx, profileId, topicIds);
+      unlinked = await unlinkTopicsIn(tx, profileId, topicIds, now);
       extra = { ...(history.length ? { history } : {}), ...(taken.length ? { deletedNotes: taken as unknown as Array<Record<string, unknown>> } : {}), ...(unlinked.length ? { flowLinks: unlinked } : {}) };
       const touched = await tx.novaWorkspace.findMany({ where: { profileId, OR: [{ subjectIds: { hasSome: going.length ? going : ["-"] } }, ...(scope.workspaceId ? [{ id: scope.workspaceId }] : [])] } });
       for (const w of touched) workspaces.push({ id: w.id, removed: w.id === scope.workspaceId && !scope.clears, row: w as unknown as Record<string, unknown>, subjectIds: w.subjectIds });
@@ -781,7 +781,7 @@ export async function deleteMap(platformChatId: string, profileId: string, targe
       trashId = await trashIn(tx, profileId, { kind: "workspaceId" in target ? "workspace" : "subject", title: scope.clears ? `${title} (cleared)` : title, snapshot: { ...copy!, workspaces: kept, ...extra } }, now);
     },
   });
-  return result.ok ? { ...result, trashId, unlinkedBlocks: unlinked.map(l => ({ day: l.day, title: l.title })) } : result;
+  return result.ok ? { ...result, trashId, unlinkedBlocks: unlinked.map(l => ({ day: l.day, title: l.title, removed: l.removed === true })) } : result;
 }
 
 export const listDeletedKnowledge = (profileId: string) => listTrash(profileId);

@@ -56,8 +56,8 @@ export interface TrashSnapshot {
   // NoteCopy), and the mastery history of its topics (progress.ts).
   deletedNotes?: Array<Record<string, unknown>>;
   history?: Array<Record<string, unknown>>;
-  // Day blocks on its topics, unlinked (day-flow.ts FlowLink, 2 Dec).
-  flowLinks?: Array<{ flowId: string; itemId: string; topicId: string; day: string; title: string }>;
+  // Day blocks on its topics: removed from today on, or unlinked (day-flow.ts FlowLink, 2 Dec).
+  flowLinks?: Array<{ flowId: string; itemId: string; topicId: string; day: string; title: string; removed?: boolean; at?: number; item?: any }>; // eslint-disable-line @typescript-eslint/no-explicit-any
 }
 
 export type TrashKind = "subject" | "workspace" | "topic" | "note";
