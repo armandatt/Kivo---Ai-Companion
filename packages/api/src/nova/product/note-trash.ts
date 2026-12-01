@@ -29,6 +29,18 @@ export async function deleteNoteToTrash(profileId: string, noteId: string, now =
   }, { timeout: 30_000, maxWait: 10_000 });
 }
 
+// Several notes, inside the caller's transaction (a whole map deleted with
+// its notes, 1 Dec): each copied whole (versions, images, files) and deleted.
+export async function takeNotesIn(tx: Tx, profileId: string, noteIds: string[]): Promise<NoteCopy[]> {
+  const out: NoteCopy[] = [];
+  for (const noteId of [...new Set(noteIds)]) {
+    const [versions, images, files] = await Promise.all([versionsOfNoteIn(tx, profileId, noteId), imagesOfNoteIn(tx, profileId, noteId), attachmentsOfNoteIn(tx, profileId, noteId)]);
+    const row = await takeNoteIn(tx, profileId, noteId);
+    if (row) out.push({ row, versions, images, files });
+  }
+  return out;
+}
+
 // Inside restoreKnowledge's transaction (after claimIn). A note with that id
 // back already (restored twice) is left as it is.
 export async function putNoteCopyBackIn(tx: Tx, profileId: string, raw: Record<string, unknown>): Promise<{ title: string }> {

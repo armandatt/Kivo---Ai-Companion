@@ -518,3 +518,14 @@ export async function topicsWithMasteryHistory(
   const rows = await db.novaTopicMasterySnapshot.groupBy({ by: ["topicId"], where: { topicId: { in: topicIds } }, _count: { _all: true } });
   return new Set(rows.map(r => r.topicId));
 }
+
+// ── Mastery history, copied before a whole map is deleted (1 Dec) ─────────────
+// Progress is this table's only reader. Deleting a topic deletes its history
+// (cascade), so the delete keeps a copy in Recently deleted and the Topic
+// Mastery Engine (its one writer) puts it back on restore. Never an input to
+// any calculation.
+export async function masteryHistoryIn(tx: Pick<typeof prisma, "novaTopicMasterySnapshot">, topicIds: string[]): Promise<Array<Record<string, unknown>>> {
+  if (topicIds.length === 0) return [];
+  const rows = await tx.novaTopicMasterySnapshot.findMany({ where: { topicId: { in: topicIds } } });
+  return rows.map(r => ({ ...r, recordedAt: r.recordedAt.toISOString(), createdAt: r.createdAt.toISOString() }));
+}

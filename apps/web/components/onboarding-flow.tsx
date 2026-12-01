@@ -3,7 +3,7 @@
 import { FIRST_MAP_PATH, takeAfterSignup } from '@/lib/auth/after-signup';
 import { Suspense, useEffect, useRef, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, ArrowRight, Check, FileUp, LayoutTemplate, Loader2, Send, Sparkles } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, FileUp, Loader2, Network, Send, Sparkles } from 'lucide-react';
 import { AUDIENCES, AUDIENCE_LABEL, type Audience } from '@repo/api/nova/product/first-focus';
 import {
   CREATURE_NAME_MAX, DEFAULT_CREATURE_NAME, NICKNAME_MAX, ONBOARDING_V3, V3_FIELDS, checkCreatureName, checkNickname, checkOnboardingV3, type OnboardingFieldV3,
@@ -299,7 +299,7 @@ function OnboardingFlowContent() {
           </section>
         )}
 
-        <div className="mx-auto flex min-h-screen w-full max-w-xl flex-col px-4 pb-8 pt-6 sm:px-6 sm:pt-10">
+        <div className={cn('mx-auto flex min-h-screen w-full flex-col px-4 pb-8 pt-6 sm:px-6 sm:pt-10', done && !done.alreadyComplete ? 'max-w-3xl' : 'max-w-xl')}>
           <header className="flex items-center justify-between gap-3">
             <KivoMark size={24} className="text-foreground/85" />
             {!done && questionNumber > 0 && (
@@ -503,12 +503,20 @@ function OnboardingFlowContent() {
 
 // After the server has saved the answers. Nothing here claims more than it
 // said: Telegram is "connected" only when the server reports the chat.
-// Three ways to start a first map (1 Dec): with Nova, from a roadmap someone
-// sent (.kivo; importing never waits for anything else), or from a template.
+// Two ways to start a first map (1 Dec): with Nova, or from a roadmap
+// someone sent (.kivo; importing never waits for anything else). Templates
+// are no longer offered here.
 const STARTS = [
-  { path: '/build', title: 'Build with Nova', body: 'Tell Nova what you’re working on and shape your map together.', icon: Sparkles, primary: true },
-  { path: '/map/import', title: 'Import a roadmap', body: 'Got a .kivo file from a senior or your batch? Start from it in one step.', icon: FileUp, primary: false },
-  { path: '/templates', title: 'Start from a template', body: 'A ready-made plan for a course, exam or goal, made yours.', icon: LayoutTemplate, primary: false },
+  {
+    path: '/build', title: 'Build with Nova', icon: Sparkles, primary: true, cta: 'Start with Nova',
+    body: 'Tell Nova what you’re working on. You shape the map together, and nothing is created until you approve it.',
+    points: ['Paste a syllabus, notes or a screenshot', 'Nova drafts subjects, topics and tasks', 'Review, change, then approve'],
+  },
+  {
+    path: '/map/import', title: 'Import a map', icon: FileUp, primary: false, cta: 'Import a .kivo file',
+    body: 'Got a .kivo file from a senior or your batch? It becomes your own copy in one step.',
+    points: ['See what’s inside before anything is added', 'Already have it? Update it instead of a duplicate', 'Your progress always stays private'],
+  },
 ] as const
 
 function Finished({ done, onEnter, onStart, headingRef }: {
@@ -543,19 +551,41 @@ function Finished({ done, onEnter, onStart, headingRef }: {
           Go to Kivo <ArrowRight aria-hidden className="size-4" />
         </button>
       ) : (
-        <div className="mt-8" data-onboarding-starts>
-          <p className="text-sm font-medium text-foreground">How do you want to start your first map?</p>
-          <div className="mt-3 grid gap-3 sm:grid-cols-3">
+        <div className="mt-10" data-onboarding-starts>
+          <p className="text-[13px] font-medium uppercase tracking-[0.08em] text-subtle">Your first map</p>
+          <p className="mt-1 text-lg font-semibold tracking-tight text-foreground">How do you want to start?</p>
+          <div className="mt-4 grid gap-4 md:grid-cols-2">
             {STARTS.map(s => (
               <button key={s.path} type="button" onClick={() => onStart(s.path)} data-onboarding-start={s.path}
-                className={`group flex flex-col items-start rounded-2xl border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${s.primary ? 'border-action/50 bg-action/[0.08] hover:bg-action/[0.12]' : 'border-border bg-card hover:bg-foreground/[0.04]'}`}>
-                <s.icon aria-hidden className="size-5 text-action-ink" />
-                <span className="mt-3 text-[15px] font-semibold text-foreground">{s.title}</span>
-                <span className="mt-1 text-[13px] leading-snug text-foreground/65">{s.body}</span>
-                <span className="mt-3 inline-flex items-center gap-1 text-[13px] font-medium text-action-ink">Start <ArrowRight aria-hidden className="size-3.5 transition-transform group-hover:translate-x-0.5" /></span>
+                className={cn('group relative flex flex-col overflow-hidden rounded-3xl border p-6 text-left transition-[transform,background-color,border-color] duration-200 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:transition-none motion-reduce:hover:translate-y-0',
+                  s.primary ? 'border-action/45 bg-action/[0.07] hover:border-action/70 hover:bg-action/[0.11]' : 'border-border bg-card hover:border-foreground/25 hover:bg-foreground/[0.03]')}>
+                {s.primary && <span aria-hidden className="pointer-events-none absolute -right-16 -top-16 size-48 rounded-full bg-action/15 blur-3xl" />}
+                <div className="flex items-center justify-between">
+                  <span aria-hidden className={cn('grid size-11 place-items-center rounded-2xl', s.primary ? 'bg-action/15 text-action-ink' : 'bg-foreground/[0.06] text-foreground/80')}>
+                    <s.icon className="size-5" />
+                  </span>
+                  {s.primary && <span className="rounded-full bg-action/15 px-2.5 py-1 text-[11px] font-semibold text-action-ink">Recommended</span>}
+                </div>
+                <span className="mt-5 text-xl font-semibold tracking-tight text-foreground">{s.title}</span>
+                <span className="mt-2 text-[14px] leading-relaxed text-foreground/70">{s.body}</span>
+                <ul className="mt-5 space-y-2 border-t border-foreground/[0.08] pt-4">
+                  {s.points.map((p, i) => (
+                    <li key={p} className="flex items-start gap-2.5 text-[13px] leading-snug text-foreground/70">
+                      {s.primary
+                        ? <span aria-hidden className="mt-px grid size-5 shrink-0 place-items-center rounded-full bg-action/15 text-[11px] font-semibold tabular-nums text-action-ink">{i + 1}</span>
+                        : <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-action-ink" />}
+                      {p}
+                    </li>
+                  ))}
+                </ul>
+                <span className={cn('mt-6 inline-flex h-11 items-center justify-center gap-2 self-start rounded-xl px-5 text-[14px] font-semibold transition-colors',
+                  s.primary ? 'bg-action text-action-foreground group-hover:bg-action-hover' : 'border border-border text-foreground group-hover:bg-foreground/[0.05]')}>
+                  {s.cta} <ArrowRight aria-hidden className="size-4 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" />
+                </span>
               </button>
             ))}
           </div>
+          <p className="mt-4 flex items-center gap-2 text-[13px] text-subtle"><Network aria-hidden className="size-3.5" /> You can do the other one later from the Knowledge Map.</p>
         </div>
       )}
     </section>

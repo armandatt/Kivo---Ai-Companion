@@ -11,7 +11,13 @@ import { Suspense, useEffect, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { AuthError, AuthNotice, AuthShell, authPrimaryButtonClass } from '@/components/auth/auth-shell'
 
-type Item = { action: string; kind: string; name: string; where: string | null; to: string | null; detail: string | null; destructive: boolean; text: string }
+type Counts = { subjects: number; topics: number; studiedTopics: number; notes: number; savedPages: number; sessions: number; tasks: number }
+type Item = {
+  action: string; kind: string; name: string; where: string | null; to: string | null; detail: string | null; destructive: boolean; text: string
+  // A whole map (delete_map, 1 Dec): its tree and numbers; the learner chooses what happens to notes.
+  tree?: Array<{ name: string; depth: number; topics: number; notes: number }>; counts?: Counts; choice?: 'notes'
+}
+const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`
 type Plan = {
   planId: string; summary: string[]; items: Item[] | null; expiresAt: string; client: string
   approvedAt: string | null; declinedAt: string | null; appliesOnApproval: boolean; alwaysKinds?: string[]
@@ -25,7 +31,28 @@ const VERB: Record<string, string> = {
   replace: 'Replace the text of', edit: 'Edit', restore: 'Restore',
 }
 
+// A whole map: what goes, in plain words ("IMD (older copy): 1 subject, 14 topics, 6 notes"), and its tree.
+function MapRow({ item }: { item: Item }) {
+  const c = item.counts!
+  return (
+    <li className="rounded-lg border border-coral-400/40 bg-coral-400/5 px-3 py-2.5" data-approve-map>
+      <span className="text-xs font-semibold uppercase tracking-wide text-coral-300">Delete map</span>
+      <p className="mt-0.5 font-medium text-ink-50">{item.name}: {[plural(c.subjects, 'subject'), plural(c.topics, 'topic'), plural(c.notes, 'note')].join(', ')}{c.savedPages ? `, ${plural(c.savedPages, 'saved page')}` : ''}</p>
+      {c.studiedTopics > 0 && <p className="mt-0.5 text-ink-300">{plural(c.studiedTopics, 'topic')} you&rsquo;ve studied go too; your study sessions stay in your history.</p>}
+      {item.tree && item.tree.length > 1 && (
+        <details className="mt-1.5">
+          <summary className="cursor-pointer text-ink-300">See everything inside</summary>
+          <ul className="mt-1 space-y-0.5 text-ink-300">
+            {item.tree.map((t, i) => <li key={i} style={{ paddingLeft: `${t.depth * 14}px` }}>{t.name} <span className="text-ink-400">· {plural(t.topics, 'topic')}{t.notes ? `, ${plural(t.notes, 'note')}` : ''}</span></li>)}
+          </ul>
+        </details>
+      )}
+    </li>
+  )
+}
+
 function ItemRow({ item }: { item: Item }) {
+  if (item.counts) return <MapRow item={item} />
   const arrow = item.action === 'rename' ? 'to' : item.action === 'link' ? 'to' : item.action === 'move' || item.action === 'file' ? 'to' : item.action === 'add' || item.action === 'create' ? 'in' : null
   return (
     <li className={`rounded-lg border px-3 py-2 ${item.destructive ? 'border-coral-400/40 bg-coral-400/5' : 'border-white/10'}`}>
@@ -47,6 +74,7 @@ function Approve() {
   const [busy, setBusy] = useState<'approve' | 'approve_always' | 'decline' | null>(null)
   const [outcome, setOutcome] = useState<Outcome>(null)
   const [result, setResult] = useState<Plan['applied']>(null)
+  const [notes, setNotes] = useState<'keep' | 'delete'>('keep')
 
   useEffect(() => {
     fetch(`/api/connect/plans/${encodeURIComponent(id)}`, { cache: 'no-store' })
@@ -60,13 +88,14 @@ function Approve() {
 
   async function send(action: 'approve' | 'approve_always' | 'decline') {
     setBusy(action); setError('')
-    const r = await fetch(`/api/connect/plans/${encodeURIComponent(id)}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action }) }).catch(() => null)
+    const r = await fetch(`/api/connect/plans/${encodeURIComponent(id)}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action, ...(asksNotes ? { notes } : {}) }) }).catch(() => null)
     const b = r ? await r.json().catch(() => null) : null
     if (b?.ok) { setOutcome(b.status); if (b.result) setResult(b.result) }
     else setError(b?.message ?? (action !== 'decline' ? "Couldn't approve. Nothing was changed." : "Couldn't record that. Nothing was changed."))
     setBusy(null)
   }
 
+  const asksNotes = !!plan?.items?.some(i => i.choice === 'notes')
   if (error && !plan) return <AuthShell title="Review changes"><AuthError>{error}</AuthError></AuthShell>
   if (!plan) return <AuthShell title="Review changes"><p className="text-sm text-ink-300">Loading the plan…</p></AuthShell>
 
@@ -94,7 +123,18 @@ function Approve() {
           <AuthError>This plan has expired. Ask {plan.client} to preview the changes again.</AuthError>
         ) : (
           <>
-            {destructive && <AuthError>This deletes something. A deleted note goes to Recently deleted on Kivo for 30 days.</AuthError>}
+            {asksNotes && (
+              <fieldset className="space-y-2" data-approve-notes>
+                <legend className="mb-1 font-medium text-ink-50">The notes in {items.filter(i => i.choice === 'notes').length === 1 ? 'this map' : 'these maps'}</legend>
+                {([['keep', 'Keep my notes', 'They move to Unfiled in Notes.'], ['delete', 'Delete notes too', 'They go to Recently deleted with the map.']] as const).map(([v, label, hint]) => (
+                  <label key={v} className={`flex cursor-pointer items-start gap-2.5 rounded-lg border px-3 py-2 ${notes === v ? 'border-white/30 bg-white/5' : 'border-white/10'}`}>
+                    <input type="radio" name="notes" value={v} checked={notes === v} onChange={() => setNotes(v)} className="mt-1" />
+                    <span><span className="font-medium text-ink-50">{label}</span><span className="block text-ink-300">{hint}</span></span>
+                  </label>
+                ))}
+              </fieldset>
+            )}
+            {destructive && <AuthError>{asksNotes ? 'This deletes a whole map. It goes to Recently deleted on Kivo for 30 days, and Restore brings everything back.' : 'This deletes something. A deleted note goes to Recently deleted on Kivo for 30 days.'}</AuthError>}
             {error && <AuthError>{error}</AuthError>}
             <div className="flex gap-2">
               <button type="button" disabled={busy !== null} onClick={() => send('approve')} className={`${authPrimaryButtonClass} flex-1`}>

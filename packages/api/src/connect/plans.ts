@@ -79,7 +79,7 @@ export type ExecuteOutcome =
 // when the client cannot ask; then only an approval on Kivo counts.
 export async function execute(
   ctx: { userId: string; grantId: string; profileId: string; clientName: string; origin: string },
-  input: { planId: string; expiresAt: string; changes: Change[] },
+  input: { planId: string; expiresAt: string; changes: Change[]; notes?: "keep" | "delete" | null },
   confirm: ((summary: string[]) => Promise<boolean | null>) | null,
   now = new Date(),
 ): Promise<ExecuteOutcome> {
@@ -110,7 +110,7 @@ export async function execute(
   // same moment or later, gets this run's result and runs nothing.
   const claim = await recordKeyed({ userId: ctx.userId, grantId: ctx.grantId, tool: "execute_knowledge_changes", outcome: "partial", key: `plan:${input.planId}`, result: { status: "running" } });
   if (claim === "duplicate") return { status: "already_executed", report: (await priorResult(ctx.userId, `plan:${input.planId}`))?.result };
-  const report = await applyChanges(ctx.profileId, input.changes, { expectVersion: state.structure.version });
+  const report = await applyChanges(ctx.profileId, input.changes, { expectVersion: state.structure.version, notes: input.notes ?? null });
   if (report.status === "conflict") {
     await finishKeyed(ctx.userId, `plan:${input.planId}`, "conflict", report);
     return { status: "changed", message: "The learner's subjects changed while this was starting. Nothing was done; preview again.", preview: await preview(ctx, input.changes, now) };
@@ -132,10 +132,13 @@ export type ApproveOutcome =
   | { status: "changed"; message: string }
   | { status: "expired" | "not_found" | "declined" | "failed"; message: string };
 
+// notes: what the learner chose on the approval page for a whole map's notes
+// (delete_map); not part of the plan id, so choosing never invalidates it.
 export async function approveAndApply(
   ctx: { userId: string; profileId: string; origin: string },
   planId: string,
   now = new Date(),
+  choices: { notes?: "keep" | "delete" | null } = {},
 ): Promise<ApproveOutcome> {
   const approved = await approvePendingPlan(ctx.userId, planId, now);
   if (approved === "not_found") return { status: "not_found", message: "There is no such plan for this account." };
@@ -147,7 +150,7 @@ export async function approveAndApply(
   if (!plan?.changes?.length) return { status: "approved", message: "Approved. Go back to your assistant: it will apply exactly these changes once." };
   const out = await execute(
     { userId: ctx.userId, grantId: (plan.grantId ?? null) as string, profileId: ctx.profileId, clientName: plan.client, origin: ctx.origin },
-    { planId, expiresAt: plan.expiresAt, changes: plan.changes as Change[] },
+    { planId, expiresAt: plan.expiresAt, changes: plan.changes as Change[], notes: choices.notes ?? null },
     null, now,
   );
   switch (out.status) {

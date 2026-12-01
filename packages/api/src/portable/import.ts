@@ -33,11 +33,11 @@
 
 import { prisma } from "@repo/db/client";
 import { applyStudyEdits, loadStudyStructure, subjectName } from "../nova/product/setup-edit";
-import { createNote, createNoteIn, notesByIds, updateNote } from "../nova/product/notes";
+import { createNote, createNoteIn, listNoteTitlesIn, notesByIds, updateNote } from "../nova/product/notes";
 import { importSavedLink, linksByClientIds, type ImportedLinkOutcome } from "../nova/product/learning-events";
 import { imagesByKeys, saveNoteImageBytes } from "../nova/product/note-images";
 import { attachmentsByKeys, saveNoteAttachmentBytes } from "../nova/product/note-attachments";
-import { createTasksIn, listTasksWithKeyPrefix, openTaskRoom } from "../nova/product/tasks";
+import { createTasksIn, listTasksInSubjects, listTasksWithKeyPrefix, openTaskRoom } from "../nova/product/tasks";
 import { topicDetailsOf } from "../nova/engines/topic-mastery-engine";
 import { readTopicDetails } from "../nova/product/topic-tree";
 import { createHash } from "node:crypto";
@@ -46,7 +46,7 @@ import { TOPIC_DEPTH_MAX } from "../nova/product/topic-tree";
 import { TASK_DEPTH_MAX } from "../nova/product/task-tree";
 import { normalizeTopicName } from "../nova/engines/topic-mastery-engine";
 import { sha, unpackArchive, type UnpackFailure } from "./kivo-archive";
-import { packageRoots, validatePackage, type MapPackage } from "./map-package";
+import { contentHash, packageRoots, validatePackage, type MapPackage } from "./map-package";
 
 const NAMES_PER_EDIT = 100;
 const LEASE_MS = 2 * 60_000;
@@ -66,6 +66,11 @@ export interface ImportProgress {
   // started before the links stage existed have none and run it on resume.
   links?: Record<string, ImportedLinkOutcome>;
   aboutNoteId: string | null;
+  // An update merged into a map made before (1 Dec): no provenance note, and
+  // the subjects and topics already there (refs) keep the place the learner
+  // has them in, wherever that is.
+  merge?: true;
+  loose?: string[];
   rootSubjectIds?: string[];
   counts?: ImportCounts;
 }
@@ -149,6 +154,76 @@ export function planSubjectNames(pkg: MapPackage, existing: Iterable<string>): R
   return out;
 }
 
+// ── Updating a map imported before (1 Dec): a merge, never an overwrite ──
+// The package's subjects are matched to the map already here (its roots, then
+// each subject inside a matched one, by name with "(imported)"/"(restored)"
+// ignored); what is not matched is made new, inside the matched parent. What
+// the learner has is never changed: a topic already there keeps its place and
+// its plan (details are left out), a note or task already there by title is
+// left out, links are saved once by their own writer. The package that
+// remains is what is added, and runs through the same stages as any import.
+// Pure.
+const baseName = (n: string) => key(n.replace(/(?:\s+\((?:imported|restored)(?:\s+\d+)?\))+$/i, ""));
+
+export interface MergePlan {
+  pkg: MapPackage; names: Record<string, string>; loose: string[];
+  adds: { subjects: number; topics: number; notes: number; links: number; tasks: number };
+  kept: { notes: number; tasks: number };
+}
+
+export function planMerge(pkg: MapPackage, structure: StudyStructure, rootSubjectIds: string[], have: { notes: Array<{ title: string; subjectId: string | null }>; tasks: Array<{ title: string; subjectId: string | null }> }): MergePlan {
+  const subjects = structure.subjects;
+  const roots = subjects.filter(s => rootSubjectIds.includes(s.id));
+  const target = new Map<string, (typeof subjects)[number]>();
+  const used = new Set<string>();
+  const pkgRoots = packageRoots(pkg);
+  for (const r of pkgRoots) {
+    let m = roots.find(x => !used.has(x.id) && baseName(x.name) === baseName(r.name));
+    if (!m && pkgRoots.length === 1 && roots.length === 1) m = roots[0];
+    if (m) { target.set(r.ref, m); used.add(m.id); }
+  }
+  for (const s of pkg.subjects) {
+    if (!s.parentRef || target.has(s.ref)) continue;
+    const parent = target.get(s.parentRef);
+    const m = parent ? subjects.find(x => x.parentId === parent.id && !used.has(x.id) && baseName(x.name) === baseName(s.name)) : undefined;
+    if (m) { target.set(s.ref, m); used.add(m.id); }
+  }
+  const fresh = planSubjectNames({ ...pkg, subjects: pkg.subjects.filter(s => !target.has(s.ref)) }, subjects.map(s => s.name));
+  const names = Object.fromEntries(pkg.subjects.map(s => [s.ref, target.get(s.ref)?.name ?? fresh[s.ref]!]));
+  const loose = [...target.keys()];
+  const idOfRef = (ref: string | null) => (ref ? target.get(ref)?.id ?? null : null);
+
+  let topicsAdded = 0;
+  const topics = pkg.topics.map(t => {
+    const here = target.get(t.subjectRef);
+    const there = here?.topics.some(x => key(x.name) === key(topicNameOf(t.name)));
+    if (!there) { topicsAdded += 1; return t; }
+    loose.push(t.ref);
+    const { details: _d, ...rest } = t;
+    return rest as typeof t;
+  });
+  const noteKey = (title: string, subjectId: string | null) => `${subjectId ?? "-"}\n${key(title)}`;
+  const haveNotes = new Set(have.notes.map(n => noteKey(n.title, n.subjectId)));
+  const haveNoteTitles = new Set(have.notes.map(n => key(n.title)));
+  const notes = pkg.notes.filter(n => {
+    if (!n.subjectRef) return !haveNoteTitles.has(key(n.title));
+    const id = idOfRef(n.subjectRef);
+    return !id || !haveNotes.has(noteKey(n.title, id));
+  });
+  const keptNotes = new Set(notes.map(n => n.ref));
+  const assets = pkg.assets.filter(a => keptNotes.has(a.noteRef));
+  const haveTasks = new Set(have.tasks.map(t => noteKey(t.title, t.subjectId)));
+  const dropped = new Set(pkg.tasks.filter(t => { const id = idOfRef(t.subjectRef); return id !== null && haveTasks.has(noteKey(t.title, id)); }).map(t => t.ref));
+  for (let grew = true; grew;) { grew = false; for (const t of pkg.tasks) if (!dropped.has(t.ref) && t.parentRef && dropped.has(t.parentRef)) { dropped.add(t.ref); grew = true; } }
+  const tasks = pkg.tasks.filter(t => !dropped.has(t.ref)).map(t => ({ ...t, waitsOn: t.waitsOn.filter(w => !dropped.has(w)) }));
+  return {
+    pkg: { ...pkg, topics, notes, assets, tasks },
+    names, loose,
+    adds: { subjects: pkg.subjects.length - target.size, topics: topicsAdded, notes: notes.length, links: pkg.resources.length, tasks: tasks.length },
+    kept: { notes: pkg.notes.length - notes.length, tasks: dropped.size },
+  };
+}
+
 // The edits still needed to make the package's subjects and topics, given the
 // structure as it is now. Pure; re-run after every batch, so a resumed import
 // adds only what is missing.
@@ -179,13 +254,13 @@ export function missingEdits(pkg: MapPackage, names: Record<string, string>, str
 
 // Read back: every subject in place under its parent, every topic under its
 // subject and parent. Pure.
-export function verifyStructure(pkg: MapPackage, names: Record<string, string>, structure: StudyStructure): { ok: true; rootSubjectId: string; rootSubjectIds: string[] } | { ok: false; detail: string } {
+export function verifyStructure(pkg: MapPackage, names: Record<string, string>, structure: StudyStructure, loose: ReadonlySet<string> = new Set()): { ok: true; rootSubjectId: string; rootSubjectIds: string[] } | { ok: false; detail: string } {
   const byName = new Map(structure.subjects.map(s => [key(s.name), s]));
   for (const s of pkg.subjects) {
     const here = byName.get(key(names[s.ref]!));
     if (!here) return { ok: false, detail: `subject ${s.ref} missing` };
     const parent = s.parentRef ? byName.get(key(names[s.parentRef]!)) : null;
-    if ((here.parentId ?? null) !== (parent?.id ?? null)) return { ok: false, detail: `subject ${s.ref} not under its parent` };
+    if (!loose.has(s.ref) && (here.parentId ?? null) !== (parent?.id ?? null)) return { ok: false, detail: `subject ${s.ref} not under its parent` };
   }
   const tName = new Map(pkg.topics.map(t => [t.ref, topicNameOf(t.name)]));
   for (const t of pkg.topics) {
@@ -193,7 +268,7 @@ export function verifyStructure(pkg: MapPackage, names: Record<string, string>, 
     const topic = subject.topics.find(x => key(x.name) === key(tName.get(t.ref)!));
     if (!topic) return { ok: false, detail: `topic ${t.ref} missing` };
     const parent = t.parentRef ? subject.topics.find(x => key(x.name) === key(tName.get(t.parentRef!)!)) : null;
-    if ((topic.parentId ?? null) !== (parent?.id ?? null)) return { ok: false, detail: `topic ${t.ref} not under its parent` };
+    if (!loose.has(t.ref) && (topic.parentId ?? null) !== (parent?.id ?? null)) return { ok: false, detail: `topic ${t.ref} not under its parent` };
   }
   const rootSubjectIds = packageRoots(pkg).map(r => byName.get(key(names[r.ref]!))!.id);
   return { ok: true, rootSubjectId: rootSubjectIds[0]!, rootSubjectIds };
@@ -291,7 +366,10 @@ export type ImportPreview =
       counts: { subjects: number; topics: number; notes: number; links: number; edges: number; nestedSubjects: number; images: number; files: number; tasks: number; topicDetails: number };
       excluded: MapPackage["excluded"]; renames: Array<{ from: string; to: string }>; outline: Array<{ name: string; depth: number; topics: number }>;
       storageBytes: number; taskRoom: number;
-      job: { id: string; status: string; rootSubjectId: string | null } | null; copies: number }
+      job: { id: string; status: string; rootSubjectId: string | null } | null; copies: number;
+      // The same map imported before and still here (1 Dec): the page asks
+      // Update existing map / Import as a separate copy / Cancel.
+      existing: ExistingImport | null; update: MergePlan["adds"] & { kept: MergePlan["kept"] } | null }
   | { ok: false; reason: UnpackFailure | "too_deep" | "name_too_long" | "different_file" | "too_many_tasks"; detail?: string; message: string; found?: "map" | "note" };
 
 const MESSAGES: Record<string, string> = {
@@ -324,6 +402,49 @@ function read(bytes: Uint8Array) {
   return { ok: true as const, pkg: out.pkg, manifest: out.manifest, sha256: out.sha256, assetData: out.assetData };
 }
 
+// ── The same map, imported before (1 Dec) ──
+// A completed import of this learner's, whose map is still here, of the same
+// package, the same map exported again (sourceId), the same content, or (files
+// from before sourceId) the same title with a root of the same name.
+export interface ExistingImport { jobId: string; title: string; rootSubjectId: string; rootSubjectIds: string[]; rootName: string; importedAt: string; same: boolean }
+
+async function existingImportOf(profileId: string, pkg: MapPackage, packageId: string, sha256: string, structure: StudyStructure): Promise<ExistingImport | null> {
+  const ch = contentHash(pkg);
+  const src = pkg.attribution.sourceId ?? null;
+  const rows = await prisma.novaImportJob.findMany({
+    where: { profileId, packageType: "map", status: "complete", OR: [
+      { packageId }, { packageId: { startsWith: `${packageId}#` } }, { packageId: { startsWith: `${packageId}~` } },
+      { contentHash: ch }, ...(src ? [{ sourceId: src }] : []), { title: pkg.title.slice(0, 200) },
+    ] },
+    orderBy: { completedAt: "desc" }, take: 20,
+    select: { id: true, packageId: true, packageSha256: true, contentHash: true, sourceId: true, title: true, rootSubjectId: true, progress: true, completedAt: true, createdAt: true },
+  });
+  const live = new Map(structure.subjects.map(s => [s.id, s]));
+  const rootNames = new Set(packageRoots(pkg).map(r => baseName(r.name)));
+  for (const j of rows) {
+    const progress = (j.progress ?? {}) as Partial<ImportProgress>;
+    const ids = (progress.rootSubjectIds ?? (j.rootSubjectId ? [j.rootSubjectId] : [])).filter(id => live.has(id));
+    if (ids.length === 0) continue;
+    const strong = j.packageId.split(/[#~]/)[0] === packageId || j.contentHash === ch || (!!src && j.sourceId === src);
+    if (!strong && !ids.some(id => rootNames.has(baseName(live.get(id)!.name)))) continue;
+    return { jobId: j.id, title: j.title, rootSubjectId: ids[0]!, rootSubjectIds: ids, rootName: live.get(ids[0]!)!.name, importedAt: (j.completedAt ?? j.createdAt).toISOString(), same: j.contentHash === ch || j.packageSha256 === sha256 };
+  }
+  return null;
+}
+
+// Every subject inside the map's roots, the roots included.
+const treeIds = (structure: StudyStructure, roots: string[]) => {
+  const ids = [...roots];
+  for (let i = 0; i < ids.length; i++) for (const s of structure.subjects) if (s.parentId === ids[i] && !ids.includes(s.id)) ids.push(s.id);
+  return ids;
+};
+
+async function mergeFor(profileId: string, pkg: MapPackage, structure: StudyStructure, existing: ExistingImport): Promise<MergePlan> {
+  const ids = treeIds(structure, existing.rootSubjectIds);
+  const [notes, tasks] = await Promise.all([listNoteTitlesIn(profileId, ids, 5_000), listTasksInSubjects(profileId, ids)]);
+  return planMerge(pkg, structure, existing.rootSubjectIds, { notes, tasks });
+}
+
 const assetBytesOf = (pkg: MapPackage) => pkg.assets.reduce((n, a) => n + a.bytes, 0);
 // Jobs of this package for this learner: the first import and any copies ("<id>#2"…).
 const jobsOf = (profileId: string, packageId: string) => prisma.novaImportJob.findMany({
@@ -339,6 +460,8 @@ export async function previewImport(profileId: string, bytes: Uint8Array): Promi
   const names = planSubjectNames(pkg, structure.subjects.map(s => s.name));
   const jobs = await jobsOf(profileId, manifest.packageId);
   const job = jobs.find(j => j.packageId === manifest.packageId) ?? null;
+  const existing = await existingImportOf(profileId, pkg, manifest.packageId, r.sha256, structure);
+  const merge = existing ? await mergeFor(profileId, pkg, structure, existing) : null;
   const depth = new Map<string, number>();
   const outline = pkg.subjects.map(s => { const d = s.parentRef ? (depth.get(s.parentRef) ?? 0) + 1 : 1; depth.set(s.ref, d); return { name: names[s.ref]!, depth: d, topics: pkg.topics.filter(t => t.subjectRef === s.ref).length }; });
   return {
@@ -353,21 +476,27 @@ export async function previewImport(profileId: string, bytes: Uint8Array): Promi
     outline: outline.slice(0, 200), storageBytes: assetBytesOf(pkg), taskRoom: await openTaskRoom(profileId),
     job: job ? { id: job.id, status: job.status, rootSubjectId: job.rootSubjectId } : null,
     copies: jobs.length,
+    existing, update: merge ? { ...merge.adds, kept: merge.kept } : null,
   };
 }
 
 // ── Running an import ──
 export type ImportResult =
-  | { ok: true; status: "complete"; jobId: string; rootSubjectId: string; rootSubjectIds: string[]; already: boolean; counts: ImportCounts }
+  | { ok: true; status: "complete"; jobId: string; rootSubjectId: string; rootSubjectIds: string[]; already: boolean; counts: ImportCounts; merged?: boolean }
   | { ok: true; status: "running"; jobId: string }
-  | { ok: false; status: "failed" | "refused"; jobId?: string; reason: string; message: string; found?: "map" | "note" };
+  | { ok: false; status: "failed" | "refused"; jobId?: string; reason: string; message: string; found?: "map" | "note"; existing?: ExistingImport };
 
 // background (P0, 28 Nov): run the import's work after the response. The
 // request then answers at once with { status: "running", jobId } once the job
 // exists, every refusal has been decided and storage is reserved; the page
 // follows the job with importStatus. Without it, the request does the work
 // and answers with the result, as before (tests, scripts).
-export interface ImportOptions { now?: Date; admit?: StorageAdmit; copy?: boolean; background?: (work: () => Promise<unknown>) => void }
+// mode (1 Dec): with the same map imported before, "update" merges into it,
+// "copy" (or copy: true) makes a separate copy; without one the learner is
+// asked (reason already_imported, with the map that is there). "new" imports
+// without asking.
+export type ImportMode = "update" | "copy" | "new";
+export interface ImportOptions { now?: Date; admit?: StorageAdmit; copy?: boolean; mode?: ImportMode; background?: (work: () => Promise<unknown>) => void }
 
 export async function startImport(profileId: string, bytes: Uint8Array, options: ImportOptions | Date = {}): Promise<ImportResult> {
   const opts: ImportOptions = options instanceof Date ? { now: options } : options;
@@ -375,14 +504,27 @@ export async function startImport(profileId: string, bytes: Uint8Array, options:
   const r = read(bytes);
   if (!r.ok) return { ok: false, status: "refused", reason: r.reason, message: r.message, ...(r.found ? { found: r.found } : {}) };
   const { pkg, manifest, sha256, assetData } = r;
+  const mode: ImportMode | undefined = opts.mode ?? (opts.copy ? "copy" : undefined);
   const jobs = await jobsOf(profileId, manifest.packageId);
   if (jobs.some(j => j.packageSha256 !== sha256)) return { ok: false, status: "refused", reason: "different_file", message: MESSAGES.different_file! };
+  const identity = { sourceId: pkg.attribution.sourceId ?? null, contentHash: contentHash(pkg) };
+  if (mode === "update") {
+    const structure = await loadStudyStructure(profileId);
+    const existing = await existingImportOf(profileId, pkg, manifest.packageId, sha256, structure);
+    if (existing) return startUpdate(profileId, pkg, manifest.packageId, sha256, structure, existing, identity, { ...opts, now }, assetData);
+  }
   // Another copy of a package already imported, when asked: a job of its own.
   const unfinished = jobs.find(j => j.status !== "complete");
   let jobKey = manifest.packageId;
-  if (opts.copy && jobs.length > 0 && !unfinished) jobKey = `${manifest.packageId}#${jobs.length + 1}`;
+  if (mode === "copy" && jobs.length > 0 && !unfinished) jobKey = `${manifest.packageId}#${jobs.length + 1}`;
   else if (unfinished) jobKey = unfinished.packageId;
-  else if (jobs.length > 0) { const first = await prisma.novaImportJob.findUniqueOrThrow({ where: { id: jobs[0]!.id } }); return completed(first, true); }
+  else if (jobs.length > 0 && mode !== "copy") { const first = await prisma.novaImportJob.findUniqueOrThrow({ where: { id: jobs[0]!.id } }); return completed(first, true); }
+  else if (!mode) {
+    // The same map, from another export or file: asked, never imported twice by accident.
+    const existing = await existingImportOf(profileId, pkg, manifest.packageId, sha256, await loadStudyStructure(profileId));
+    if (existing) return { ok: false, status: "refused", reason: "already_imported", existing,
+      message: `You already have this map (${existing.rootName}). Update it with what's new, import a separate copy, or cancel.` };
+  }
 
   let job = await prisma.novaImportJob.findUnique({ where: { profileId_packageId: { profileId, packageId: jobKey } } });
   if (job?.status === "complete") return completed(job, true);
@@ -392,7 +534,7 @@ export async function startImport(profileId: string, bytes: Uint8Array, options:
     const structure = await loadStudyStructure(profileId);
     const progress: ImportProgress = { subjectNames: planSubjectNames(pkg, structure.subjects.map(s => s.name)), notesDone: [], noteIds: {}, assetIds: {}, aboutNoteId: null };
     try {
-      job = await prisma.novaImportJob.create({ data: { profileId, packageId: jobKey, packageSha256: sha256, packageType: "map", title: pkg.title.slice(0, 200), status: "running", stage: "structure", pkg: pkg as never, progress: progress as never } });
+      job = await prisma.novaImportJob.create({ data: { profileId, packageId: jobKey, packageSha256: sha256, packageType: "map", title: pkg.title.slice(0, 200), status: "running", stage: "structure", pkg: pkg as never, progress: progress as never, ...identity, mode: mode === "copy" ? "copy" : "new" } });
     } catch (err) {
       // Two requests at once: the other made the job and runs it.
       if ((err as { code?: string }).code !== "P2002") throw err;
@@ -403,6 +545,24 @@ export async function startImport(profileId: string, bytes: Uint8Array, options:
     return withStorage(pkg, opts, job.id, async () => runImport(job!.id, profileId, now, assetData));
   }
   return resumeImport(profileId, job.id, { ...opts, assetData });
+}
+
+// An update: what the file adds to the map already here, as a job of its own
+// (one at a time per map: a stopped one is resumed, not started again).
+async function startUpdate(
+  profileId: string, pkg: MapPackage, packageId: string, sha256: string, structure: StudyStructure, existing: ExistingImport,
+  identity: { sourceId: string | null; contentHash: string }, opts: ImportOptions & { now: Date }, assetData: Map<string, Uint8Array>,
+): Promise<ImportResult> {
+  const open = await prisma.novaImportJob.findFirst({ where: { profileId, targetJobId: existing.jobId, status: { not: "complete" } }, select: { id: true } });
+  if (open) return resumeImport(profileId, open.id, { ...opts, assetData });
+  const plan = await mergeFor(profileId, pkg, structure, existing);
+  if (plan.pkg.tasks.length > 0 && plan.pkg.tasks.length > await openTaskRoom(profileId)) return { ok: false, status: "refused", reason: "too_many_tasks", message: MESSAGES.too_many_tasks! };
+  const progress: ImportProgress = { subjectNames: plan.names, notesDone: [], noteIds: {}, assetIds: {}, aboutNoteId: null, merge: true, loose: plan.loose };
+  const job = await prisma.novaImportJob.create({ data: {
+    profileId, packageId: `${packageId}~u${opts.now.getTime().toString(36)}`, packageSha256: sha256, packageType: "map", title: pkg.title.slice(0, 200),
+    status: "running", stage: "structure", pkg: plan.pkg as never, progress: progress as never, ...identity, mode: "update", targetJobId: existing.jobId,
+  } });
+  return withStorage(plan.pkg, opts, job.id, async () => runImport(job.id, profileId, opts.now, assetData));
 }
 
 // Storage for every image and file, reserved before the import writes any.
@@ -432,7 +592,7 @@ async function withStorage(pkg: MapPackage, opts: ImportOptions, jobId: string, 
 // Read-only; the learner's own map imports only. `stalled`: running but its
 // lease has lapsed (the process that ran it stopped), so a resume may take it.
 export type ImportStatus =
-  | { ok: true; status: "complete"; jobId: string; rootSubjectId: string; rootSubjectIds: string[]; counts: ImportCounts; title: string }
+  | { ok: true; status: "complete"; jobId: string; rootSubjectId: string; rootSubjectIds: string[]; counts: ImportCounts; title: string; merged?: boolean }
   | { ok: true; status: "running"; jobId: string; stage: string | null; stalled: boolean; title: string }
   | { ok: true; status: "failed"; jobId: string; stage: string | null; message: string; title: string }
   | { ok: false; reason: "not_found"; message: string };
@@ -446,7 +606,7 @@ export async function importStatus(profileId: string, jobId: string, now = new D
   const title = job.title ?? "Your map";
   if (job.status === "complete" && job.rootSubjectId) {
     const progress = (job.progress ?? {}) as Partial<ImportProgress>;
-    return { ok: true, status: "complete", jobId: job.id, rootSubjectId: job.rootSubjectId, rootSubjectIds: progress.rootSubjectIds ?? [job.rootSubjectId], counts: progress.counts ?? { subjects: 0, topics: 0, notes: 0 }, title };
+    return { ok: true, status: "complete", jobId: job.id, rootSubjectId: job.rootSubjectId, rootSubjectIds: progress.rootSubjectIds ?? [job.rootSubjectId], counts: progress.counts ?? { subjects: 0, topics: 0, notes: 0 }, title, ...(progress.merge ? { merged: true } : {}) };
   }
   if (job.status === "failed") {
     return { ok: true, status: "failed", jobId: job.id, stage: job.stage, title,
@@ -481,7 +641,7 @@ export async function resumeImport(profileId: string, jobId: string, options: (I
 
 function completed(job: { id: string; rootSubjectId: string | null; progress: unknown }, already: boolean): ImportResult {
   const progress = job.progress as ImportProgress;
-  return { ok: true, status: "complete", jobId: job.id, rootSubjectId: job.rootSubjectId!, rootSubjectIds: progress.rootSubjectIds ?? [job.rootSubjectId!], already, counts: progress.counts ?? { subjects: 0, topics: 0, notes: 0 } };
+  return { ok: true, status: "complete", jobId: job.id, rootSubjectId: job.rootSubjectId!, rootSubjectIds: progress.rootSubjectIds ?? [job.rootSubjectId!], already, counts: progress.counts ?? { subjects: 0, topics: 0, notes: 0 }, ...(progress.merge ? { merged: true } : {}) };
 }
 
 async function save(jobId: string, data: Record<string, unknown>) {
@@ -632,7 +792,7 @@ async function runImport(jobId: string, profileId: string, now: Date, assetData?
 
     // 6. Where it came from, at its root.
     if (stage === "about") {
-      if (!progress.aboutNoteId) {
+      if (!progress.aboutNoteId && !progress.merge) {
         const structure = await loadStudyStructure(profileId);
         const roots = packageRoots(pkg);
         const rootId = roots.length === 1 ? structure.subjects.find(s => key(s.name) === key(names[roots[0]!.ref]!))?.id ?? null : null;
@@ -646,7 +806,7 @@ async function runImport(jobId: string, profileId: string, now: Date, assetData?
 
     // 7. Read it back before saying it worked.
     const structure = await loadStudyStructure(profileId);
-    const v = verifyStructure(pkg, names, structure);
+    const v = verifyStructure(pkg, names, structure, new Set(progress.loose ?? []));
     if (!v.ok) return fail(`verify: ${v.detail}`, "The map was made but doesn't match the file. You can try again.");
     const detailEdits = missingDetailEdits(pkg, names, structure, await topicDetailsOf(profileId, structure.subjects.map(s => s.id)));
     if (detailEdits.length) return fail("verify: topic details", "What this map says about a topic wasn't saved. You can try again.");
@@ -672,7 +832,7 @@ async function runImport(jobId: string, profileId: string, now: Date, assetData?
       images: pkg.assets.filter(a => a.kind === "image").length, files: pkg.assets.filter(a => a.kind === "document").length, tasks: pkg.tasks.length, topicDetails: pkg.topics.filter(x => x.details).length,
     };
     await save(jobId, { status: "complete", stage: "done", pkg: null as never, progress: progress as never, rootSubjectId: v.rootSubjectId, completedAt: new Date(), error: null });
-    return { ok: true, status: "complete", jobId, rootSubjectId: v.rootSubjectId, rootSubjectIds: v.rootSubjectIds, already: false, counts: progress.counts };
+    return { ok: true, status: "complete", jobId, rootSubjectId: v.rootSubjectId, rootSubjectIds: v.rootSubjectIds, already: false, counts: progress.counts, ...(progress.merge ? { merged: true } : {}) };
   } catch (err) {
     if (err instanceof Stop) return fail(err.reason, err.userMessage);
     return fail(`error: ${(err as Error).name}: ${(err as Error).message}`, "The import stopped. Nothing was lost; you can try again and it continues where it stopped.");

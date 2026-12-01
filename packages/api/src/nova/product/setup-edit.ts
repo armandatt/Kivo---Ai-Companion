@@ -378,7 +378,10 @@ export class StaleStructure extends Error {}
 // trash: keep what the batch deletes in Recently deleted (knowledge-trash.ts)
 // and return the item's id. Build with Nova's own deletion and a whole map's
 // keep their copies themselves, so they leave it off.
-export async function playStudyEditsIn(tx: Tx, profileId: string, edits: StudyEdit[], version: string, opts: { trash?: boolean } = {}): Promise<string | null> {
+// history (1 Dec): a whole map deleted from the Knowledge Map or by an
+// approved delete_map, with its studied topics; the caller has kept their
+// history in Recently deleted first. Nothing else passes it.
+export async function playStudyEditsIn(tx: Tx, profileId: string, edits: StudyEdit[], version: string, opts: { trash?: boolean; history?: boolean } = {}): Promise<string | null> {
   // One batch at a time per learner (the same lock a session start takes),
   // so two batches made from one version cannot both pass the check below.
   await tx.$queryRaw`SELECT id FROM "NovaAcademicProfile" WHERE id = ${profileId} FOR UPDATE`;
@@ -462,7 +465,7 @@ export async function playStudyEditsIn(tx: Tx, profileId: string, edits: StudyEd
       case "remove_topic": {
         const t = await tx.novaTopicMastery.findUniqueOrThrow({ where: { id: e.topicId }, select: { name: true, subjectId: true } });
         // History recorded since the page loaded stops the batch.
-        if (await topicHasHistory(tx, profileId, e.topicId)) throw new StaleStructure();
+        if (!opts.history && await topicHasHistory(tx, profileId, e.topicId)) throw new StaleStructure();
         await refile(tx, profileId, { subjectId: t.subjectId, topicName: t.name }, { subjectId: t.subjectId, topicName: null });
         await removeTopicIn(tx, e.topicId);
         break;
