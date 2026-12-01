@@ -22,7 +22,7 @@ import { Loader2, Paperclip, RotateCcw, Send, Square, X } from 'lucide-react'
 import type { NoteDetail } from '@repo/api/nova/product/notes.types'
 import type { TutorMode, TutorReply } from '@repo/api/nova/product/note-tutor.types'
 import { TUTOR_MESSAGE_MAX } from '@repo/api/nova/product/note-tutor.types'
-import { askTutor } from './tutor-api'
+import { askTutor, getConversation, putConversation } from './tutor-api'
 import { ACCEPT, AttachmentTray, useAttachments, useDropZone } from '../attachments'
 import { earlierImages, isImage, newImageKey, storeImageData } from './note-image-upload'
 import { ThinkingDots, useFollowBottom } from '../chat-ui'
@@ -30,7 +30,7 @@ import { NovaMarkdown } from '../markdown/nova-markdown'
 import type { EditAsk } from './nova-editor'
 import { ReplyView, type Insert, type Reveal } from './tutor-playground'
 import {
-  MODE_LABEL, MODE_WORK, askLine, canRetry, historyOf, loadConversation, nextActions, openExercise, resultsOf, saveConversation,
+  MODE_LABEL, MODE_WORK, askLine, canRetry, historyOf, loadConversation, mergeEntries, nextActions, openExercise, resultsOf, saveConversation, storable,
   type TutorAsk, type TutorEntry, type TutorWork,
 } from './tutor-session'
 
@@ -45,6 +45,18 @@ function Elapsed({ since }: { since: number }) {
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => { const t = window.setInterval(() => setNow(Date.now()), 1000); return () => window.clearInterval(t) }, [])
   return <span className="tabular-nums">{Math.max(0, Math.round((now - since) / 1000))}s</span>
+}
+
+// Where an exercise being answered came from, for the log of checks: the
+// reply that set it, and the chip that asked for it.
+function exerciseOrigin(entries: TutorEntry[], question: string): 'quiz_me' | 'practice' | 'check' {
+  for (let i = entries.length - 1; i >= 0; i--) {
+    const e = entries[i]!
+    if (e.role !== 'nova' || e.reply.exercise?.question !== question) continue
+    for (let j = i - 1; j >= 0; j--) { const l = entries[j]!; if (l.role === 'learner') { if (l.ask.label === 'Quiz me') return 'quiz_me'; break } }
+    return e.reply.mode === 'check' ? 'check' : 'practice'
+  }
+  return 'practice'
 }
 
 // The learner's words a reply answers (its chips send them with the answer).
@@ -104,9 +116,44 @@ export function NovaTutor({ note, passage, onClearPassage, ensureSaved, version,
   const previews = useRef<string[]>([])
   useEffect(() => () => { for (const url of previews.current) URL.revokeObjectURL(url) }, [])
 
-  // Each note has its own conversation, kept in this tab.
-  useEffect(() => { setEntries(noteId ? loadConversation(tabStore(), noteId) : []); setFresh(null) }, [noteId])
-  useEffect(() => { if (noteId) saveConversation(tabStore(), noteId, entries) }, [noteId, entries])
+  // Each note has its own conversation, kept on the server (1 Dec) so a
+  // reload, a new tab or another device shows it, and in this tab for an
+  // instant first paint and offline. Nothing is saved for a note before its
+  // conversation is loaded: before 1 Dec the first render saved the empty
+  // list over the stored one, which lost it.
+  const loadedFor = useRef<string | null>(null)
+  const keptVersion = useRef(0)
+  useEffect(() => {
+    loadedFor.current = null
+    keptVersion.current = 0
+    setFresh(null)
+    if (!noteId) { setEntries([]); return }
+    setEntries(loadConversation(tabStore(), noteId))
+    let live = true
+    void getConversation(noteId).then(kept => {
+      if (!live) return
+      loadedFor.current = noteId
+      if (kept) { keptVersion.current = kept.version; setEntries(cur => mergeEntries(cur, kept.entries)) }
+      else setEntries(cur => [...cur])
+    })
+    return () => { live = false }
+  }, [noteId])
+  const keptIds = useRef<string>('')
+  useEffect(() => {
+    if (!noteId || loadedFor.current !== noteId) return
+    saveConversation(tabStore(), noteId, entries)
+    const ids = entries.map(e => e.id).join(',')
+    if (pending || ids === keptIds.current) return
+    const t = window.setTimeout(() => {
+      void putConversation(noteId, storable(entries), keptVersion.current).then(res => {
+        if (loadedFor.current !== noteId) return
+        if (res.ok) { keptVersion.current = res.version; keptIds.current = ids; return }
+        // Written elsewhere meanwhile (another tab or device): both, merged.
+        if (res.conflict) { keptVersion.current = res.conflict.version; setEntries(cur => mergeEntries(cur, res.conflict!.entries)) }
+      })
+    }, 700)
+    return () => window.clearTimeout(t)
+  }, [noteId, entries, pending])
   // A request still running for the note that was left is abandoned.
   useEffect(() => () => pending?.controller.abort(), [noteId]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -157,6 +204,7 @@ export function NovaTutor({ note, passage, onClearPassage, ensureSaved, version,
       mode: ask.mode, message: ask.message, selection: ask.passage, noteVersion: version() ?? undefined,
       history: historyOf(before), results: resultsOf(before), exercise: ask.exercise, answer: ask.answer,
       ...(ask.marks ? { marks: ask.marks } : {}),
+      ...(ask.mode === 'evaluate' && ask.exercise ? { origin: exerciseOrigin(before, ask.exercise.question) } : {}),
       ...(ask.followUpOf ? { followUpOf: ask.followUpOf } : {}),
       ...(ask.files?.length ? { files: ask.files } : {}),
       ...(ask.images?.length ? { images: ask.images } : {}),

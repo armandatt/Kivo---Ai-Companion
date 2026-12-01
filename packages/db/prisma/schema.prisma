@@ -801,6 +801,7 @@ model NovaAcademicProfile {
   // How the learner reads notes (bug batch 28 Nov, item 10): "<font>:<size>",
   // font sans | serif | mono, size s | m | l. Null: the default (sans, m).
   noteReading String?
+  tutorChecks NovaTutorCheck[]
 }
 
 model NovaSubject {
@@ -1017,6 +1018,7 @@ model NovaNote {
   images  NovaNoteImage[]
   attachments NovaNoteAttachment[]
   versions NovaNoteVersion[]
+  tutorConversation NovaTutorConversation?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -2369,3 +2371,46 @@ model NovaPreparedPlan {
 
   @@unique([profileId, day])
 }
+
+// Nova Tutor's conversation on a note (1 Dec), so a reload, a new tab or
+// another device shows it. One per note: each turn keeps the passage it was
+// about. Written only by product/tutor-conversations.ts; the page sends the
+// whole list (bounded) with the version it read, and a write against an
+// older version is refused with what is stored. Not evidence: nothing reads
+// it but the Tutor panel. Goes with the note.
+model NovaTutorConversation {
+  id        String   @id @default(cuid())
+  profileId String
+  noteId    String   @unique
+  entries   Json
+  version   Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  note NovaNote @relation(fields: [noteId], references: [id], onDelete: Cascade)
+
+  @@index([profileId, updatedAt])
+}
+
+// A Tutor quick check (Quiz me, a practice or check exercise) and how the
+// learner's answer went (1 Dec). Logged only: memory strength does not read
+// it (yet). Written only by product/tutor-checks.ts.
+model NovaTutorCheck {
+  id        String   @id @default(cuid())
+  profileId String
+  noteId    String?
+  subjectId String?
+  topicName String?
+  topicId   String?
+  origin    String   // quiz_me | practice | check
+  question  String   @db.Text
+  result    String   // correct | partly | incorrect
+  correct   Boolean
+  createdAt DateTime @default(now())
+
+  profile NovaAcademicProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@index([profileId, createdAt])
+  @@index([topicId])
+}
+

@@ -36,8 +36,8 @@ export const LENGTH_BAND: Record<"default" | "simpler" | "deeper" | "summary" | 
 
 export const NOT_IN_NOTES = "Not in your notes. From general knowledge:";
 
-export const STYLE_GUIDE = [
-  "HOW TO ANSWER (the style guide):",
+// Rules 1 to 5, shared by the Tutor and the extension.
+const STYLE_RULES = [
   "1. Answer first. Open with one or two sentences that directly answer the question. No preamble: never start with \"Great question\", \"Sure\", \"Certainly\", \"Of course\", \"Let's\" or by restating the question.",
   "2. Then the breakdown, chosen by the kind of question:",
   "   - Concept: a definition in plain words, then the intuition or an analogy, then a worked example, then a common mistake (only if there is a real one).",
@@ -55,9 +55,28 @@ export const STYLE_GUIDE = [
   "   - A diagram only when it explains a process or state change better than words (scheduling, a handshake, compiler phases): a fenced ```mermaid block (flowchart, sequenceDiagram or stateDiagram), small and valid. The text must still make sense without it.",
   "4. Length: 150 to 300 words by default. Longer only when asked (\"go deeper\", an exam answer) or when a problem needs the full working. Shorter when the question is small.",
   "5. Language: write in the language the reply-language line gives. In Hinglish or Hindi, technical terms stay in English.",
+];
+// The panel draws no diagrams, and its length is the brief/detailed line.
+function styleRules(o: { diagrams: boolean }): string[] {
+  return o.diagrams ? STYLE_RULES : STYLE_RULES.filter(l => !l.includes("mermaid") && !l.startsWith("4. Length"));
+}
+
+export const STYLE_GUIDE = [
+  "HOW TO ANSWER (the style guide):",
+  ...styleRules({ diagrams: true }),
   `6. Honesty: what comes from the learner's sources carries its label, like [S1] or [S2], right after the sentence it supports. If what was asked is not in their sources, set notInSources and start that part with \"${NOT_IN_NOTES}\". Never invent a citation, a source, a page or a quote.`,
   "7. Keep what you add separate from the learner's own words: never present your text as theirs.",
 ].join("\n");
+
+// The extension's Ask Nova (page-question.ts): the same rules, for a narrow
+// panel that draws no diagrams, honest about the page instead of the notes.
+export const PAGE_STYLE_GUIDE = [
+  "HOW TO ANSWER (Nova's style guide, as in Kivo's Tutor):",
+  ...styleRules({ diagrams: false }),
+  "6. Honesty: when the page's text is given, say what comes from it; if the page does not cover the question, say so first (\"This page doesn't cover that. From general knowledge:\"). Never invent a quote or a source.",
+].join("\n");
+
+
 
 // Each answer mode's task, on top of the style guide.
 export const ANSWER_TASK: Partial<Record<TutorMode, string>> = {

@@ -39,3 +39,24 @@ export async function transcribeFile(file: File, signal?: AbortSignal) {
   for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
   return post<NoteImportResponse>('/api/nova/notes/import', { file: { name: file.name, data: btoa(binary) } }, signal)
 }
+
+// The Tutor's conversation on a note, kept on the server (1 Dec) so a reload,
+// a new tab or another device shows it. null: it could not be read (offline);
+// the page keeps what the tab has.
+export type KeptConversation = { entries: unknown[]; version: number; updatedAt: string | null }
+export async function getConversation(noteId: string): Promise<KeptConversation | null> {
+  try {
+    const res = await fetch(`/api/nova/notes/${encodeURIComponent(noteId)}/tutor/conversation`, { cache: 'no-store' })
+    if (!res.ok) return null
+    const data = await res.json() as { ok?: boolean } & KeptConversation
+    return data.ok && Array.isArray(data.entries) ? { entries: data.entries, version: data.version, updatedAt: data.updatedAt } : null
+  } catch { return null }
+}
+export async function putConversation(noteId: string, entries: unknown[], version: number): Promise<{ ok: true; version: number } | { ok: false; conflict: KeptConversation | null }> {
+  try {
+    const res = await fetch(`/api/nova/notes/${encodeURIComponent(noteId)}/tutor/conversation`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ entries, version }), cache: 'no-store' })
+    const data = await res.json().catch(() => null) as { ok?: boolean; version?: number; error?: string; current?: KeptConversation } | null
+    if (data?.ok && typeof data.version === 'number') return { ok: true, version: data.version }
+    return { ok: false, conflict: data?.error === 'conflict' && data.current ? data.current : null }
+  } catch { return { ok: false, conflict: null } }
+}

@@ -7,8 +7,7 @@ import type { TutorReply } from '@repo/api/nova/product/note-tutor.types'
 import { NOTE_BODY_MAX } from '@repo/api/nova/product/notes.types'
 import {
   citationsAsLinks, historyOf, insertFor, loadConversation, nextActions, openExercise, placeInto, placementHint, refsOf, resultsOf, saveConversation,
-  type TutorEntry,
-} from './tutor-session'
+  type TutorEntry, mergeEntries } from './tutor-session'
 import { insertAt, noteBlocks, placementFor, refOf, resolvePlacement } from '@repo/api/nova/product/note-outline'
 import { hasParkedNoteCapture, parkNoteCapture, takeNoteCapture } from './pending-note-capture'
 
@@ -158,4 +157,11 @@ test('flashcards or a quiz on nothing in particular: offered as a new section, t
   assert.equal(p.clear, false)
   assert.equal(p.best.label, 'New section: Practice questions, at the end')
   assert.ok(p.options.some(o => o.label === 'Add under: Dijkstra'))
+})
+
+test('two copies of a conversation merge: every turn once, in the order it happened (1 Dec)', () => {
+  const t = (id: string, at: number) => ({ id, role: 'learner' as const, ask: { mode: 'explain' as const, message: id }, at })
+  const merged = mergeEntries([t('a', 1), t('c', 3)], [t('b', 2), t('c', 3), { junk: true }])
+  assert.deepEqual(merged.map(e => e.id), ['a', 'b', 'c'])
+  assert.deepEqual(mergeEntries([], []), [])
 })

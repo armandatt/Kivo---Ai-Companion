@@ -153,7 +153,10 @@ describe("feature classes", () => {
       expect(isFlatCredit(f, {})).toBe(true);
       expect(isFlatCredit(f, { NOVA_CREDIT_MODE: "cost" })).toBe(false);
     }
-    for (const f of ["notes_tutor", "build_with_nova", "telegram_first_use", "day_copilot"]) expect(isFlatCredit(f, {})).toBe(false);
+    for (const f of ["build_with_nova", "telegram_first_use", "day_copilot"]) expect(isFlatCredit(f, {})).toBe(false);
+    // The Tutor (1 Dec): one credit per answer or chip.
+    expect(isFlatCredit("notes_tutor", {})).toBe(true);
+    expect(isFlatCredit("notes_tutor", { NOVA_CREDIT_MODE: "cost" })).toBe(false);
   });
   it("count an unknown feature as the learner's, never as free", () => {
     expect(featureClass("a_feature_added_later")).toBe("nova");
