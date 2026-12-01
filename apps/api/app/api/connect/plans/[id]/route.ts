@@ -50,7 +50,9 @@ export async function POST(req: Request, { params }: Ctx) {
   const user = await sessionUser()
   if (!user) return fail(401, "unauthenticated", "Sign in to Kivo first.")
   const id = (await params).id
-  const body = await req.json().catch(() => ({})) as { action?: unknown }
+  const body = await req.json().catch(() => ({})) as { action?: unknown; notes?: unknown }
+  // A whole map's notes (delete_map, 1 Dec): kept and unfiled, or deleted too.
+  const notes = body.notes === "delete" ? "delete" : body.notes === "keep" ? "keep" : null
   const started = Date.now()
 
   if (body.action === "decline") {
@@ -69,7 +71,7 @@ export async function POST(req: Request, { params }: Ctx) {
     const plan = await pendingPlan(user.userId, id)
     if (plan?.kinds?.length) for (const k of plan.kinds) await setTrust(user.userId, scopeOfClient(plan.client), k, true)
   }
-  const r = await approveAndApply({ userId: user.userId, profileId, origin: connectOrigin() }, id)
+  const r = await approveAndApply({ userId: user.userId, profileId, origin: connectOrigin() }, id, new Date(), { notes })
   console.log(JSON.stringify({ layer: "kivo_connect", event: "plan_approved", status: r.status, ms: Date.now() - started }))
   switch (r.status) {
     case "applied":   { const c = counts(r.report); return NextResponse.json({ ok: true, status: "applied", result: c ? { status: c.status ?? null, counts: c.counts } : null }) }

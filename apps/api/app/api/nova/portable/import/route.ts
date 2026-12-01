@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic"
 export const maxDuration = 120
 
 // GET  /api/nova/portable/import   the learner's imports, newest first
-// POST /api/nova/portable/import[?copy=1]   body: the .kivo map (bytes) →
+// POST /api/nova/portable/import[?copy=1|?mode=update|copy|new]   body: the .kivo map (bytes) →
 // imports it as the session learner's own copy (portable/import.ts). The
 // same file again returns the import already made (or finishes a stopped
 // one); ?copy=1 makes another, independent copy. Storage for its images and
@@ -41,14 +41,19 @@ export async function POST(req: Request) {
     if (heavy) return heavy
     const slot = await portableSlot("import", access.platformChatId)
     if (slot.refused) return slot.refused
-    const copy = new URL(req.url).searchParams.get("copy") === "1"
+    const params = new URL(req.url).searchParams
+    const copy = params.get("copy") === "1"
+    // ?mode=update|copy|new (1 Dec): with the same map imported before, the
+    // page asks first (422 already_imported, with the map that is there).
+    const asked = params.get("mode")
+    const mode = asked === "update" || asked === "copy" || asked === "new" ? asked : undefined
     // The work runs after the response (P0, 28 Nov): a large map took ~50 s,
     // and its result was only ever carried back by this one request. The page
     // follows the job with GET /api/nova/portable/import/:id instead. The slot
     // is held until the work ends.
     let background = false
     const r = await startImport(access.profileId, upload.bytes, {
-      admit: importStorage(access), copy,
+      admit: importStorage(access), copy, mode,
       background: (work: () => Promise<unknown>) => { background = true; after(async () => { try { await work() } finally { await slot.release() } }) },
     }).finally(() => { if (!background) void slot.release() })
     const status = r.ok ? (r.status === "running" ? 202 : 200) : r.reason === "storage" ? 413 : r.status === "refused" ? 422 : 500

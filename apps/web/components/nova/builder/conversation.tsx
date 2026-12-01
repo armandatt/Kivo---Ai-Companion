@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { AlertTriangle, ArrowDown, ArrowRight, ArrowUp, Check, CircleSlash, FileText, LayoutTemplate, Loader2, MoreHorizontal, Paperclip, RotateCcw, Trash2 } from 'lucide-react'
+import { AlertTriangle, ArrowDown, ArrowRight, ArrowUp, Check, CircleSlash, FileText, Loader2, MoreHorizontal, Paperclip, RotateCcw, Trash2 } from 'lucide-react'
 import { ACCEPT, AttachmentTray, useAttachments, useDropZone, type Upload } from '../attachments'
 import { builderOpening } from '@repo/api/nova/product/greetings'
 import { ACTION_WORDS } from '@repo/api/nova/product/builder-state'
@@ -465,7 +465,6 @@ export function NewConversation({ header, onStart, busy, error, seed, onExample,
       <div className="shrink-0 space-y-2 border-t border-white/8 p-3 sm:p-4">
         {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
         <Composer onSend={start} disabled={busy} seed={seed} placeholder={opening.placeholder} hint="Attach or paste a syllabus, notes or a screenshot (up to 3 MB)" />
-        <p className="text-center text-[11px] text-subtle"><Link href="/templates" className="inline-flex items-center gap-1 underline-offset-4 hover:text-foreground hover:underline"><LayoutTemplate aria-hidden className="size-3" /> Prefer a ready-made start? Browse templates</Link></p>
       </div>
     </div>
   )

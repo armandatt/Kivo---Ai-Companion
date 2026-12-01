@@ -201,7 +201,7 @@ test("a very long note saves whole, and edits whole", async () => {
 });
 
 // ── Deleting a whole map, in one step ─────────────────────────────────────────
-const { deleteMap, previewMapDeletion } = await import("../product/workspaces.js");
+const { deleteMap, previewMapDeletion, restoreKnowledge } = await import("../product/workspaces.js");
 
 async function mapOf() {
   const who = await learner();
@@ -237,29 +237,41 @@ test("a map that changed since it was shown isn't deleted", async () => {
   assert.equal(await prisma.novaSubject.count({ where: { id: outer.id } }), 1);
 });
 
-test("recorded study is never taken: the studied topic and its subject stay, the rest goes", async () => {
+test("a whole map takes its studied topics too (1 Dec): sessions stay, and a restore brings the topic and its history back", async () => {
   const { id, profileId, outer, inner, a } = await mapOf();
   const a1 = await prisma.novaTopicMastery.findFirst({ where: { subjectId: outer.id, parentId: a.id } });
   await prisma.novaTopicMastery.update({ where: { id: a1!.id }, data: { reviewCount: 2, lastStudiedAt: new Date() } });
-  await prisma.novaStudySession.create({ data: { profileId, topicName: "A1", subjectName: outer.name, status: "completed", durationMinutes: 30 } as never }).catch(() => {});
+  await prisma.novaTopicMasterySnapshot.create({ data: { topicId: a1!.id, profileId, source: "session_report", masteryBefore: 0, masteryAfter: 0.4, confidence: 0.7, reviewCount: 2, recordedAt: new Date() } });
+  const session = await prisma.novaStudySession.create({ data: { profileId, subjectId: outer.id, topicId: a1!.id, topicName: "A1", status: "completed", durationMinutes: 30 } });
   const scope = await previewMapDeletion(id, profileId, { subjectId: outer.id });
+  assert.ok(scope!.removes.topics.some(t => t.name === "A1"), "the studied topic goes with the map");
+  assert.equal(scope!.counts!.studiedTopics, 1);
+  assert.equal(scope!.counts!.sessions, 1);
   const out = await deleteMap(id, profileId, { subjectId: outer.id }, scope!.fingerprint);
   assert.ok(out.ok, JSON.stringify(out));
-  const left = await prisma.novaTopicMastery.findMany({ where: { subjectId: outer.id }, select: { name: true } });
-  const studied = scope!.removes.topics.every(t => t.name !== "A1");
-  if (studied) { assert.deepEqual(left.map(t => t.name).sort(), ["A", "A1"]); assert.equal(await prisma.novaSubject.count({ where: { id: outer.id } }), 1); assert.ok(scope!.keeps.some(k => k.includes(outer.name))); }
-  assert.equal(await prisma.novaSubject.count({ where: { id: inner.id } }), 0);
+  assert.equal(await prisma.novaSubject.count({ where: { id: { in: [outer.id, inner.id] } } }), 0);
+  // The session is never deleted: it keeps the topic's name.
+  const kept = await prisma.novaStudySession.findUnique({ where: { id: session.id } });
+  assert.equal(kept!.topicName, "A1");
+  assert.equal(await prisma.novaTopicMasterySnapshot.count({ where: { topicId: a1!.id } }), 0);
+  const back = await restoreKnowledge(profileId, out.ok ? out.trashId! : "");
+  assert.ok(back.ok, JSON.stringify(back));
+  const again = await prisma.novaTopicMastery.findUnique({ where: { id: a1!.id } });
+  assert.equal(again!.reviewCount, 2, "the same topic, its study record with it");
+  assert.equal(await prisma.novaTopicMasterySnapshot.count({ where: { topicId: a1!.id } }), 1, "its mastery history is back");
+  assert.equal((await prisma.novaStudySession.findUnique({ where: { id: session.id } }))!.topicId, a1!.id, "the session's link is intact");
 });
 
-test("a subject with an archived topic stays and says why; its other topics go", async () => {
+test("a whole map takes its archived topics too, and a restore brings them back archived", async () => {
   const { id, profileId, outer } = await mapOf();
-  await prisma.novaTopicMastery.create({ data: { subjectId: outer.id, name: "Old", archivedAt: new Date() } });
+  const old = await prisma.novaTopicMastery.create({ data: { subjectId: outer.id, name: "Old", archivedAt: new Date() } });
   const scope = await previewMapDeletion(id, profileId, { subjectId: outer.id });
   const out = await deleteMap(id, profileId, { subjectId: outer.id }, scope!.fingerprint);
   assert.ok(out.ok, JSON.stringify(out));
-  assert.ok(scope!.keeps.some(k => k.includes("archived")));
-  assert.equal(await prisma.novaSubject.count({ where: { id: outer.id } }), 1);
-  assert.deepEqual((await prisma.novaTopicMastery.findMany({ where: { subjectId: outer.id }, select: { name: true } })).map(t => t.name), ["Old"]);
+  assert.equal(await prisma.novaSubject.count({ where: { id: outer.id } }), 0);
+  assert.ok((await restoreKnowledge(profileId, out.ok ? out.trashId! : "")).ok);
+  const back = await prisma.novaTopicMastery.findUnique({ where: { id: old.id } });
+  assert.ok(back && back.archivedAt, "archived as it was");
 });
 
 test("another learner's map can't be reached", async () => {

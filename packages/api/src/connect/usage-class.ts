@@ -55,6 +55,8 @@ export const MCP_TOOL_CLASS: Record<string, ToolClass> = {
   restore_note_version:      { kind: "write", why: "puts back an earlier text of a note" },
   set_topic_status:          { kind: "write", why: "sets a topic not started / in progress / completed" },
   delete_note:               { kind: "write", why: "deletes a note (after approval)" },
+  delete_subject:            { kind: "write", why: "deletes whole subjects with everything in them (after approval; preview mode stores a plan)", items: a => Math.max(1, len(a.subjectIds)) },
+  delete_map:                { kind: "write", why: "deletes a whole map (after approval; preview mode stores a plan)" },
   move_note:                 { kind: "write", why: "refiles a note (after approval)" },
   link_notes:                { kind: "write", why: "writes a [[link]] into a note" },
   add_knowledge_node:        { kind: "write", why: "creates a subject or topics", items: a => Math.max(1, len(a.topics)) },

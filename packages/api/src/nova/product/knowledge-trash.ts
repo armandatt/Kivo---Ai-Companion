@@ -52,6 +52,10 @@ export interface TrashSnapshot {
   topicFiled?: { notes: Filing[]; tasks: Filing[]; resources: Filing[] };
   // A note deleted on its own (by an assistant, 29 Nov): note-trash.ts.
   note?: Record<string, unknown>;
+  // A whole map deleted with its notes (1 Dec): each note whole (note-trash.ts
+  // NoteCopy), and the mastery history of its topics (progress.ts).
+  deletedNotes?: Array<Record<string, unknown>>;
+  history?: Array<Record<string, unknown>>;
 }
 
 export type TrashKind = "subject" | "workspace" | "topic" | "note";
@@ -85,6 +89,12 @@ export async function snapshotIn(tx: Tx, profileId: string, going: { subjectIds:
   };
 }
 
+// How many saved pages are filed under these subjects (a whole map's
+// preview, 1 Dec): they stay, unfiled, and are filed back on restore.
+export async function pagesFiledUnder(profileId: string, subjectIds: string[]): Promise<number> {
+  return subjectIds.length ? (await resourceFilingIn(prisma, profileId, subjectIds)).length : 0;
+}
+
 export async function trashIn(tx: Tx, profileId: string, item: { kind: TrashKind; title: string; snapshot: TrashSnapshot }, now = new Date()): Promise<string> {
   const row = await tx.novaKnowledgeTrash.create({
     data: { profileId, kind: item.kind, title: item.title.slice(0, 200), snapshot: item.snapshot as unknown as JsonInput, deletedAt: now, expiresAt: new Date(now.getTime() + TRASH_KEEP_DAYS * DAY_MS) },
@@ -104,7 +114,7 @@ export async function topicFilingIn(tx: Tx, profileId: string, topics: Array<{ s
   return { notes: notes.filter(under), tasks: tasks.filter(under), resources: resources.filter(under) };
 }
 
-const holds = (s: TrashSnapshot) => ({ subjects: s.subjects.length, topics: s.topics.length, dates: s.dates.length, ...(s.note ? { notes: 1 } : {}) });
+const holds = (s: TrashSnapshot) => ({ subjects: s.subjects.length, topics: s.topics.length, dates: s.dates.length, ...(s.note ? { notes: 1 } : s.deletedNotes?.length ? { notes: s.deletedNotes.length } : {}) });
 
 // What they can bring back: not restored, not expired, newest first.
 export async function listTrash(profileId: string, now = new Date()): Promise<TrashItem[]> {
@@ -202,6 +212,7 @@ export async function putBackIn(tx: Tx, profileId: string, s: TrashSnapshot): Pr
         lastStudiedAt: asDate(t.lastStudiedAt), nextReviewAt: asDate(t.nextReviewAt), archivedAt: asDate(t.archivedAt),
         parentId: parent && (done.has(parent) || liveTopicIds.has(parent)) ? parent : null, position: (t.position as number | null) ?? null,
         kind: (t.kind as string | null) ?? null, details: (t.details ?? undefined) as JsonInput | undefined, createdAt: asDate(t.createdAt) ?? undefined,
+        ...(typeof t.status === "string" ? { status: t.status } : {}),
       } });
       done.add(id);
     }

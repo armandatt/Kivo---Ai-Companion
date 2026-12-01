@@ -26,6 +26,8 @@ import { prisma } from "@repo/db/client";
 import { insertAt, sectionEnd } from "./images";
 import { deleteNoteToTrash } from "../nova/product/note-trash";
 import { trustKindOf, type Trust } from "./trust";
+import { applyMapDeletionChange, mapDeletionText, previewMapDeletionChange } from "./map-deletion";
+import type { NotesChoice } from "../nova/product/workspaces";
 
 export const CHANGES_MAX = 60;
 // More than this many items changed in one request is a bulk change: preview
@@ -65,6 +67,10 @@ export const ChangeSchema = z.discriminatedUnion("op", [
   z.object({ op: z.literal("edit_note_text"), noteId: id, edits: z.array(z.object({ find: z.string().min(1).max(20_000), replace: z.string().max(200_000) })).min(1).max(20), baseUpdatedAt: z.string().max(40) }),
   z.object({ op: z.literal("restore_note_version"), noteId: id, versionId: id.optional() }),
   z.object({ op: z.literal("delete_note"), noteId: id }),
+  // A whole map (1 Dec): one subject with everything inside it, or a
+  // workspace's map; always approved on Kivo, where the learner chooses what
+  // happens to its notes (notes: "ask"). map-deletion.ts.
+  z.object({ op: z.literal("delete_map"), subjectId: id.optional(), workspaceId: id.optional(), notes: z.enum(["keep", "delete", "ask"]).optional() }),
 ]);
 export type Change = z.infer<typeof ChangeSchema>;
 
@@ -92,7 +98,7 @@ export function removedShare(before: string, after: string): number {
 export const replaceNeedsReview = (before: string, after: string) =>
   before.length >= REPLACE_REVIEW_CHARS || removedShare(before, after) > REPLACE_REVIEW_REMOVED;
 
-export const DESTRUCTIVE = new Set<Change["op"]>(["remove_topic", "remove_subject", "delete_note"]);
+export const DESTRUCTIVE = new Set<Change["op"]>(["remove_topic", "remove_subject", "delete_note", "delete_map"]);
 export const RESTRUCTURE = new Set<Change["op"]>(["rename_subject", "rename_topic", "rename_note", "move_subject", "move_topic", "file_note"]);
 const STRUCTURE = new Set<Change["op"]>(["add_subject", "add_topics", "describe_topic", "rename_subject", "rename_topic", "move_subject", "move_topic", "remove_topic", "remove_subject"]);
 
@@ -247,6 +253,11 @@ export interface ApprovalItem {
   detail: string | null;     // what else: topics added, characters added
   destructive: boolean;
   text: string;              // the whole line, plain language
+  // A whole map (delete_map): the tree, its numbers, and that the learner
+  // chooses on the approval page what happens to its notes.
+  tree?: Array<{ name: string; depth: number; topics: number; notes: number }>;
+  counts?: { subjects: number; topics: number; studiedTopics: number; notes: number; savedPages: number; sessions: number; tasks: number };
+  choice?: "notes";
 }
 
 const quote = (s: string) => `“${s}”`;
@@ -349,6 +360,11 @@ export function approvalItem(c: Change, st: StudyStructure, notes: NoteVersion[]
       const target = c.toNoteTitle ?? c.toTopicName ?? "";
       return item({ action: "link", kind: "note", name: noteName(c.fromNoteId), where: noteWhere(c.fromNoteId), to: target }, `Link note ${quote(noteName(c.fromNoteId))} to the ${c.toNoteTitle ? "note" : "topic"} ${quote(target)}`);
     }
+    case "delete_map": {
+      const s = c.subjectId ? subjectById(st, c.subjectId) : null;
+      const name = s?.name ?? (c.workspaceId ? "a workspace's map" : "a subject that no longer exists");
+      return item({ action: "delete", kind: "subject", name, where: s?.parentId ? subjectPath(st, s.parentId) : null, destructive: true, choice: "notes" }, `Delete the map ${quote(name)} and everything in it`);
+    }
     case "delete_note": return item({ action: "delete", kind: "note", name: noteName(c.noteId), where: noteWhere(c.noteId), destructive: true }, `Delete note ${quote(noteName(c.noteId))}${noteWhere(c.noteId) ? ` (filed under ${noteWhere(c.noteId)})` : ""}`);
   }
 }
@@ -375,12 +391,23 @@ export async function previewChanges(profileId: string, changes: Change[]): Prom
     if (nid && state.missing.has(nid)) { items.push({ index, op: c.op, status: "failed", message: `Note ${nid} is not one of the learner's notes.` }); return; }
     items.push({ index, op: c.op, status: "planned", message: describe(c, st, state.notes) });
   });
+  // A whole map: its tree in words, worked out now (map-deletion.ts).
+  const approval = changes.map(c => approvalItem(c, st, state.notes));
+  for (const [index, c] of changes.entries()) {
+    if (c.op !== "delete_map") continue;
+    const p = await previewMapDeletionChange(profileId, c);
+    const at = items.findIndex(i => i.index === index);
+    if (!p.ok) { items[at] = { index, op: c.op, status: "failed", message: p.message }; continue; }
+    const text = mapDeletionText(p.scope, c.notes ?? "ask");
+    items[at] = { index, op: c.op, status: "planned", message: text };
+    approval[index] = { ...approval[index]!, name: p.scope.tree?.[0]?.name ?? approval[index]!.name, text, tree: p.scope.tree, counts: p.scope.counts };
+  }
   items.sort((a, b) => a.index - b.index);
   const failed = items.filter(i => i.status === "failed").length;
   return {
     report: { status: failed ? "failed" : "preview", items, counts: countOf(items), verification: { ran: false, passed: false, checks: [] }, structureVersion: st.version },
-    summary: changes.map(c => describe(c, st, state.notes)),
-    items: changes.map(c => approvalItem(c, st, state.notes)),
+    summary: approval.map(a => a.text),
+    items: approval,
     state,
   };
 }
@@ -401,7 +428,8 @@ function withRelatedLink(body: string, target: string): string {
   return `${head}${line}\n${body.slice(at)}`;
 }
 
-export async function applyChanges(profileId: string, changes: Change[], options: { expectVersion?: string } = {}): Promise<ChangeReport> {
+// notes: the learner's choice on the approval page for delete_map.
+export async function applyChanges(profileId: string, changes: Change[], options: { expectVersion?: string; notes?: NotesChoice | null } = {}): Promise<ChangeReport> {
   const items: ItemResult[] = [];
   let st = await loadStudyStructure(profileId);
   if (options.expectVersion && options.expectVersion !== st.version) {
@@ -445,6 +473,15 @@ export async function applyChanges(profileId: string, changes: Change[], options
   // 2. Notes, one at a time, each guarded on the version it was read at.
   for (const [index, c] of changes.entries()) {
     if (STRUCTURE.has(c.op)) continue;
+    if (c.op === "delete_map") {
+      try {
+        const r = await applyMapDeletionChange(profileId, c, options.notes);
+        items.push(r.ok
+          ? { index, op: c.op, status: "deleted", message: `Deleted the map “${r.scope.tree?.[0]?.name ?? r.scope.title}” (${r.scope.counts?.topics ?? r.scope.removes.topics.length} topics${r.scope.notesChoice === "delete" ? `, ${r.scope.counts?.notes ?? 0} notes` : ", notes kept and unfiled"}). It is in Recently deleted on Kivo for 30 days.`, resource: { type: "subject", id: c.subjectId ?? r.scope.subjectIds[0] ?? c.workspaceId!, title: r.scope.tree?.[0]?.name ?? r.scope.title }, ...(r.trashId ? { undo: { kind: "trash" as const, trashId: r.trashId } } : {}) }
+          : { index, op: c.op, status: r.gone ? "skipped" : "failed", message: r.message });
+      } catch (err) { items.push({ index, op: c.op, status: "failed", message: "Kivo could not delete this map." }); console.error(JSON.stringify({ layer: "kivo_connect", event: "map_delete_failed", error: err instanceof Error ? err.name : "unknown" })); }
+      continue;
+    }
     try { items.push(await applyNoteChange(profileId, index, c, st)); }
     catch (err) { items.push({ index, op: c.op, status: "failed", message: "Kivo could not save this change." }); console.error(JSON.stringify({ layer: "kivo_connect", event: "note_change_failed", op: c.op, error: err instanceof Error ? err.name : "unknown" })); }
   }
@@ -638,6 +675,7 @@ async function verify(profileId: string, changes: Change[], items: ItemResult[])
     else if (c.op === "rename_topic") checks.push({ what: `topic renamed to "${c.name}"`, ok: key(topicById(st, c.topicId)?.topic.name ?? "") === key(c.name) });
     else if (c.op === "remove_topic") checks.push({ what: `topic ${c.topicId} is gone`, ok: !topicById(st, c.topicId) });
     else if (c.op === "remove_subject") checks.push({ what: `subject ${c.subjectId} is gone`, ok: !subjectById(st, c.subjectId) });
+    else if (c.op === "delete_map" && c.subjectId) checks.push({ what: `map ${c.subjectId} is gone`, ok: !subjectById(st, c.subjectId) });
     else if (c.op === "move_subject") checks.push({ what: "subject moved", ok: !!subjectById(st, c.subjectId) });
     else if (c.op === "move_topic") checks.push({ what: "topic moved", ok: !!topicById(st, c.topicId) && (!c.toSubjectId || topicById(st, c.topicId)!.subject.id === c.toSubjectId) });
   }

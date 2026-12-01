@@ -179,16 +179,19 @@ export type MapDeleteTarget = { workspaceId: string } | { subjectId: string }
 export type MapDeleteMode = 'delete' | 'clear'
 export type MapDeleteScope = Omit<DeletionScope, 'lifts'>
 
-export async function previewMapDelete(target: MapDeleteTarget, mode: MapDeleteMode = 'delete'): Promise<Outcome<MapDeleteScope>> {
+// notes (1 Dec): the map's notes kept and unfiled (default), or deleted too.
+export type MapNotesChoice = 'keep' | 'delete'
+
+export async function previewMapDelete(target: MapDeleteTarget, mode: MapDeleteMode = 'delete', notes: MapNotesChoice = 'keep'): Promise<Outcome<MapDeleteScope>> {
   try {
-    const { json } = await call<{ ok: boolean; scope?: MapDeleteScope; message?: string }>('/api/nova/knowledge-map/delete', 'POST', { ...target, action: 'preview', mode })
+    const { json } = await call<{ ok: boolean; scope?: MapDeleteScope; message?: string }>('/api/nova/knowledge-map/delete', 'POST', { ...target, action: 'preview', mode, notes })
     return json?.ok && json.scope ? { ok: true, value: json.scope, said: [] } : { ok: false, message: json?.message ?? 'That couldn’t be read. Try again.' }
   } catch { return { ok: false, message: OFFLINE } }
 }
 
-export async function sendMapDelete(target: MapDeleteTarget, fingerprint: string, mode: MapDeleteMode = 'delete'): Promise<Outcome<MapDeleteScope & { trashId: string | null }>> {
+export async function sendMapDelete(target: MapDeleteTarget, fingerprint: string, mode: MapDeleteMode = 'delete', notes: MapNotesChoice = 'keep'): Promise<Outcome<MapDeleteScope & { trashId: string | null }>> {
   try {
-    const { json } = await call<{ ok: boolean; scope?: MapDeleteScope; trashId?: string | null; message?: string; error?: string }>('/api/nova/knowledge-map/delete', 'POST', { ...target, action: 'delete', fingerprint, mode })
+    const { json } = await call<{ ok: boolean; scope?: MapDeleteScope; trashId?: string | null; message?: string; error?: string }>('/api/nova/knowledge-map/delete', 'POST', { ...target, action: 'delete', fingerprint, mode, notes })
     return json?.ok && json.scope ? { ok: true, value: { ...json.scope, trashId: json.trashId ?? null }, said: [] } : { ok: false, message: json?.message ?? 'Nothing was deleted. Try again.', stale: json?.error === 'changed' }
   } catch { return { ok: false, message: `${OFFLINE} Nothing was deleted.` } }
 }

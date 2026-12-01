@@ -37,6 +37,13 @@ export async function archiveTopic(profileId: string, raw: unknown, now = new Da
   return { ok: true, archived: input.archived, changed };
 }
 
+// The archived topics in these subjects, for deleting a whole map (1 Dec: a
+// whole map goes with everything in it, archived topics too, into Recently deleted).
+export async function archivedTopicsIn(subjectIds: string[]): Promise<Array<{ id: string; name: string; subjectId: string; parentId: string | null }>> {
+  if (subjectIds.length === 0) return [];
+  return prisma.novaTopicMastery.findMany({ where: { subjectId: { in: subjectIds }, archivedAt: { not: null } }, select: { id: true, name: true, subjectId: true, parentId: true } });
+}
+
 // Which of these subjects hold an archived topic (its history keeps the subject).
 export async function subjectsWithArchivedTopics(subjectIds: string[]): Promise<Set<string>> {
   const rows = await prisma.novaTopicMastery.findMany({ where: { subjectId: { in: subjectIds }, archivedAt: { not: null } }, select: { subjectId: true } });

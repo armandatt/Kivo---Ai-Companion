@@ -111,6 +111,10 @@ export interface Attribution {
   packageId:    string | null;     // the exporter's random id for this package
   exportedAt:   string | null;     // ISO
   importedFrom?: string | null;    // when the map was itself imported: the packageId it came from
+  // The map it was exported from, the same across exports of that map: a
+  // one-way hash of the exporter's account and the map's root subjects, so
+  // re-importing a newer export is recognised (1 Dec). Older files have none.
+  sourceId?:    string | null;
 }
 
 export interface MapPackage {
@@ -457,7 +461,7 @@ export function validatePackage(raw: unknown): PackageCheck {
   }
   for (const t of tasks) if (!(t.waitsOn as string[]).every(w => kRefs.has(w))) return { ok: false, reason: "bad_task_wait" };
   const a = p.attribution as Record<string, unknown> | undefined;
-  if (!a || typeof a !== "object" || !optStr(a.creator, 120) || !optStr(a.source, 200) || !optStr(a.packageId, 64) || !optStr(a.exportedAt, 40) || !optStr(a.importedFrom, 64)) {
+  if (!a || typeof a !== "object" || !optStr(a.creator, 120) || !optStr(a.source, 200) || !optStr(a.packageId, 64) || !optStr(a.exportedAt, 40) || !optStr(a.importedFrom, 64) || !optStr(a.sourceId, 64)) {
     return { ok: false, reason: "bad_attribution" };
   }
   if (JSON.stringify(raw).length > PACKAGE_LIMITS.bytes) return { ok: false, reason: "too_large" };
@@ -472,7 +476,7 @@ export function validatePackage(raw: unknown): PackageCheck {
     ok: true,
     pkg: {
       format, title: p.title as string, description: (p.description as string | null) ?? null, license: p.license as License,
-      attribution: { creator: (a.creator as string | null) ?? null, source: (a.source as string | null) ?? null, packageId: (a.packageId as string | null) ?? null, exportedAt: (a.exportedAt as string | null) ?? null, importedFrom: (a.importedFrom as string | null) ?? null },
+      attribution: { creator: (a.creator as string | null) ?? null, source: (a.source as string | null) ?? null, packageId: (a.packageId as string | null) ?? null, exportedAt: (a.exportedAt as string | null) ?? null, importedFrom: (a.importedFrom as string | null) ?? null, ...(typeof a.sourceId === "string" ? { sourceId: a.sourceId } : {}) },
       subjects: subjects as unknown as PackageSubject[],
       topics: topics.map(t => {
         const details = v2 ? readTopicDetails(t.details) : null;
@@ -533,6 +537,12 @@ export function packageHash(pkg: MapPackage): string {
   const canon = (v: unknown): unknown => Array.isArray(v) ? v.map(canon) : v && typeof v === "object"
     ? Object.fromEntries(Object.keys(v as object).sort().map(k => [k, canon((v as Record<string, unknown>)[k])])) : v;
   return createHash("sha256").update(JSON.stringify(canon(pkg))).digest("hex");
+}
+
+// The same map's content, whatever export it came in: the hash without the
+// per-export id and date (1 Dec), for recognising a map imported before.
+export function contentHash(pkg: MapPackage): string {
+  return packageHash({ ...pkg, attribution: { ...pkg.attribution, packageId: null, exportedAt: null } });
 }
 
 // What a package holds, for the import preview and the manifest.

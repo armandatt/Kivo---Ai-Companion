@@ -20,17 +20,19 @@
 // The workspace row owns no learning data. Its subjects keep living in
 // Knowledge, the Map and the Planner whatever happens to it.
 
-import { putNoteCopyBackIn } from "./note-trash";
+import { putNoteCopyBackIn, takeNotesIn } from "./note-trash";
+import { masteryHistoryIn } from "./progress";
+import { putMasteryHistoryBackIn } from "../engines/topic-mastery-engine";
 import { prisma } from "@repo/db/client";
 import { dayKey, resolveTimezone } from "../engines/learner-calendar";
 import { checkWorkspacePlan, planWrites, readStoredPlan, type WorkspacePlan } from "./workspace-plan";
 import { templateById } from "./templates";
-import { subjectsWithArchivedTopics } from "./topic-archive";
-import { TrashGone, claimIn, listTrash, putBackIn, snapshotIn, trashIn, type TrashItem, type TrashSnapshot } from "./knowledge-trash";
+import { archivedTopicsIn, subjectsWithArchivedTopics } from "./topic-archive";
+import { TrashGone, claimIn, listTrash, pagesFiledUnder, putBackIn, snapshotIn, trashIn, type TrashItem, type TrashSnapshot } from "./knowledge-trash";
 import { declareWorkspaceSubjectsIn, ensureSetupProfile } from "./setup";
 import { addDatesIn } from "./exams";
 import { createTasksIn } from "./tasks";
-import { createNotesIn, listNoteTitlesIn, removeNotesIn, unfileNotesIn, untouchedNotesIn } from "./notes";
+import { createNotesIn, listNoteTitlesIn, noteFilingIn, removeNotesIn, unfileNotesIn, untouchedNotesIn } from "./notes";
 import { unfileResourcesIn } from "./learning-events";
 import { subjectsForMatching, subjectsWithTopics } from "./setup";
 import { TaskChanged, listTasksInSubjects, listTasksWithKeyPrefix, placeTasksIn, liftStepsIn, removeOpenTasksIn, removeTasksIn, setWaitsIn, tasksMadeUnder, unfileTasksIn, updateTasksIn } from "./tasks";
@@ -504,8 +506,16 @@ function madeBy(plan: unknown): { subjects: Set<string>; topics: Set<string>; no
 // keep (clearing a map): these subjects stay, emptied of everything above, and
 // the learner's own notes, tasks and saved pages in them are unfiled, as when
 // their subject goes; the workspace record stays too.
-export async function deletionScope(platformChatId: string, profileId: string, ref: Pick<ResourceRef, "workspaceId" | "subjectIds">, now = new Date(), opts: { whole?: boolean; keep?: string[] } = {}): Promise<DeletionScope | null> {
+//
+// whole (1 Dec, the cascade): everything in the map goes, studied and
+// archived topics too, into one Recently deleted item; sessions are never
+// touched (they keep the topic's name and come back linked on restore), and
+// notes stay unfiled or go too (notes: "delete", copied whole into the trash).
+export type NotesChoice = "keep" | "delete";
+
+export async function deletionScope(platformChatId: string, profileId: string, ref: Pick<ResourceRef, "workspaceId" | "subjectIds">, now = new Date(), opts: { whole?: boolean; keep?: string[]; notes?: NotesChoice } = {}): Promise<DeletionScope | null> {
   const whole = opts.whole === true;
+  const dropNotes = whole && opts.notes === "delete";
   const keep = new Set(opts.keep ?? []);
   const clears: string[] = [];
   const row = ref.workspaceId ? await prisma.novaWorkspace.findFirst({ where: { id: ref.workspaceId, profileId }, select: { id: true, title: true, clientKey: true, plan: true, subjectIds: true } }) : null;
@@ -534,12 +544,15 @@ export async function deletionScope(platformChatId: string, profileId: string, r
     if (yours.length) keeps.push(`${yours.length} step${yours.length === 1 ? "" : "s"} you added under its tasks, as tasks of your own`);
     notes = (await untouchedNotesIn(profileId, detail.subjects.map(s => s.id), [...made.notes])).map(n => ({ id: n.id, name: n.title }));
     dates = detail.dates.filter(d => whole || made!.dates.has(low(d.title))).map(d => ({ id: d.id, name: `${d.title} (${d.day})` }));
-    topics = detail.subjects.flatMap(s => s.topics.filter(t => (whole || made!.topics.has(`${low(s.name)}\n${low(t.name)}`)) && !studied.has(t.id)).map(t => ({ id: t.id, name: t.name })));
+    topics = detail.subjects.flatMap(s => s.topics.filter(t => (whole || made!.topics.has(`${low(s.name)}\n${low(t.name)}`)) && (whole || !studied.has(t.id))).map(t => ({ id: t.id, name: t.name })));
   } else {
     // Subjects of theirs, asked away: the subjects with their unstudied topics and their dates.
     dates = detail.dates.map(d => ({ id: d.id, name: `${d.title} (${d.day})` }));
-    topics = detail.subjects.flatMap(s => s.topics.filter(t => !studied.has(t.id)).map(t => ({ id: t.id, name: t.name })));
+    topics = detail.subjects.flatMap(s => s.topics.filter(t => whole || !studied.has(t.id)).map(t => ({ id: t.id, name: t.name })));
   }
+  // A whole map takes its archived topics too (they are not on the map).
+  const archived = whole ? await archivedTopicsIn(detail.subjects.map(s => s.id)) : [];
+  if (whole) topics = [...topics, ...archived.map(t => ({ id: t.id, name: t.name }))];
   // A topic goes only with everything inside it: one that keeps a topic of
   // the learner's (or one with study) inside it stays, and goes after them.
   for (let settled = false; !settled;) {
@@ -550,7 +563,8 @@ export async function deletionScope(platformChatId: string, profileId: string, r
       if (s.topics.some(x => x.parentId === t.id && !going.has(x.id))) { topics = topics.filter(x => x.id !== t.id); settled = false; }
     }
   }
-  const depthOf = (id: string) => { for (const s of detail.subjects) { let d = 0; for (let at = s.topics.find(t => t.id === id)?.parentId ?? null; at && d < 12; d++) at = s.topics.find(t => t.id === at)?.parentId ?? null; if (s.topics.some(t => t.id === id)) return d; } return 0; };
+  const parentOf = new Map<string, string | null>([...detail.subjects.flatMap(s => s.topics.map(t => [t.id, t.parentId ?? null] as const)), ...archived.map(t => [t.id, t.parentId] as const)]);
+  const depthOf = (id: string) => { let d = 0; for (let at = parentOf.get(id) ?? null; at && d < 12; d++) at = parentOf.get(at) ?? null; return d; };
   topics = [...topics].sort((a, b) => depthOf(b.id) - depthOf(a.id));
   const goingTopics = new Set(topics.map(t => t.id));
   const goingTasks = new Set(tasks.map(t => t.id));
@@ -567,19 +581,19 @@ export async function deletionScope(platformChatId: string, profileId: string, r
     if (keep.has(s.id)) {
       // The map itself stays, emptied.
       clears.push(s.id);
-      if (studiedHere.length) keeps.push(`In ${s.name}: ${studiedHere.slice(0, 2).map(t => t.name).join(", ")}${studiedHere.length > 2 ? ` and ${studiedHere.length - 2} more` : ""}, because you've studied ${studiedHere.length === 1 ? "it" : "them"}`);
-      if (tasksLeft.length || notesLeft.length) keeps.push(`Your ${[tasksLeft.length && `${tasksLeft.length} task${tasksLeft.length === 1 ? "" : "s"}`, notesLeft.length && `${notesLeft.length} note${notesLeft.length === 1 ? "" : "s"}`].filter(Boolean).join(" and ")} in ${s.name}, unfiled`);
+      if (studiedHere.length && !whole) keeps.push(`In ${s.name}: ${studiedHere.slice(0, 2).map(t => t.name).join(", ")}${studiedHere.length > 2 ? ` and ${studiedHere.length - 2} more` : ""}, because you've studied ${studiedHere.length === 1 ? "it" : "them"}`);
+      if (tasksLeft.length || (notesLeft.length && !dropNotes)) keeps.push(`Your ${[tasksLeft.length && `${tasksLeft.length} task${tasksLeft.length === 1 ? "" : "s"}`, !dropNotes && notesLeft.length && `${notesLeft.length} note${notesLeft.length === 1 ? "" : "s"}`].filter(Boolean).join(" and ")} in ${s.name}, unfiled`);
       continue;
     }
-    if (studiedHere.length) keeps.push(`${s.name}, because you've studied ${studiedHere.slice(0, 2).map(t => t.name).join(", ")}`);
-    else if (withArchived.has(s.id)) keeps.push(`${s.name}, because it holds archived topics and their history`);
+    if (studiedHere.length && !whole) keeps.push(`${s.name}, because you've studied ${studiedHere.slice(0, 2).map(t => t.name).join(", ")}`);
+    else if (withArchived.has(s.id) && !whole) keeps.push(`${s.name}, because it holds archived topics and their history`);
     else if (elsewhere && !whole) keeps.push(`${s.name}, which ${elsewhere.title} also uses`);
     else if (row && !whole && !made!.subjects.has(low(s.name))) keeps.push(`${s.name}: it was yours before this workspace`);
     else if (row && !whole && (topicsLeft.length || tasksLeft.length || notesLeft.length || datesLeft.length)) {
       keeps.push(`${s.name}, with what you added to it yourself (${[topicsLeft.length && `${topicsLeft.length} topic${topicsLeft.length === 1 ? "" : "s"}`, tasksLeft.length && `${tasksLeft.length} task${tasksLeft.length === 1 ? "" : "s"}`, notesLeft.length && `${notesLeft.length} note${notesLeft.length === 1 ? "" : "s"}`].filter(Boolean).join(", ") || "its dates"})`);
     } else {
       subjects.push({ id: s.id, name: s.name });
-      if ((!row || whole) && (tasksLeft.length || notesLeft.length)) keeps.push(`Your ${[tasksLeft.length && `${tasksLeft.length} task${tasksLeft.length === 1 ? "" : "s"}`, notesLeft.length && `${notesLeft.length} note${notesLeft.length === 1 ? "" : "s"}`].filter(Boolean).join(" and ")} in ${s.name}, unfiled`);
+      if ((!row || whole) && (tasksLeft.length || (notesLeft.length && !dropNotes))) keeps.push(`Your ${[tasksLeft.length && `${tasksLeft.length} task${tasksLeft.length === 1 ? "" : "s"}`, !dropNotes && notesLeft.length && `${notesLeft.length} note${notesLeft.length === 1 ? "" : "s"}`].filter(Boolean).join(" and ")} in ${s.name}, unfiled`);
     }
   }
   if (row && !whole) {
@@ -588,7 +602,31 @@ export async function deletionScope(platformChatId: string, profileId: string, r
   }
   const removes = { subjects, topics, tasks, notes, dates };
   const fingerprint = [row?.id ?? "-", ...Object.values(removes).flatMap(list => list.map(x => x.id)).sort(), "|", ...lifts, "|clear", ...clears].join(",");
-  return { title: detail.title, workspaceId: row?.id ?? null, subjectIds: detail.subjects.map(s => s.id), ...(keep.size ? { clears } : {}), removes, lifts, keeps: keeps.slice(0, 8), fingerprint: fingerprintOf(fingerprint) };
+  // The whole tree in numbers and lines a learner recognises (1 Dec), for the
+  // map's dialog and an assistant's approval page.
+  let whole_: Pick<DeletionScope, "counts" | "tree" | "notesChoice"> = {};
+  if (whole) {
+    const filed = [...subjects.map(s => s.id), ...clears];
+    const [noteRows, pages, sessions] = await Promise.all([
+      listNoteTitlesIn(profileId, filed, 5_000),
+      pagesFiledUnder(profileId, filed),
+      filed.length ? prisma.novaStudySession.count({ where: { profileId, subjectId: { in: filed } } }) : Promise.resolve(0),
+    ]);
+    const going = new Set(subjects.map(s => s.id));
+    const depth = (id: string) => { let d = 0; for (let at = detail.subjects.find(s => s.id === id)?.parentId ?? null; at && d < 12; d++) at = detail.subjects.find(s => s.id === at)?.parentId ?? null; return d; };
+    whole_ = {
+      notesChoice: dropNotes ? "delete" : "keep",
+      counts: {
+        subjects: subjects.length, topics: topics.length, studiedTopics: topics.filter(t => studied.has(t.id)).length,
+        notes: noteRows.length, savedPages: pages, sessions,
+        tasks: detail.tasks.filter(t => t.subjectId && filed.includes(t.subjectId) && !goingTasks.has(t.id)).length,
+      },
+      tree: detail.subjects.filter(s => going.has(s.id) || clears.includes(s.id)).map(s => ({
+        name: s.name, depth: depth(s.id), topics: s.topics.length + archived.filter(t => t.subjectId === s.id).length, notes: noteRows.filter(n => n.subjectId === s.id).length,
+      })).slice(0, 60),
+    };
+  }
+  return { title: detail.title, workspaceId: row?.id ?? null, subjectIds: detail.subjects.map(s => s.id), ...(keep.size ? { clears } : {}), removes, lifts, keeps: keeps.slice(0, 8), fingerprint: fingerprintOf(fingerprint), ...whole_ };
 }
 
 const fingerprintOf = (text: string): string => {
@@ -604,13 +642,14 @@ export type DeleteResult =
 
 type TxClient = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
 type JsonInput = object;
-type DeleteHooks = { before?: (tx: TxClient, scope: DeletionScope) => Promise<void>; after?: (tx: TxClient, scope: DeletionScope) => Promise<void> };
+// takesNotes: the before hook has taken scope.removes.notes itself (into the trash).
+type DeleteHooks = { before?: (tx: TxClient, scope: DeletionScope) => Promise<void>; after?: (tx: TxClient, scope: DeletionScope) => Promise<void>; takesNotes?: boolean };
 
-export async function deleteResource(platformChatId: string, input: { ref: Pick<ResourceRef, "workspaceId" | "subjectIds">; fingerprint: string; whole?: boolean; keep?: string[] }, now = new Date(), hooks: DeleteHooks = {}): Promise<DeleteResult> {
+export async function deleteResource(platformChatId: string, input: { ref: Pick<ResourceRef, "workspaceId" | "subjectIds">; fingerprint: string; whole?: boolean; keep?: string[]; notes?: NotesChoice }, now = new Date(), hooks: DeleteHooks = {}): Promise<DeleteResult> {
   const ensured = await ensureSetupProfile(platformChatId);
   if (!ensured) return { ok: false, error: "not_found", message: "Finish setting up with Nova first." };
   const { profileId } = ensured;
-  const scope = await deletionScope(platformChatId, profileId, input.ref, now, { whole: input.whole, keep: input.keep });
+  const scope = await deletionScope(platformChatId, profileId, input.ref, now, { whole: input.whole, keep: input.keep, notes: input.notes });
   if (!scope) return { ok: false, error: "not_found", message: "That isn't in your Kivo any more, so there's nothing to delete." };
   // Unfiled: what is in a subject that goes, and (clearing) in one emptied.
   const unfile = [...scope.removes.subjects.map(s => s.id), ...(scope.clears ?? [])];
@@ -621,7 +660,8 @@ export async function deleteResource(platformChatId: string, input: { ref: Pick<
     ...scope.removes.topics.map(t => ({ op: "remove_topic" as const, topicId: t.id })),
     ...[...going].map(subjectId => ({ op: "remove_subject" as const, subjectId })),
   ];
-  const checkable = { ...structure, subjects: structure.subjects.map(x => (going.has(x.id) ? { ...x, dates: 0 } : x)) };
+  // A whole map takes its studied topics (their history is kept in the trash first).
+  const checkable = { ...structure, subjects: structure.subjects.map(x => ({ ...(going.has(x.id) ? { ...x, dates: 0 } : x), topics: input.whole ? x.topics.map(t => ({ ...t, hasHistory: false })) : x.topics })) };
   if (checkStudyEdits(checkable, edits).issues.length > 0) return { ok: false, error: "changed", message: "Your subjects changed since this was shown. Nothing was deleted; look at it again." };
   try {
     await prisma.$transaction(async tx => {
@@ -629,7 +669,7 @@ export async function deleteResource(platformChatId: string, input: { ref: Pick<
       // The learner's own steps first come out from under what goes.
       await liftStepsIn(tx, profileId, scope.lifts);
       await removeTasksIn(tx, profileId, scope.removes.tasks.map(t => t.id));
-      if (!(await removeNotesIn(tx, profileId, scope.removes.notes.map(n => n.id)))) throw new NoteChanged();
+      if (!hooks.takesNotes && !(await removeNotesIn(tx, profileId, scope.removes.notes.map(n => n.id)))) throw new NoteChanged();
       await removeDatesIn(tx, profileId, scope.removes.dates.map(d => d.id));
       await unfileDatesIn(tx, profileId, [...going]);
       // What stays of the learner's own (notes, tasks, saved pages) is filed
@@ -637,7 +677,7 @@ export async function deleteResource(platformChatId: string, input: { ref: Pick<
       await unfileNotesIn(tx, profileId, unfile);
       await unfileTasksIn(tx, profileId, unfile);
       await unfileResourcesIn(tx, profileId, unfile);
-      await playStudyEditsIn(tx, profileId, edits, structure.version);
+      await playStudyEditsIn(tx, profileId, edits, structure.version, { history: input.whole === true });
       // Clearing keeps the workspace record (its map stays, empty).
       if (scope.workspaceId && !scope.clears) await tx.novaWorkspace.deleteMany({ where: { id: scope.workspaceId, profileId } });
       if (hooks.after) await hooks.after(tx, scope);
@@ -687,26 +727,36 @@ async function shellOf(profileId: string, target: MapTarget): Promise<string[]> 
 
 export type MapDeleteMode = "delete" | "clear";
 
-export async function previewMapDeletion(platformChatId: string, profileId: string, target: MapTarget, mode: MapDeleteMode = "delete"): Promise<DeletionScope | null> {
+export async function previewMapDeletion(platformChatId: string, profileId: string, target: MapTarget, mode: MapDeleteMode = "delete", notes: NotesChoice = "keep"): Promise<DeletionScope | null> {
   const ref = await refOfMap(profileId, target);
   if (!ref) return null;
-  return deletionScope(platformChatId, profileId, ref, new Date(), { whole: true, ...(mode === "clear" ? { keep: await shellOf(profileId, target) } : {}) });
+  return deletionScope(platformChatId, profileId, ref, new Date(), { whole: true, notes, ...(mode === "clear" ? { keep: await shellOf(profileId, target) } : {}) });
 }
 
 // The delete keeps a copy in the trash (knowledge-trash.ts), and every other
 // workspace that listed a deleted subject stops listing it; one left with no
 // subjects goes too, into the same trash item. All in the delete's one transaction.
-export async function deleteMap(platformChatId: string, profileId: string, target: MapTarget, fingerprint: string, now = new Date(), mode: MapDeleteMode = "delete"): Promise<DeleteResult> {
+export async function deleteMap(platformChatId: string, profileId: string, target: MapTarget, fingerprint: string, now = new Date(), mode: MapDeleteMode = "delete", notes: NotesChoice = "keep"): Promise<DeleteResult> {
   const ref = await refOfMap(profileId, target);
   if (!ref) return { ok: false, error: "not_found", message: "That isn't in your Kivo any more, so there's nothing to delete." };
   let copy: Omit<TrashSnapshot, "workspaces"> | null = null;
+  let extra: Pick<TrashSnapshot, "deletedNotes" | "history"> = {};
   const workspaces: TrashSnapshot["workspaces"] = [];
   const keep = mode === "clear" ? await shellOf(profileId, target) : undefined;
   let trashId: string | null = null;
-  const result = await deleteResource(platformChatId, { ref, fingerprint, whole: true, keep }, now, {
+  const result = await deleteResource(platformChatId, { ref, fingerprint, whole: true, keep, notes }, now, {
+    takesNotes: true,
     before: async (tx, scope) => {
       const going = scope.removes.subjects.map(s => s.id);
-      copy = await snapshotIn(tx, profileId, { subjectIds: going, topicIds: scope.removes.topics.map(t => t.id), dateIds: scope.removes.dates.map(d => d.id), filedUnder: [...going, ...(scope.clears ?? [])] });
+      const filedUnder = [...going, ...(scope.clears ?? [])];
+      const topicIds = scope.removes.topics.map(t => t.id);
+      copy = await snapshotIn(tx, profileId, { subjectIds: going, topicIds, dateIds: scope.removes.dates.map(d => d.id), filedUnder });
+      // Kept whole in the same item: the history of studied topics, and every
+      // note that goes (Nova's untouched ones always; the learner's when chosen).
+      const noteIds = [...scope.removes.notes.map(n => n.id), ...(notes === "delete" ? (await noteFilingIn(tx, profileId, filedUnder)).map(n => n.id) : [])];
+      const [history, taken] = [await masteryHistoryIn(tx, topicIds), await takeNotesIn(tx, profileId, noteIds)];
+      if (taken.length < scope.removes.notes.length) throw new NoteChanged();
+      extra = { ...(history.length ? { history } : {}), ...(taken.length ? { deletedNotes: taken as unknown as Array<Record<string, unknown>> } : {}) };
       const touched = await tx.novaWorkspace.findMany({ where: { profileId, OR: [{ subjectIds: { hasSome: going.length ? going : ["-"] } }, ...(scope.workspaceId ? [{ id: scope.workspaceId }] : [])] } });
       for (const w of touched) workspaces.push({ id: w.id, removed: w.id === scope.workspaceId && !scope.clears, row: w as unknown as Record<string, unknown>, subjectIds: w.subjectIds });
     },
@@ -724,7 +774,7 @@ export async function deleteMap(platformChatId: string, profileId: string, targe
         ? (copy!.subjects.find(x => x.id === target.subjectId)?.name as string | undefined) ?? (await tx.novaSubject.findFirst({ where: { id: target.subjectId, profileId }, select: { name: true } }))?.name
         : undefined;
       const title = named ?? scope.title;
-      trashId = await trashIn(tx, profileId, { kind: "workspaceId" in target ? "workspace" : "subject", title: scope.clears ? `${title} (cleared)` : title, snapshot: { ...copy!, workspaces: kept } }, now);
+      trashId = await trashIn(tx, profileId, { kind: "workspaceId" in target ? "workspace" : "subject", title: scope.clears ? `${title} (cleared)` : title, snapshot: { ...copy!, workspaces: kept, ...extra } }, now);
     },
   });
   return result.ok ? { ...result, trashId } : result;
@@ -745,6 +795,9 @@ export async function restoreKnowledge(profileId: string, trashId: string, now =
       const { title, snapshot } = await claimIn(tx, profileId, trashId, now);
       if (snapshot.note) { await putNoteCopyBackIn(tx, profileId, snapshot.note); return { ok: true as const, title, renamed: [], left: [] }; }
       const { renamed, left } = await putBackIn(tx, profileId, snapshot);
+      // A whole map's notes and its topics' history (1 Dec), after the subjects and topics they hang on.
+      for (const n of snapshot.deletedNotes ?? []) await putNoteCopyBackIn(tx, profileId, n);
+      if (snapshot.history?.length) await putMasteryHistoryBackIn(tx, profileId, snapshot.history, new Set(snapshot.topics.map(t => t.id as string)));
       const back = new Set(snapshot.subjects.map(s => s.id as string));
       for (const w of snapshot.workspaces) {
         const ids = w.subjectIds.filter(id => back.has(id));

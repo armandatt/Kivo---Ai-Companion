@@ -91,6 +91,23 @@ function topicFor(item: CaptureItem, explicit: string | null, subject: StudyStru
 
 export interface CapturePlan { decisions: ItemDecision[]; changes: Change[]; target: { subjectId: string | null; subjectName: string | null; topicName: string | null; createSubject: boolean } }
 
+// The learner's subject an assistant means by a name (1 Dec, no duplicate
+// maps): the same name, else the one subject whose name differs only by
+// "(imported)", "(restored)" or "(copy)". newSubject: the assistant asked
+// for a separate one; it gets a name of its own ("Name (2)"). Pure.
+const baseOf = (n: string) => key(n.replace(/\s+\((?:imported|restored|copy)(?:\s+\d+)?\)$/i, ""));
+export function sameSubject(st: StudyStructure, name: string): StudyStructure["subjects"][number] | null {
+  const exact = subjectByName(st, name);
+  if (exact) return exact;
+  const near = st.subjects.filter(s => baseOf(s.name) === baseOf(name));
+  return near.length === 1 ? near[0]! : near.find(s => !s.parentId) ?? near[0] ?? null;
+}
+export function freshSubjectName(st: StudyStructure, name: string): string {
+  const base = name.trim().replace(/\s+/g, " ");
+  if (!subjectByName(st, base)) return base;
+  for (let n = 2; ; n++) { const next = `${base.slice(0, 74)} (${n})`; if (!subjectByName(st, next)) return next; }
+}
+
 export function planCapture(input: {
   items: CaptureItem[];
   provenance: Provenance;
@@ -100,11 +117,13 @@ export function planCapture(input: {
   subjectName?: string | null;
   topicName?: string | null;
   createSubject?: boolean;
+  newSubject?: boolean;
 }): CapturePlan {
   const st = input.structure;
-  const named = input.subjectId ? subjectById(st, input.subjectId) : input.subjectName ? subjectByName(st, input.subjectName) : null;
+  const fresh = !input.subjectId && !!input.subjectName && !!input.createSubject && !!input.newSubject;
+  const named = input.subjectId ? subjectById(st, input.subjectId) : input.subjectName && !fresh ? sameSubject(st, input.subjectName) : null;
   const createSubject = !named && !!input.subjectName && !!input.createSubject;
-  const target = { subjectId: named?.id ?? null, subjectName: named?.name ?? (createSubject ? input.subjectName!.trim() : null), topicName: input.topicName?.trim() || null, createSubject };
+  const target = { subjectId: named?.id ?? null, subjectName: named?.name ?? (createSubject ? (fresh ? freshSubjectName(st, input.subjectName!) : input.subjectName!.trim()) : null), topicName: input.topicName?.trim() || null, createSubject };
   const changes: Change[] = [];
   if (createSubject) changes.push({ op: "add_subject", name: target.subjectName!, topics: target.topicName ? [target.topicName] : [] });
   else if (named && target.topicName && !named.topics.some(t => !t.archived && key(t.name) === key(target.topicName!))) {
@@ -169,9 +188,10 @@ export interface MapBuildPlan {
 // topics that have none... or for new ones, via describe_topic after the add.
 // updateExplanations: write the outline's explanation over a topic that
 // already exists (it may have its own). Off: only new topics get one.
-export function planMapBuild(st: StudyStructure, input: { subjectId?: string; subjectName?: string; parentSubjectName?: string; outline: OutlineNode[]; updateExplanations?: boolean }): MapBuildPlan {
-  const existing = input.subjectId ? subjectById(st, input.subjectId) : input.subjectName ? subjectByName(st, input.subjectName) : null;
-  const name = existing?.name ?? input.subjectName?.trim() ?? "";
+export function planMapBuild(st: StudyStructure, input: { subjectId?: string; subjectName?: string; parentSubjectName?: string; outline: OutlineNode[]; updateExplanations?: boolean; newSubject?: boolean }): MapBuildPlan {
+  const fresh = !input.subjectId && !!input.newSubject;
+  const existing = input.subjectId ? subjectById(st, input.subjectId) : input.subjectName && !fresh ? sameSubject(st, input.subjectName) : null;
+  const name = existing?.name ?? (input.subjectName ? (fresh ? freshSubjectName(st, input.subjectName) : input.subjectName.trim()) : "");
   const plan: MapBuildPlan = { subject: { id: existing?.id ?? null, name, exists: !!existing }, reused: [], added: [], refused: [], changes: [] };
   if (!name) { plan.refused.push("Name the subject the map is for (subjectId or subjectName)."); return plan; }
   const have = new Map((existing?.topics ?? []).filter(t => !t.archived).map(t => [key(t.name), t] as const));

@@ -50,11 +50,16 @@ type Preview = {
   renames: Array<{ from: string; to: string }>; outline: Array<{ name: string; depth: number; topics: number }>
   storageBytes?: number; taskRoom?: number; copies?: number
   job: { id: string; status: string; rootSubjectId: string | null } | null
+  // The same map imported before and still here (1 Dec): Update / Copy / Cancel.
+  existing?: Existing | null
+  update?: { subjects: number; topics: number; notes: number; links: number; tasks: number; kept: { notes: number; tasks: number } } | null
 }
+type Existing = { jobId: string; title: string; rootSubjectId: string; rootSubjectIds: string[]; rootName: string; importedAt: string; same: boolean }
+type ImportMode = 'update' | 'copy'
 type Counts = { subjects: number; topics: number; notes: number; links?: number; linksAlreadySaved?: number; images?: number; files?: number; tasks?: number; topicDetails?: number }
-type ImportResult = { ok: true; status: 'complete'; jobId: string; rootSubjectId: string; rootSubjectIds?: string[]; already: boolean; counts: Counts }
+type ImportResult = { ok: true; status: 'complete'; jobId: string; rootSubjectId: string; rootSubjectIds?: string[]; already: boolean; counts: Counts; merged?: boolean }
   | { ok: true; status: 'running'; jobId: string }
-  | { ok: false; status?: string; jobId?: string; reason?: string; found?: 'map' | 'note'; message: string }
+  | { ok: false; status?: string; jobId?: string; reason?: string; found?: 'map' | 'note'; message: string; existing?: Existing }
 
 /** Bytes as people read them: "640 KB", "3.4 MB". */
 export const size = (b: number) => b >= 1_000_000 ? `${(b / 1_000_000).toLocaleString(undefined, { maximumFractionDigits: 1 })} MB` : `${Math.max(1, Math.round(b / 1000)).toLocaleString()} KB`
@@ -174,14 +179,17 @@ export function ImportSection() {
     if (id) void follow(id)
   }, [follow])
 
-  const run = async (copy = false) => {
+  const [merged, setMerged] = useState(false)
+  const run = async (mode?: ImportMode) => {
     if (!file) return
-    setState('importing'); setMessage(null); setStage(null)
+    setState('importing'); setMessage(null); setStage(null); setMerged(mode === 'update')
     try {
-      const res = await send(`/api/nova/portable/import?tz=${browserZone()}${copy ? '&copy=1' : ''}`, file)
+      const res = await send(`/api/nova/portable/import?tz=${browserZone()}${mode ? `&mode=${mode}` : ''}`, file)
       const body = await res.json() as ImportResult
       if (body.ok && body.status === 'complete') { land({ status: 'complete', jobId: body.jobId, rootSubjectId: body.rootSubjectId, rootSubjectIds: body.rootSubjectIds ?? [body.rootSubjectId], counts: body.counts }); if (body.already) setResult(body); return }
       if (body.ok && body.status === 'running') { await follow(body.jobId); return }
+      // The same map is already here: the choice is shown, nothing was added.
+      if (!body.ok && body.reason === 'already_imported' && body.existing && preview) { setPreview({ ...preview, existing: body.existing }); setState('ready'); return }
       setResult(body); setState('error'); setMessage(body.message)
     } catch {
       // The upload's answer was lost: an import it started is still found by its job.
@@ -247,9 +255,12 @@ export function ImportSection() {
           {preview.counts.tasks && preview.taskRoom !== undefined && preview.counts.tasks > preview.taskRoom
             ? <p className="text-xs text-amber-200/90">This map has {plural(preview.counts.tasks, 'task')}; you have room for {preview.taskRoom} more open tasks. Finish or remove some first.</p> : null}
           <p className="text-xs text-foreground/50" data-import-left-out>Not included: {leftOutLines(preview.excluded).join('; ')}.</p>
-          {preview.job?.status === 'complete'
+          {preview.existing && !(preview.job && preview.job.status !== 'complete')
+            ? <AlreadyHere existing={preview.existing} update={preview.update ?? null} busy={state === 'importing'} stage={stage} merging={merged}
+                onUpdate={() => void run('update')} onCopy={() => void run('copy')} onCancel={() => { setPreview(null); setFile(null); setState('idle') }} />
+            : preview.job?.status === 'complete'
             ? <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-foreground/75">You’ve already added this map. <Link className="text-keppel-300 underline" href={importedMapHref(preview.job.rootSubjectId)}>Open it</Link>
-                <button type="button" onClick={() => void run(true)} disabled={state === 'importing'} className="text-foreground/60 underline hover:text-foreground" data-import-copy>Add another copy</button></p>
+                <button type="button" onClick={() => void run('copy')} disabled={state === 'importing'} className="text-foreground/60 underline hover:text-foreground" data-import-copy>Add another copy</button></p>
             : <button type="button" onClick={() => void (preview.job ? retry() : run())} disabled={state === 'importing'} className={BUTTON_PRIMARY}>
                 {state === 'importing' ? <><Loader2 className="size-4 animate-spin" /> {(stage && STAGE_WORDS[stage]) ?? 'Adding to your Kivo…'}</> : preview.job ? 'Finish adding it' : 'Add to my Kivo'}
               </button>}
@@ -258,7 +269,7 @@ export function ImportSection() {
 
       {state === 'done' && result?.ok && result.status === 'complete' && (
         <div role="status" className="mt-5 rounded-xl border border-keppel-400/30 bg-keppel-400/8 px-4 py-3 text-sm text-foreground/85">
-          <p className="font-medium text-foreground">{result.already ? 'This map is already in your Kivo.' : 'Added to your Kivo. Opening it…'}</p>
+          <p className="font-medium text-foreground">{result.already ? 'This map is already in your Kivo.' : merged ? 'Your map is updated. Opening it…' : 'Added to your Kivo. Opening it…'}</p>
           <p className="mt-1">{[plural(result.counts.subjects, 'subject'), plural(result.counts.topics, 'topic'), plural(result.counts.notes, 'note'),
             result.counts.images ? plural(result.counts.images, 'image') : null, result.counts.files ? plural(result.counts.files, 'file') : null,
             result.counts.links ? `${plural(result.counts.links, 'saved page')}` : null, result.counts.tasks ? plural(result.counts.tasks, 'task') : null].filter(Boolean).join(', ')}. It’s your copy now, so change anything you like.</p>
@@ -272,6 +283,39 @@ export function ImportSection() {
 }
 
 const licenceName = (id: string) => LICENCE_NAMES[id] ?? id
+
+// The same map is already in their Kivo (1 Dec): update it (merge: only what
+// it lacks is added, nothing of theirs is changed), add a separate copy, or
+// cancel. Never a silent second map.
+function AlreadyHere({ existing, update, busy, stage, merging, onUpdate, onCopy, onCancel }: {
+  existing: Existing; update: Preview['update']; busy: boolean; stage: string | null; merging: boolean
+  onUpdate: () => void; onCopy: () => void; onCancel: () => void
+}) {
+  const adds = update ? [update.subjects && plural(update.subjects, 'subject'), update.topics && plural(update.topics, 'topic'), update.notes && plural(update.notes, 'note'), update.tasks && plural(update.tasks, 'task')].filter(Boolean) as string[] : []
+  return (
+    <div className="space-y-3 rounded-2xl border border-keppel-400/25 bg-keppel-400/[0.06] p-4" data-import-existing>
+      <div>
+        <p className="text-sm font-semibold text-foreground">You already have this map</p>
+        <p className="mt-1 text-sm text-foreground/70">
+          <Link href={importedMapHref(existing.rootSubjectId, existing.rootSubjectIds)} className="text-keppel-300 hover:underline">{existing.rootName}</Link>, added {new Date(existing.importedAt).toLocaleDateString()}.
+          {' '}{existing.same ? 'This file is the same version.' : 'This file is a different version of it.'}
+        </p>
+      </div>
+      <div className="grid gap-2 sm:grid-cols-2">
+        <button type="button" onClick={onUpdate} disabled={busy} className="rounded-xl border border-keppel-400/40 bg-keppel-400/12 px-3.5 py-3 text-left transition hover:bg-keppel-400/18 disabled:opacity-60" data-import-update>
+          <span className="flex items-center gap-2 text-sm font-medium text-foreground">{busy && merging && <Loader2 className="size-3.5 animate-spin" />}Update existing map</span>
+          <span className="mt-0.5 block text-xs text-foreground/60">{busy && merging ? ((stage && STAGE_WORDS[stage]) ?? 'Adding what’s new…') : adds.length ? `Adds ${adds.join(', ')}. Nothing of yours is changed.` : 'Nothing new to add. Nothing of yours is changed.'}</span>
+        </button>
+        <button type="button" onClick={onCopy} disabled={busy} className="rounded-xl border border-white/10 px-3.5 py-3 text-left transition hover:bg-white/[0.04] disabled:opacity-60" data-import-copy>
+          <span className="flex items-center gap-2 text-sm font-medium text-foreground">{busy && !merging && <Loader2 className="size-3.5 animate-spin" />}Import as a separate copy</span>
+          <span className="mt-0.5 block text-xs text-foreground/60">A second map beside yours, named “(imported)”.</span>
+        </button>
+      </div>
+      {update && (update.kept.notes > 0 || update.kept.tasks > 0) && <p className="text-xs text-foreground/55">{[update.kept.notes && plural(update.kept.notes, 'note'), update.kept.tasks && plural(update.kept.tasks, 'task')].filter(Boolean).join(' and ')} with the same title {update.kept.notes + update.kept.tasks === 1 ? 'is' : 'are'} already in your map and stay as you have them.</p>}
+      <button type="button" onClick={onCancel} disabled={busy} className="text-sm text-foreground/55 hover:text-foreground" data-import-cancel>Cancel</button>
+    </div>
+  )
+}
 
 // ── Export ──
 type Subject = { id: string; name: string; parentId?: string | null }

@@ -2342,6 +2342,14 @@ model NovaImportJob {
   progress      Json
   rootSubjectId String?
   error         String?
+  // Recognising the same map again (1 Dec): the map it was exported from
+  // (attribution.sourceId, a one-way hash; older files have none) and its
+  // content without the per-export id and date. "new" | "copy" | "update":
+  // an update merges into the map an earlier job made (targetJobId).
+  sourceId      String?
+  contentHash   String?
+  mode          String?
+  targetJobId   String?
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
   completedAt   DateTime?
@@ -2350,6 +2358,8 @@ model NovaImportJob {
 
   @@unique([profileId, packageId])
   @@index([profileId, createdAt])
+  @@index([profileId, sourceId])
+  @@index([profileId, contentHash])
 }
 
 // The plan Nova prepares for a learner's day at their check-in time (bug

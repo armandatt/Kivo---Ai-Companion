@@ -533,3 +533,17 @@ export async function topicDetailsOf(profileId: string, subjectIds: string[]): P
   });
   return new Map(rows.filter(r => r.details !== null).map(r => [r.id, r.details]));
 }
+
+// A deleted map's mastery history, put back with its topics (1 Dec;
+// workspaces.ts restoreKnowledge). This engine is the table's one writer;
+// rows of a topic that did not come back are left out.
+export async function putMasteryHistoryBackIn(tx: Pick<typeof prisma, "novaTopicMasterySnapshot" | "novaTopicMastery">, profileId: string, rows: Array<Record<string, unknown>>, topicIds: Set<string>): Promise<number> {
+  const back = new Set((await tx.novaTopicMastery.findMany({ where: { id: { in: [...topicIds] }, subject: { profileId } }, select: { id: true } })).map(t => t.id));
+  const data = rows.filter(r => back.has(r.topicId as string) && r.profileId === profileId).map(r => ({
+    id: r.id as string, topicId: r.topicId as string, profileId, source: r.source as string, sessionId: (r.sessionId as string | null) ?? null,
+    masteryBefore: (r.masteryBefore as number | null) ?? null, masteryAfter: r.masteryAfter as number, confidence: r.confidence as number,
+    reviewCount: r.reviewCount as number, recordedAt: new Date(r.recordedAt as string), createdAt: new Date(r.createdAt as string),
+  }));
+  if (data.length === 0) return 0;
+  return (await tx.novaTopicMasterySnapshot.createMany({ data, skipDuplicates: true })).count;
+}

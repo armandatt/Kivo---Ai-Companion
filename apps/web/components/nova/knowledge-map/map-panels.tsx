@@ -8,7 +8,7 @@ import type { StudyStructure } from '@repo/api/nova/product/setup-edit.types'
 import { cn } from '@/lib/utils'
 import { BUTTON_PRIMARY, BUTTON_QUIET } from '../workspace/ui'
 import { addChoices, addRequest, checkName, cleanName, deletePlan, deleteRequest, EXPLANATION_MAX, madeSubject, madeTopic, type AddChoice, type DeleteMode } from './map-structure'
-import { archiveTopic, describeTopic, loadStructure, previewMapDelete, sendAdd, sendConnect, sendDelete, sendMapDelete, type MapDeleteMode, type MapDeleteScope, type MapDeleteTarget } from './map-structure-api'
+import { archiveTopic, describeTopic, loadStructure, previewMapDelete, sendAdd, sendConnect, sendDelete, sendMapDelete, type MapDeleteMode, type MapDeleteScope, type MapNotesChoice, type MapDeleteTarget } from './map-structure-api'
 import { canConnectFrom, connectCandidates, connectOptions, type ConnectOption } from './map-connect'
 import { treeOf } from './layout'
 import type { NovaKnowledgeMapView } from '@repo/api/nova/product/knowledge-map.types'
@@ -291,13 +291,16 @@ const count = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`
 // Clearing or deleting a whole map, one dialog for both so the difference is
 // in front of the learner: Clear contents keeps the map (its subjects, emptied,
 // and a workspace's record) for starting again; Delete map takes the map too.
-// Either way: what goes is listed before anything happens, the learner ticks
-// that they mean it, the server takes exactly that (fingerprint) or nothing,
-// and it is all in Recently deleted for 30 days.
+// Either way: the whole tree is shown first in plain words ("1 subject, 14
+// topics, 6 notes"), the learner chooses what happens to its notes (kept and
+// unfiled, or deleted too), ticks that they mean it, and the server takes
+// exactly that (fingerprint) or nothing. One Recently deleted item, 30 days;
+// study sessions and progress history are never deleted (1 Dec).
 export function DeleteWholeDialog({ target, title, mode: initial = 'delete', style, onClose, onDeleted }: {
   target: MapDeleteTarget; title: string; mode?: MapDeleteMode; style?: CSSProperties; onClose: () => void; onDeleted: (said: string, mapGone: boolean, trashId: string | null) => void
 }) {
   const [mode, setMode] = useState<MapDeleteMode>(initial)
+  const [notes, setNotes] = useState<MapNotesChoice>('keep')
   const [scope, setScope] = useState<MapDeleteScope | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [ticked, setTicked] = useState(false)
@@ -307,22 +310,23 @@ export function DeleteWholeDialog({ target, title, mode: initial = 'delete', sty
   const key = JSON.stringify(target)
   const read = useCallback(async () => {
     setScope(null); setError(null)
-    const out = await previewMapDelete(JSON.parse(key) as MapDeleteTarget, mode)
+    const out = await previewMapDelete(JSON.parse(key) as MapDeleteTarget, mode, notes)
     if (out.ok) setScope(out.value); else setError(out.message)
-  }, [key, mode])
+  }, [key, mode, notes])
   useEffect(() => { void read() }, [read])
   const clear = mode === 'clear'
+  const c = scope?.counts
 
-  const goes = scope ? [
-    [scope.removes.subjects.length, clear ? 'subject inside it' : 'subject'], [scope.removes.topics.length, 'topic'], [scope.removes.dates.length, 'date'],
-    [scope.removes.tasks.length, 'task Nova made'], [scope.removes.notes.length, 'note Nova wrote'],
-  ].flatMap(([n, word]) => (n ? [count(n as number, word as string)] : [])) : []
+  const goes = scope ? (c
+    ? [[c.subjects, clear ? 'subject inside it' : 'subject'], [c.topics, 'topic'], [notes === 'delete' ? c.notes : 0, 'note'], [scope.removes.dates.length, 'date'], [scope.removes.tasks.length, 'task Nova made']]
+    : [[scope.removes.subjects.length, clear ? 'subject inside it' : 'subject'], [scope.removes.topics.length, 'topic'], [scope.removes.dates.length, 'date'], [scope.removes.tasks.length, 'task Nova made'], [scope.removes.notes.length, 'note Nova wrote']]
+  ).flatMap(([n, word]) => (n ? [count(n as number, word as string)] : [])) : []
   const nothing = scope !== null && goes.length === 0 && (clear || !scope.workspaceId)
 
   const confirm = async () => {
     if (!scope || !ticked || busy) return
     setBusy(true); setError(null)
-    const out = await sendMapDelete(JSON.parse(key) as MapDeleteTarget, scope.fingerprint, mode)
+    const out = await sendMapDelete(JSON.parse(key) as MapDeleteTarget, scope.fingerprint, mode, notes)
     setBusy(false)
     if (out.ok) {
       const kept = out.value.keeps.length ? ' Some of it stays, as the list said.' : ''
@@ -335,7 +339,7 @@ export function DeleteWholeDialog({ target, title, mode: initial = 'delete', sty
 
   return (
     <div ref={panel.ref} onKeyDown={panel.onKeyDown} role="alertdialog" aria-labelledby={`${id}-t`} aria-describedby={`${id}-d`} data-delete-whole data-delete-mode={mode}
-      className={cn(PANEL, 'absolute z-30 w-[min(26rem,calc(100%-1.5rem))] p-4')} style={style} onPointerDown={e => e.stopPropagation()}>
+      className={cn(PANEL, 'absolute z-30 max-h-[min(40rem,calc(100vh-2rem))] w-[min(27rem,calc(100%-1.5rem))] overflow-y-auto p-4')} style={style} onPointerDown={e => e.stopPropagation()}>
       <Header title={<span id={`${id}-t`}>{clear ? <>Clear everything in “{title}”?</> : <>Delete the map “{title}”?</>}</span>} onClose={onClose} />
       <div role="radiogroup" aria-label="Clear or delete" className="mt-3 grid grid-cols-2 gap-1 rounded-xl border border-white/10 p-1">
         {(['clear', 'delete'] as const).map(m => (
@@ -352,25 +356,45 @@ export function DeleteWholeDialog({ target, title, mode: initial = 'delete', sty
         {scope && !nothing && (
           <div data-delete-goes>
             <p className="font-medium text-foreground">{clear ? 'Taken off the map' : 'Goes in one step'}: {goes.join(', ') || 'the map itself'}</p>
-            {scope.removes.topics.length > 0 && <p className="mt-1 line-clamp-2 text-xs text-foreground/60">{scope.removes.topics.slice(0, 6).map(t => t.name).join(', ')}{scope.removes.topics.length > 6 ? '…' : ''}</p>}
+            {c && c.studiedTopics > 0 && <p className="mt-1 text-xs text-foreground/65">{count(c.studiedTopics, 'topic')} you’ve studied go too. Your study sessions stay in your history, under the topic’s name.</p>}
+            {scope.tree && scope.tree.length > 1
+              ? <details className="mt-1.5 text-xs" data-delete-tree>
+                  <summary className="cursor-pointer text-foreground/65 hover:text-foreground">See everything inside</summary>
+                  <ul className="mt-1.5 max-h-40 space-y-0.5 overflow-y-auto text-foreground/60">
+                    {scope.tree.map((t, i) => <li key={i} style={{ paddingLeft: `${t.depth * 12}px` }}>{t.name} <span className="text-foreground/40">· {count(t.topics, 'topic')}{t.notes ? `, ${count(t.notes, 'note')}` : ''}</span></li>)}
+                  </ul>
+                </details>
+              : scope.removes.topics.length > 0 && <p className="mt-1 line-clamp-2 text-xs text-foreground/60">{scope.removes.topics.slice(0, 6).map(t => t.name).join(', ')}{scope.removes.topics.length > 6 ? '…' : ''}</p>}
           </div>
         )}
-        {nothing && <p className="text-foreground/85" data-delete-nothing>{clear ? 'There is nothing here that can be cleared: it is empty, or what is left has recorded study (archive those topics to take them off the map).' : 'Everything here has recorded study, so nothing can go. Archive topics to take them off the map.'}</p>}
+        {c && c.notes > 0 && (
+          <div role="radiogroup" aria-label="Its notes" className="space-y-1.5" data-delete-notes>
+            <p className="text-xs font-medium text-foreground/85">Its {count(c.notes, 'note')}</p>
+            {([['keep', 'Keep my notes', 'They move to Unfiled in Notes.'], ['delete', 'Delete notes too', 'They go to Recently deleted with the map.']] as const).map(([v, label, hint]) => (
+              <button key={v} type="button" role="radio" aria-checked={notes === v} disabled={busy} onClick={() => { setNotes(v); setTicked(false) }} data-delete-notes-choice={v}
+                className={cn('flex w-full items-start gap-2 rounded-lg border px-2.5 py-1.5 text-left text-xs', notes === v ? 'border-white/25 bg-white/6' : 'border-white/8 hover:bg-white/4')}>
+                <span aria-hidden className={cn('mt-0.5 size-3 shrink-0 rounded-full border', notes === v ? 'border-[var(--action)] bg-[var(--action)]' : 'border-white/30')} />
+                <span><span className="font-medium text-foreground">{label}</span><span className="block text-foreground/60">{hint}</span></span>
+              </button>
+            ))}
+          </div>
+        )}
+        {nothing && <p className="text-foreground/85" data-delete-nothing>{clear ? 'There is nothing here to clear: it is already empty.' : 'There is nothing here to delete.'}</p>}
         {scope && (
           <div className="rounded-xl border border-white/8 px-3 py-2 text-xs leading-relaxed text-foreground/70" data-delete-stays>
             <p className="font-medium text-foreground/85">Stays</p>
             <ul className="mt-1 list-disc space-y-0.5 pl-4">
               {clear && <li>“{title}” itself, empty, under the same name.</li>}
               {scope.keeps.map(k => <li key={k}>{k}</li>)}
-              <li>Notes, tasks and saved pages you made yourself: kept, filed under nothing.</li>
-              <li>Topics with recorded study, and your progress.</li>
+              <li>{notes === 'delete' ? 'Tasks and saved pages you made yourself: kept, filed under nothing.' : 'Notes, tasks and saved pages you made yourself: kept, filed under nothing.'}</li>
+              <li>Your study sessions and progress history{c?.sessions ? ` (${count(c.sessions, 'session')})` : ''}.</li>
             </ul>
           </div>
         )}
         {scope && !nothing && (
           <label className="flex items-start gap-2 text-xs text-foreground/85">
             <input type="checkbox" checked={ticked} onChange={e => setTicked(e.target.checked)} className="mt-0.5 accent-[var(--action)]" data-delete-whole-tick />
-            {clear ? 'I want to clear this map.' : 'I want to delete this map.'} It can be brought back from Recently deleted for 30 days.
+            {clear ? 'I want to clear this map.' : 'I want to delete this map.'} Restore in Recently deleted brings it all back for 30 days.
           </label>
         )}
         {error && <p role="alert" className="text-xs text-red-400" data-delete-error>{error}</p>}

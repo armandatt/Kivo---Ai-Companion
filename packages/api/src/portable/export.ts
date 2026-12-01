@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 // ─── Exporting a Knowledge Map as a .kivo file ───────────────────────────────
 // Reads only, and only the learner's own records, each through its owner:
 // the subject tree (setup-edit), what each topic's plan says
@@ -88,6 +89,13 @@ function treeOf(subjects: Array<{ id: string; name: string; parentId?: string | 
 }
 
 const httpLink = (url: string) => /^https?:\/\//i.test(url);
+
+// The same map exported twice carries the same sourceId (1 Dec), so the
+// importer can offer to update the copy they have. One-way: nobody can read
+// the account or the subjects back from it.
+export function mapSourceId(profileId: string, rootSubjectIds: string[]): string {
+  return createHash("sha256").update(`kivo-map-source\n${profileId}\n${[...rootSubjectIds].sort().join(",")}`).digest("hex").slice(0, 40);
+}
 
 export async function previewExport(profileId: string, rootSubjectId: unknown): Promise<ExportPreview | ExportFailure> {
   const scope = readScope(rootSubjectId);
@@ -220,7 +228,7 @@ export async function exportMap(profileId: string, input: ExportInput, now = new
     title: text(input.title, PACKAGE_LIMITS.title) ?? (scope.kind === "map" ? "My Knowledge Map" : tree[0]!.name),
     description: text(input.description, PACKAGE_LIMITS.description),
     license,
-    attribution: { creator: text(input.credit, 120), source: text(input.source, 200), packageId: null, exportedAt: null },
+    attribution: { creator: text(input.credit, 120), source: text(input.source, 200), packageId: null, exportedAt: null, sourceId: mapSourceId(profileId, scope.kind === "map" ? roots.map(r => r.id) : [scope.rootSubjectId]) },
     privateNotesLeftOut: Math.max(0, allNotes.length - notes.length),
     leftOut: {
       unfiledNotes: scope.kind === "map" ? await unfiledNoteCount(profileId) : 0,

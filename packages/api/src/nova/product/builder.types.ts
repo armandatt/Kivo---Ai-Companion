@@ -171,6 +171,10 @@ export interface DeletionScope {
   // What stays, in words ("3 of your own tasks in DSA, unfiled").
   keeps:       string[];
   fingerprint: string;
+  // A whole map (1 Dec): the tree and its numbers, and what happens to notes.
+  notesChoice?: "keep" | "delete";
+  counts?: { subjects: number; topics: number; studiedTopics: number; notes: number; savedPages: number; sessions: number; tasks: number };
+  tree?: Array<{ name: string; depth: number; topics: number; notes: number }>;
 }
 
 // ── Changing something they already have ──────────────────────────────────────

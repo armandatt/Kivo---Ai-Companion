@@ -6,6 +6,7 @@
 // arguments. Every write goes through changes.ts or plans.ts, so through
 // Kivo's own writers. Reference: docs/integrations/KIVO_CONNECT_TOOL_REFERENCE.md.
 
+import { MAP_DELETIONS_MAX } from "./map-deletion";
 import { getDueReviews, getRecentStatusChanges, getTopicProgress } from "../nova/product/learner-state";
 import { buildPlanningSnapshot } from "../nova/product/planning-snapshot";
 import { loadTrust } from "./trust";
@@ -198,6 +199,16 @@ const approvalMessage = (why: string[], destructive: boolean, text = false) =>
   + (text
     ? "It carries note text, which Kivo does not keep while it waits: once check_approval says approved, call execute_knowledge_changes with planId, expiresAt and exactly these changes to apply it. If they decline, nothing happens."
     : "When they approve on Kivo it is applied there at once; then call check_approval with planId for the result. If they decline, nothing happens.");
+
+// Deleting whole maps (1 Dec, map-deletion.ts): always previewed and approved
+// once on Kivo, whatever the mode; preview shows each tree with its counts.
+async function mapDeletion(ctx: ToolContext, tool: string, changes: Change[], mode: "preview" | "apply"): Promise<ToolResult> {
+  const p = await preview(previewCtx(ctx), changes);
+  const maps = p.items.map(i => ({ name: i.name, summary: i.text, counts: i.counts ?? null, tree: i.tree ?? null }));
+  if (!p.planId) return fail("invalid_input", "These maps can't be deleted as given; nothing was changed.", { preview: { summary: p.summary, ...reportOut(p.report, ctx.origin) } });
+  const next = "Nothing has been deleted. Show the learner each map in plain words (its name and counts) and the approveUrl as one link: on Kivo they choose whether the notes are kept (moved to Unfiled) or deleted too, and approving deletes everything in one go. Then call check_approval with planId for the result. If they decline, nothing happens.";
+  return ok({ status: mode === "preview" ? "preview" : "approval_required", tool, maps, planId: p.planId, expiresAt: p.expiresAt, approveUrl: p.approveUrl, approvalRequired: true, next });
+}
 
 const previewCtx = (ctx: ToolContext) => ({ userId: ctx.learner.userId, grantId: ctx.learner.grantId, profileId: ctx.learner.profileId, clientName: ctx.learner.clientName, origin: ctx.origin });
 
@@ -447,6 +458,31 @@ export const TOOLS: ToolDef[] = [
     handler: (a, ctx) => applyOrPreview(ctx, "delete_note", undefined, [{ op: "delete_note", noteId: rowId("note", a.noteId) }]),
   }),
   def({
+    name: "delete_subject", title: "Delete subjects with everything in them", kind: "structural", destructive: true, scopes: ["knowledge:write"],
+    description: "DESTRUCTIVE. Only when the learner explicitly asked to delete these subjects (up to 10; e.g. an older duplicate copy of a map). Each goes with everything inside it: the subjects within it, every topic (studied ones too), and, as the learner chooses, its notes (kept and moved to Unfiled, or deleted too). Saved pages stay, unfiled; study sessions and progress history are never deleted. Use mode 'preview' first: it returns the full tree with counts per subject, writes nothing, and gives a planId and approveUrl. One approval on Kivo covers the whole plan (the learner picks what happens to notes there); then call check_approval. Each subject goes to Recently deleted as one restorable unit for 30 days.",
+    input: {
+      subjectIds: z.array(z.string().min(1).max(50)).min(1).max(MAP_DELETIONS_MAX).describe("Subject ids from list_workspaces / get_workspace_structure (\"subject:…\")."),
+      notes: z.enum(["keep", "delete", "ask"]).optional().describe("What happens to their notes. Default 'ask': the learner chooses on the approval page."),
+      mode: z.enum(["preview", "apply"]),
+    },
+    handler: async (a, ctx) => mapDeletion(ctx, "delete_subject", [...new Set(a.subjectIds.map(s => rowId("subject", s)))].map(subjectId => ({ op: "delete_map" as const, subjectId, notes: a.notes ?? "ask" })), a.mode),
+  }),
+  def({
+    name: "delete_map", title: "Delete a whole map", kind: "structural", destructive: true, scopes: ["knowledge:write"],
+    description: "DESTRUCTIVE. Only when the learner explicitly asked to delete a whole map (an imported map, a workspace, or a top-level subject's map). mapId is a workspace or top-level subject id from list_workspaces (\"workspace:…\" or \"subject:…\"). Everything in it goes, as delete_subject describes; one approval on Kivo, one restorable unit in Recently deleted for 30 days. Use mode 'preview' first and show the learner the tree in plain words.",
+    input: {
+      mapId: z.string().min(1).max(60),
+      notes: z.enum(["keep", "delete", "ask"]).optional().describe("What happens to its notes. Default 'ask': the learner chooses on the approval page."),
+      mode: z.enum(["preview", "apply"]),
+    },
+    handler: async (a, ctx) => {
+      const change = a.mapId.startsWith("workspace:")
+        ? { op: "delete_map" as const, workspaceId: rowId("workspace", a.mapId), notes: a.notes ?? "ask" }
+        : { op: "delete_map" as const, subjectId: rowId("subject", a.mapId), notes: a.notes ?? "ask" };
+      return mapDeletion(ctx, "delete_map", [change], a.mode);
+    },
+  }),
+  def({
     name: "move_note", title: "Move (refile) a note", kind: "structural", scopes: ["notes:write"],
     description: "Changes where an existing note is filed: another subject (subjectId/subjectName; null = filed under nothing) and/or topic. Refiling is reviewed: you get a preview and plan for the learner to approve, then execute_knowledge_changes.",
     input: { noteId: z.string().min(1).max(50), subjectId: z.string().max(50).nullable().optional(), subjectName: z.string().max(80).optional(), topicName: z.string().max(120).nullable().optional() },
@@ -582,16 +618,17 @@ export const TOOLS: ToolDef[] = [
   }),
   def({
     name: "build_knowledge_map", title: "Build or extend a Knowledge Map", kind: "structural", scopes: ["knowledge:read", "knowledge:write"],
-    description: "Builds or extends a subject's topic hierarchy from an outline you write (topics with children and optional explanations). Reuses the subject if it exists and every topic it already has (matched by name, left where it is); adds only what is missing, under the parent you gave. Use mode 'preview' first and show the learner; 'apply' runs small additions at once and returns a plan to approve for larger ones (over 12 items). Also lists the learner's notes that mention each topic, so you can propose links.",
+    description: "Builds or extends a subject's topic hierarchy from an outline you write (topics with children and optional explanations). Reuses the subject if it exists (also one named the same with \"(imported)\" or \"(restored)\": never a duplicate map unless newSubject) and every topic it already has (matched by name, left where it is); adds only what is missing, under the parent you gave. Use mode 'preview' first and show the learner; 'apply' runs small additions at once and returns a plan to approve for larger ones (over 12 items). Also lists the learner's notes that mention each topic, so you can propose links.",
     input: {
       subjectId: z.string().max(50).optional(), subjectName: z.string().trim().max(80).optional(), parentSubjectName: z.string().max(80).optional(),
       outline: z.array(outlineSchema).min(1).max(60).describe("Topics, each with optional children (up to 4 levels) and an optional explanation."),
       updateExplanations: z.boolean().optional().describe("Also write explanations onto topics that already exist (replacing theirs). Default: only new topics get one."),
+      newSubject: z.boolean().optional().describe("Make a separate new subject even though one with this name exists. Only when the learner explicitly asked for a separate copy; otherwise the existing subject is extended (no duplicate maps)."),
       mode: z.enum(["preview", "apply"]), idempotencyKey: idemArg,
     },
     handler: async (a, ctx) => {
       const st = await loadStudyStructure(ctx.learner.profileId);
-      const plan = planMapBuild(st, { subjectId: a.subjectId ? rowId("subject", a.subjectId) : undefined, subjectName: a.subjectName, parentSubjectName: a.parentSubjectName, outline: a.outline as OutlineNode[], updateExplanations: a.updateExplanations });
+      const plan = planMapBuild(st, { subjectId: a.subjectId ? rowId("subject", a.subjectId) : undefined, subjectName: a.subjectName, parentSubjectName: a.parentSubjectName, outline: a.outline as OutlineNode[], updateExplanations: a.updateExplanations, newSubject: a.newSubject });
       if (!plan.subject.name) return fail("invalid_input", plan.refused[0] ?? "Name the subject.");
       const names = [...plan.added.map(x => x.name), ...plan.reused.map(x => x.name)];
       const mentions = names.length ? await searchNoteBodies(ctx.learner.profileId, names.slice(0, 8), { take: 40, bodyMax: 0 }) : [];
@@ -890,6 +927,7 @@ export const TOOLS: ToolDef[] = [
         concepts: z.array(z.string().max(120)).max(20).optional(), relatedTo: z.array(z.string().max(200)).max(10).optional(),
       })).min(1).max(CAPTURE_ITEMS_MAX),
       subjectId: z.string().max(50).optional(), subjectName: z.string().max(80).optional(), createSubject: z.boolean().optional().describe("Create subjectName if the learner has no such subject (only when they asked for it)."),
+      newSubject: z.boolean().optional().describe("With createSubject: make a separate new subject even when one with this name exists (only when the learner explicitly asked). Otherwise items go into the existing subject."),
       topicName: z.string().max(120).optional(),
       source: z.object({ conversationTitle: z.string().max(200).optional(), conversationId: z.string().max(120).optional(), url: z.string().url().max(500).optional() }).optional(),
       mode: z.enum(["preview", "apply"]), idempotencyKey: idemArg,
@@ -901,7 +939,7 @@ export const TOOLS: ToolDef[] = [
       const found = await Promise.all(items.map(i => searchNoteBodies(l.profileId, [i.title, ...keyTerms(`${i.title} ${i.body}`, 4)], { take: 25, bodyMax: 60_000 })));
       const url = a.source?.url && /^https?:\/\//.test(a.source.url) ? a.source.url : undefined;
       const plan = planCapture({
-        items, structure: st, found, subjectId: a.subjectId ? rowId("subject", a.subjectId) : null, subjectName: a.subjectName ?? null, topicName: a.topicName ?? null, createSubject: a.createSubject,
+        items, structure: st, found, subjectId: a.subjectId ? rowId("subject", a.subjectId) : null, subjectName: a.subjectName ?? null, topicName: a.topicName ?? null, createSubject: a.createSubject, newSubject: a.newSubject,
         provenance: { client: l.clientName, conversationTitle: a.source?.conversationTitle, conversationId: a.source?.conversationId, sourceUrl: url, capturedAt: new Date().toISOString() },
       });
       if ((a.subjectName || a.subjectId) && !plan.target.subjectName) return fail("not_found", "The learner has no such subject. Use list_workspaces / get_workspace_structure, or set createSubject if they asked for a new one.");
@@ -929,7 +967,7 @@ export const TOOLS: ToolDef[] = [
   }),
   def({
     name: "preview_knowledge_changes", title: "Preview changes", kind: "read", scopes: ["notes:read", "knowledge:read"],
-    description: "Writes nothing. Checks a list of changes against the learner's records and returns what each would do, problems, and a plan id (valid 30 minutes) for execute_knowledge_changes. Use for anything bulk, restructuring or destructive; show the learner the summary and approveUrl. Change ops: add_subject, add_topics, describe_topic, rename_subject, rename_topic, move_subject, move_topic, remove_topic, remove_subject, create_note, append_to_note, insert_into_note, file_note, link_notes, delete_note.",
+    description: "Writes nothing. Checks a list of changes against the learner's records and returns what each would do, problems, and a plan id (valid 30 minutes) for execute_knowledge_changes. Use for anything bulk, restructuring or destructive; show the learner the summary and approveUrl. Change ops: add_subject, add_topics, describe_topic, rename_subject, rename_topic, move_subject, move_topic, remove_topic, remove_subject, create_note, append_to_note, insert_into_note, file_note, link_notes, delete_note, delete_map (a whole subject tree or workspace; prefer delete_subject / delete_map).",
     input: { changes: z.array(ChangeSchema).min(1).max(CHANGES_MAX) },
     handler: async (a, ctx) => {
       const p = await preview(previewCtx(ctx), a.changes as Change[]);
