@@ -513,3 +513,50 @@ export async function undoAutoDone(input: Changing & { itemId: unknown }): Promi
   if (!await write(input.profileId, clock.day, row, row.version, { items: next, intention: row.intention ?? null })) return refuse("stale", "Today's plan changed meanwhile. Try again.", await flow());
   return { ok: true, flow: await flow(), changed: [`${item.title} is back in today's plan.`], message: null };
 }
+
+// ── A deleted map's topics on the learner's days (2 Dec) ─────────────────────
+// A whole map deleted (workspaces.ts deleteMap) leaves a day's block on one of
+// its topics as a plain focus item under the same title: unlinked, never
+// removed, so the day, its time and its sessions stay. The links are kept with
+// the deleted map and put back on restore when the item is still as it was.
+export type FlowLink = { flowId: string; itemId: string; topicId: string; day: string; title: string };
+type FlowTx = Pick<typeof prisma, "novaDayFlow">;
+
+export async function unlinkTopicsIn(tx: FlowTx, profileId: string, topicIds: string[]): Promise<FlowLink[]> {
+  if (topicIds.length === 0) return [];
+  const going = new Set(topicIds);
+  const rows = await tx.novaDayFlow.findMany({ where: { profileId }, orderBy: { day: "desc" }, take: 60, select: { id: true, day: true, items: true } });
+  const out: FlowLink[] = [];
+  for (const r of rows) {
+    const items = (Array.isArray(r.items) ? r.items : []) as unknown as FlowItem[];
+    if (!items.some(i => i.kind === "topic" && i.topicId && going.has(i.topicId))) continue;
+    const next = items.map(i => {
+      if (i.kind !== "topic" || !i.topicId || !going.has(i.topicId)) return i;
+      out.push({ flowId: r.id, itemId: i.id, topicId: i.topicId, day: r.day, title: i.title });
+      return { ...i, kind: "focus" as const, topicId: null };
+    });
+    await tx.novaDayFlow.updateMany({ where: { id: r.id, profileId }, data: { items: next as never, version: { increment: 1 } } });
+  }
+  return out;
+}
+
+export async function relinkTopicsIn(tx: FlowTx & Pick<typeof prisma, "novaTopicMastery">, profileId: string, links: FlowLink[]): Promise<number> {
+  if (links.length === 0) return 0;
+  const back = new Set((await tx.novaTopicMastery.findMany({ where: { id: { in: links.map(l => l.topicId) }, subject: { profileId } }, select: { id: true } })).map(t => t.id));
+  let n = 0;
+  for (const flowId of [...new Set(links.map(l => l.flowId))]) {
+    const row = await tx.novaDayFlow.findFirst({ where: { id: flowId, profileId }, select: { items: true } });
+    if (!row) continue;
+    const mine = links.filter(l => l.flowId === flowId && back.has(l.topicId));
+    const items = (Array.isArray(row.items) ? row.items : []) as unknown as FlowItem[];
+    let changed = false;
+    const next = items.map(i => {
+      const l = mine.find(x => x.itemId === i.id);
+      if (!l || i.kind !== "focus" || i.topicId !== null) return i;
+      changed = true; n++;
+      return { ...i, kind: "topic" as const, topicId: l.topicId };
+    });
+    if (changed) await tx.novaDayFlow.updateMany({ where: { id: flowId, profileId }, data: { items: next as never, version: { increment: 1 } } });
+  }
+  return n;
+}

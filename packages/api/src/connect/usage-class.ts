@@ -26,6 +26,7 @@ const withFiles = (a: Record<string, unknown>) => 1 + len(a.images) + len(a.file
 export const MCP_TOOL_CLASS: Record<string, ToolClass> = {
   get_my_profile:            { kind: "read",  why: "profile and scopes" },
   list_workspaces:           { kind: "read",  why: "workspace list" },
+  find_duplicate_maps:       { kind: "read",  why: "lists likely duplicate maps; deletes nothing" },
   get_workspace_context:     { kind: "read",  why: "workspace, notes and map summary" },
   get_workspace_structure:   { kind: "read",  why: "subject/topic tree" },
   get_dashboard_summary:     { kind: "read",  why: "counts and recent items" },
@@ -56,7 +57,8 @@ export const MCP_TOOL_CLASS: Record<string, ToolClass> = {
   set_topic_status:          { kind: "write", why: "sets a topic not started / in progress / completed" },
   delete_note:               { kind: "write", why: "deletes a note (after approval)" },
   delete_subject:            { kind: "write", why: "deletes whole subjects with everything in them (after approval; preview mode stores a plan)", items: a => Math.max(1, len(a.subjectIds)) },
-  delete_map:                { kind: "write", why: "deletes a whole map (after approval; preview mode stores a plan)" },
+  delete_map:                { kind: "write", why: "deletes whole maps (after approval; preview mode stores a plan)", items: a => Math.max(1, len(a.mapIds)) },
+  clear_map:                 { kind: "write", why: "empties a map, keeping it (after approval; preview mode stores a plan)" },
   move_note:                 { kind: "write", why: "refiles a note (after approval)" },
   link_notes:                { kind: "write", why: "writes a [[link]] into a note" },
   add_knowledge_node:        { kind: "write", why: "creates a subject or topics", items: a => Math.max(1, len(a.topics)) },

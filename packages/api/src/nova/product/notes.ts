@@ -683,3 +683,10 @@ export async function putNoteBackIn(tx: NoteTx, profileId: string, n: NoteRowCop
   await tx.novaNote.create({ data: { id: n.id, profileId, subjectId: subject?.id ?? null, topicName: subject ? n.topicName : null, title: n.title, body: n.body, createdAt: new Date(n.createdAt) } });
   return true;
 }
+
+// How many notes are filed under each subject (2 Dec: telling maps apart,
+// map-identity.ts). Counts only; no text.
+export async function noteCountsBySubject(profileId: string): Promise<Map<string, number>> {
+  const rows = await prisma.novaNote.groupBy({ by: ["subjectId"], where: { profileId, subjectId: { not: null } }, _count: { _all: true } });
+  return new Map(rows.map(r => [r.subjectId as string, r._count._all]));
+}
