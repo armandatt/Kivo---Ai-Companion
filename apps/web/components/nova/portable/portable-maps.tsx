@@ -110,6 +110,10 @@ export function PortableMaps({ mode }: { mode: 'share' | 'import' }) {
 }
 
 // ── Import ──
+// The browser's timezone, for an account that has none stored yet (1 Dec):
+// importing never waits for setup, and plans need a day to count in.
+const browserZone = () => { try { return encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone ?? '') } catch { return '' } }
+
 export function ImportSection() {
   const input = useRef<HTMLInputElement>(null)
   const [file, setFile] = useState<File | null>(null)
@@ -126,7 +130,7 @@ export function ImportSection() {
     if (f.size > 50_000_000) { setState('error'); setMessage('That file is too large for a Kivo map (50 MB at most).'); return }
     setState('checking')
     try {
-      const res = await send('/api/nova/portable/import/preview', f)
+      const res = await send(`/api/nova/portable/import/preview?tz=${browserZone()}`, f)
       if (res.status === 401) { window.location.href = '/signin?from=/map/import'; return }
       const body = await res.json() as Preview | { ok: false; message: string; found?: 'map' | 'note' }
       if (!body.ok) { setState('error'); setMessage(body.message); setWrongKind(body.found === 'note'); return }
@@ -174,7 +178,7 @@ export function ImportSection() {
     if (!file) return
     setState('importing'); setMessage(null); setStage(null)
     try {
-      const res = await send(`/api/nova/portable/import${copy ? '?copy=1' : ''}`, file)
+      const res = await send(`/api/nova/portable/import?tz=${browserZone()}${copy ? '&copy=1' : ''}`, file)
       const body = await res.json() as ImportResult
       if (body.ok && body.status === 'complete') { land({ status: 'complete', jobId: body.jobId, rootSubjectId: body.rootSubjectId, rootSubjectIds: body.rootSubjectIds ?? [body.rootSubjectId], counts: body.counts }); if (body.already) setResult(body); return }
       if (body.ok && body.status === 'running') { await follow(body.jobId); return }
