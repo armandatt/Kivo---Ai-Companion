@@ -14,7 +14,7 @@ export interface MapForCompare { id: string; name: string; createdAt: string; to
 export interface DuplicatePair { a: string; b: string; reason: "same_name" | "same_topics"; share: number; older: string }
 
 const norm = (s: string) => s.normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase();
-export const baseMapName = (name: string) => norm(name).replace(/\s+\((?:imported|restored|copy)(?:\s+\d+)?\)$/, "").replace(/\s+\(\d+\)$/, "");
+export const baseMapName = (name: string) => norm(name).replace(/(?:\s+\((?:imported|restored|copy)(?:\s+\d+)?\)|\s+\(\d+\))+$/, "");
 
 /** The share of the smaller map's topic titles also found in the other (0 when either has too few). */
 export function topicShare(a: string[], b: string[]): number {

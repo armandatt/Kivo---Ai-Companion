@@ -6,6 +6,7 @@ describe("likely duplicate maps", () => {
     expect(baseMapName("IMD (imported 2)")).toBe("imd");
     expect(baseMapName("IMD (restored)")).toBe("imd");
     expect(baseMapName("IMD (2)")).toBe("imd");
+    expect(baseMapName("IMD (imported) (imported)")).toBe("imd");
     expect(baseMapName("Compiler Design")).toBe("compiler design");
   });
 

@@ -163,7 +163,7 @@ export function planSubjectNames(pkg: MapPackage, existing: Iterable<string>): R
 // left out, links are saved once by their own writer. The package that
 // remains is what is added, and runs through the same stages as any import.
 // Pure.
-const baseName = (n: string) => key(n.replace(/\s+\((?:imported|restored)(?:\s+\d+)?\)$/i, ""));
+const baseName = (n: string) => key(n.replace(/(?:\s+\((?:imported|restored)(?:\s+\d+)?\))+$/i, ""));
 
 export interface MergePlan {
   pkg: MapPackage; names: Record<string, string>; loose: string[];

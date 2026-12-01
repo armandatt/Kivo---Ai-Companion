@@ -95,7 +95,7 @@ export interface CapturePlan { decisions: ItemDecision[]; changes: Change[]; tar
 // maps): the same name, else the one subject whose name differs only by
 // "(imported)", "(restored)" or "(copy)". newSubject: the assistant asked
 // for a separate one; it gets a name of its own ("Name (2)"). Pure.
-const baseOf = (n: string) => key(n.replace(/\s+\((?:imported|restored|copy)(?:\s+\d+)?\)$/i, ""));
+const baseOf = (n: string) => key(n.replace(/(?:\s+\((?:imported|restored|copy)(?:\s+\d+)?\))+$/i, ""));
 export function sameSubject(st: StudyStructure, name: string): StudyStructure["subjects"][number] | null {
   const exact = subjectByName(st, name);
   if (exact) return exact;
