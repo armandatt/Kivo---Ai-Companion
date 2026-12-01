@@ -1,0 +1,143 @@
+[
+ {
+  "id": "01-os-concept",
+  "note": "os",
+  "type": "concept",
+  "message": "What is a deadlock?"
+ },
+ {
+  "id": "02-os-process",
+  "note": "os",
+  "type": "process",
+  "message": "How does the Banker's algorithm decide whether a state is safe?"
+ },
+ {
+  "id": "03-os-compare",
+  "note": "os",
+  "type": "comparison",
+  "message": "Compare paging and segmentation."
+ },
+ {
+  "id": "04-os-in-notes",
+  "note": "os",
+  "type": "in_notes",
+  "message": "What mnemonic did our professor give for the deadlock conditions?",
+  "mustContain": [
+   "Hostel"
+  ]
+ },
+ {
+  "id": "05-os-exam5",
+  "note": "os",
+  "type": "exam",
+  "marks": 5,
+  "message": "5-mark answer on deadlocks"
+ },
+ {
+  "id": "06-os-numerical",
+  "note": "os",
+  "type": "numerical",
+  "message": "Round robin with quantum 4: P1 (burst 10), P2 (burst 4), P3 (burst 6), all arrive at time 0 in that order. Find the average waiting time.",
+  "mustContain": [
+   "8.67|8.66|26/3|26 / 3"
+  ]
+ },
+ {
+  "id": "07-dsa-process-code",
+  "note": "dsa",
+  "type": "process",
+  "message": "Explain DFS step by step with Python code.",
+  "code": true
+ },
+ {
+  "id": "08-dsa-concept",
+  "note": "dsa",
+  "type": "concept",
+  "message": "Why does Dijkstra's algorithm fail with negative edge weights?"
+ },
+ {
+  "id": "09-dsa-in-notes",
+  "note": "dsa",
+  "type": "in_notes",
+  "message": "What rule did Prof. Rao give for choosing a shortest-path algorithm?",
+  "mustContain": [
+   "Bellman"
+  ]
+ },
+ {
+  "id": "10-dsa-exam10",
+  "note": "dsa",
+  "type": "exam",
+  "mode": "exam",
+  "marks": 10,
+  "message": "Graph traversal: BFS and DFS"
+ },
+ {
+  "id": "11-cn-compare",
+  "note": "cn",
+  "type": "comparison",
+  "message": "TCP vs UDP"
+ },
+ {
+  "id": "12-cn-process",
+  "note": "cn",
+  "type": "process",
+  "message": "Explain the TCP three-way handshake."
+ },
+ {
+  "id": "13-cn-not-in-notes",
+  "note": "cn",
+  "type": "not_in_notes",
+  "message": "How does QUIC achieve 0-RTT connection setup?"
+ },
+ {
+  "id": "14-dl-concept",
+  "note": "dl",
+  "type": "concept",
+  "message": "What is the vanishing gradient problem?"
+ },
+ {
+  "id": "15-dl-numerical",
+  "note": "dl",
+  "type": "numerical",
+  "message": "With learning rate 0.1, a weight of 0.5 and a gradient of 2, what is the weight after one gradient descent step?",
+  "mustContain": [
+   "0.3"
+  ]
+ },
+ {
+  "id": "16-dl-hinglish",
+  "note": "dl",
+  "type": "concept",
+  "language": "hinglish",
+  "message": "Backpropagation kya hota hai? Simple mein samjhao"
+ },
+ {
+  "id": "17-fin-numerical",
+  "note": "fin",
+  "type": "numerical",
+  "message": "What is the present value of ₹11,000 received in 2 years at 10% interest per year?",
+  "mustContain": [
+   "9,090|9090"
+  ]
+ },
+ {
+  "id": "18-fin-concept",
+  "note": "fin",
+  "type": "concept",
+  "message": "What is NPV and why does it matter?"
+ },
+ {
+  "id": "19-ent-hinglish",
+  "note": "ent",
+  "type": "comparison",
+  "language": "hinglish",
+  "message": "MVP aur prototype mein kya difference hai?"
+ },
+ {
+  "id": "20-ent-concept",
+  "note": "ent",
+  "type": "concept",
+  "message": "What is product-market fit?"
+ }
+]

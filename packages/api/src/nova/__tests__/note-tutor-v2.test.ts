@@ -12,7 +12,7 @@ jest.mock("@repo/db/client", () => ({ prisma: {} }));
 jest.mock("../../services/openai.service", () => ({ generateOpenAIText: jest.fn() }));
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const { citedIn, keepCitationsAsWritten, parseTutorRequest, readV2Answer, tutorOnNote } = require("../product/note-tutor") as typeof import("../product/note-tutor");
+const { citedIn, keepCitationsAsWritten, parseTutorRequest, readV2Answer, repairJsonEscapes, tutorOnNote } = require("../product/note-tutor") as typeof import("../product/note-tutor");
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { liveStrings, TUTOR_LIVE_KEYS } = require("../product/reply-stream") as typeof import("../product/reply-stream");
 import type { NoteSources } from "../product/notes";
@@ -73,6 +73,13 @@ describe("the answer is checked", () => {
     expect(readV2Answer("no json", "explain", sources, blocks, [], null)).toBeNull();
     expect(readV2Answer(v2({ markdown: "" }), "explain", sources, blocks, [], null)).toBeNull();
     expect(readV2Answer(v2({ markdown: "", editRequest: true }), "explain", sources, blocks, [], null)).toMatchObject({ editRequest: true, sections: [] });
+  });
+
+  it("LaTeX written with single backslashes in the JSON survives; JSON's own escapes are kept", () => {
+    const raw = String.raw`{"markdown": "$\frac{a}{b}$, $a \times b$, $\log n$\nnext, \\theta ok, \"q\""}`;
+    const out = readV2Answer(raw, "explain", sources, blocks, [], null)!;
+    expect(out.sections[0]!.text).toBe(String.raw`$\frac{a}{b}$, $a \times b$, $\log n$` + "\nnext, " + String.raw`\theta ok, "q"`);
+    expect(repairJsonEscapes(String.raw`{"a":"\u00e9\t"}`)).toBe(String.raw`{"a":"\u00e9\t"}`);
   });
 
   it("the live words are the answer, never an exercise's expected answer", () => {

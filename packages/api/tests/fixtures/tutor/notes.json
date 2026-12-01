@@ -1,0 +1,64 @@
+{
+ "os": {
+  "subject": "Operating Systems",
+  "topics": [
+   "Deadlocks",
+   "CPU Scheduling",
+   "Memory Management"
+  ],
+  "topic": "Deadlocks",
+  "title": "OS notes · Deadlocks and scheduling",
+  "body": "# Deadlocks\n\nA deadlock is when a set of processes are all blocked, each waiting for a resource held by another process in the set.\n\n## Four necessary conditions (Coffman)\n\n1. Mutual exclusion: a resource is held by one process at a time.\n2. Hold and wait: a process holds one resource while waiting for another.\n3. No preemption: a resource can't be taken away, only released.\n4. Circular wait: P1 waits for P2, P2 for P3 … Pn for P1.\n\nProf. Iyer's mnemonic for the four conditions: **\"My Hostel Never Closes\"** (Mutual exclusion, Hold and wait, No preemption, Circular wait). All four must hold at once.\n\n## Handling deadlocks\n\n- Prevention: break one of the four conditions (e.g. order resources to stop circular wait).\n- Avoidance: Banker's algorithm. Before granting a request, check the new state is safe.\n- Detection and recovery: build a wait-for graph, look for a cycle, then kill a process or preempt.\n\n## Banker's algorithm\n\nNeed = Max − Allocation. A state is safe if there is some order (a safe sequence) in which every process can get its Need from Available, finish, and give back its Allocation. Work starts as Available; Finish[i] starts false.\n\n# CPU Scheduling\n\n- FCFS: first come first served, convoy effect.\n- SJF: shortest job first, optimal average waiting time but needs burst times.\n- Round Robin: each process gets a time quantum q in turn; good response time.\n\nWaiting time = turnaround time − burst time. Turnaround = completion − arrival."
+ },
+ "dsa": {
+  "subject": "Data Structures",
+  "topics": [
+   "Graphs",
+   "Recursion",
+   "Trees"
+  ],
+  "topic": "Graphs",
+  "title": "DSA notes · Graphs",
+  "body": "# Graphs\n\nA graph G = (V, E). Stored as an adjacency list (O(V + E) space) or an adjacency matrix (O(V²)).\n\n## BFS\n\nUses a queue. Visits level by level. Gives shortest paths in an unweighted graph. O(V + E).\n\n## DFS\n\nUses a stack (or recursion). Goes deep first, then backtracks. Used for cycle detection, topological sort, connected components. O(V + E).\n\nProf. Rao's rule: **\"No weights? BFS. Weights, none negative? Dijkstra. Negative weights? Bellman-Ford.\"**\n\n## Dijkstra\n\nGreedy: repeatedly pick the unvisited vertex with the smallest distance and relax its edges. With a binary heap: O((V + E) log V). Fails with negative edge weights."
+ },
+ "cn": {
+  "subject": "Computer Networks",
+  "topics": [
+   "Transport Layer",
+   "Network Layer"
+  ],
+  "topic": "Transport Layer",
+  "title": "CN notes · Transport layer",
+  "body": "# Transport layer\n\nGives process-to-process delivery using port numbers.\n\n## TCP\n\nConnection-oriented, reliable, in-order delivery, flow control (receiver window) and congestion control. Connection set up with a three-way handshake: SYN, SYN-ACK, ACK.\n\nCongestion control: slow start doubles cwnd every RTT until ssthresh, then congestion avoidance adds 1 MSS per RTT. On loss, ssthresh = cwnd/2.\n\n## UDP\n\nConnectionless, no reliability or ordering, 8-byte header. Used for DNS, video calls, games: speed over reliability."
+ },
+ "dl": {
+  "subject": "Deep Learning",
+  "topics": [
+   "Neural Networks",
+   "Optimisation"
+  ],
+  "topic": "Neural Networks",
+  "title": "DL notes · Neural networks",
+  "body": "# Neural networks\n\nA neuron computes z = w·x + b, then an activation a = f(z).\n\n## Backpropagation\n\nThe chain rule applied backwards through the network: compute the loss, then ∂L/∂w for every weight layer by layer from the output.\n\n## Gradient descent\n\nUpdate: $w \\leftarrow w - \\eta \\frac{\\partial L}{\\partial w}$ where η is the learning rate.\n\n## Vanishing gradients\n\nWith sigmoid/tanh, derivatives are < 1, so multiplying many of them in deep networks makes early-layer gradients tiny. ReLU, good initialisation (He/Xavier), batch norm and residual connections help."
+ },
+ "fin": {
+  "subject": "Corporate Finance",
+  "topics": [
+   "Time Value of Money",
+   "Capital Budgeting"
+  ],
+  "topic": "Time Value of Money",
+  "title": "Finance notes · Time value of money",
+  "body": "# Time value of money\n\nMoney today is worth more than the same money later, because it can earn interest.\n\n- Future value: $FV = PV(1 + r)^n$\n- Present value: $PV = \\frac{FV}{(1 + r)^n}$\n\n# Capital budgeting\n\nNPV = sum of discounted cash flows − initial investment. Accept a project if NPV > 0."
+ },
+ "ent": {
+  "subject": "Entrepreneurship",
+  "topics": [
+   "Lean Startup",
+   "Business Models"
+  ],
+  "topic": "Lean Startup",
+  "title": "Entrepreneurship notes · Lean startup",
+  "body": "# Lean startup\n\nBuild → Measure → Learn loop. Start with the riskiest assumption.\n\n## MVP\n\nMinimum viable product: the smallest thing you can put in front of real customers to test a hypothesis and learn. Not a half-built product.\n\n## Customer interviews\n\nOur course's three interview questions: (1) Tell me about the last time you faced this problem. (2) What did you do about it? (3) What did that cost you?\n\n## Pivot\n\nA structured change of one part of the strategy (customer, problem, channel) based on what you learned."
+ }
+}

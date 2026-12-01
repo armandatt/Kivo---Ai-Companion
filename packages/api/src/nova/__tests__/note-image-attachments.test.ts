@@ -14,6 +14,9 @@ import { join } from "node:path";
 
 jest.mock("@repo/db/client", () => ({ prisma: {} }));
 jest.mock("../../services/openai.service", () => ({ generateOpenAIText: jest.fn() }));
+
+// These hold the v1 tutor (NOVA_TUTOR_V2=off); v2 is note-tutor-v2.test.ts.
+process.env.NOVA_TUTOR_V2 = "off";
 const { tutorOnNote } = require("../product/note-tutor") as typeof import("../product/note-tutor");
 
 const A = "cimgaaaaaaaa01", B = "cimgbbbbbbbb02", C = "cimgcccccccc03", OTHER = "cimgzzzzzzzz99";

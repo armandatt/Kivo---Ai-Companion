@@ -540,13 +540,42 @@ export function citedIn(text: string, ids: string[]): string[] {
 
 export const ANSWER_MAX = 12_000;
 
+// LaTeX in a JSON string is easy to get wrong: "\frac" written with one
+// backslash is a form feed and "rac", "\log" is not JSON at all. Before
+// parsing, a single backslash that starts a LaTeX command (or that JSON
+// cannot read) is doubled, so the maths survives; anything JSON reads as
+// intended is left. Character by character (no regex, SKILL.md).
+const LATEX_AFTER_ESCAPE = ["frac", "dfrac", "times", "theta", "tau", "text", "textbf", "textit", "tfrac", "beta", "bar", "binom", "boldsymbol", "bmod", "neq", "nabla", "nu ", "rho", "rightarrow", "right", "forall", "tan", "tanh", "triangle", "top", "rangle"];
+export function repairJsonEscapes(raw: string): string {
+  let out = "";
+  let inString = false;
+  for (let i = 0; i < raw.length; i++) {
+    const c = raw[i]!;
+    if (!inString) { if (c === '"') inString = true; out += c; continue; }
+    if (c === '"') { inString = false; out += c; continue; }
+    if (c !== "\\") { out += c; continue; }
+    const next = raw[i + 1] ?? "";
+    if (next === "\\" || next === '"' || next === "/" || next === "u") { out += c + next; i++; continue; }
+    if ("bfnrt".includes(next) && next !== "" && LATEX_AFTER_ESCAPE.some(cmd => raw.startsWith(cmd, i + 1) && !isLetter(raw[i + 1 + cmd.trimEnd().length]))) { out += "\\\\"; continue; }
+    if ("bfnrt".includes(next) && next !== "") { out += c + next; i++; continue; }
+    out += "\\\\";
+  }
+  return out;
+}
+const isLetter = (c: string | undefined) => !!c && ((c >= "a" && c <= "z") || (c >= "A" && c <= "Z"));
+function parseModelJson(raw: string): Record<string, unknown> | null {
+  const start = raw.indexOf("{"), end = raw.lastIndexOf("}");
+  if (start === -1 || end <= start) return null;
+  const body = raw.slice(start, end + 1);
+  try { return JSON.parse(repairJsonEscapes(body)) as Record<string, unknown>; } catch { /* below */ }
+  try { return JSON.parse(body) as Record<string, unknown>; } catch { return null; }
+}
+
 export function readV2Answer(
   raw: string, mode: TutorMode, sources: NoteAssistSource[], given: NoteBlock[], standing: StandingTopic[], marks: ExamMarks | null,
 ): (Pick<TutorReply, "sections" | "followUps" | "notInSources" | "editRequest" | "place" | "cited" | "examMarks" | "refresher">) | null {
-  const start = raw.indexOf("{"), end = raw.lastIndexOf("}");
-  if (start === -1 || end <= start) return null;
-  let p: Record<string, unknown>;
-  try { p = JSON.parse(raw.slice(start, end + 1)) as Record<string, unknown>; } catch { return null; }
+  const p = parseModelJson(raw);
+  if (!p) return null;
   const ids = sources.map(s => s.id);
   const editRequest = p.editRequest === true && mode === "explain";
   let answer = typeof p.markdown === "string" ? withoutMarkers(keepCitationsAsWritten(p.markdown, new Set(ids))).trim().slice(0, ANSWER_MAX) : "";
@@ -648,14 +677,19 @@ export async function tutorOnNote(
       ? await (options.loadStanding ?? standingFor)(profileId, material.note.subjectId, material.note.topicName).catch(() => [])
       : [];
     const task = request.mode === "exam" ? examTask(request.marks ?? 5) : ANSWER_TASK[request.mode]!;
+    const startedAt = Date.now();
     try {
-      const reply = await generate({
+      const call = () => generate({
         model: "gpt-4o", systemInstruction: SYSTEM_V2,
         prompt: `${surfaceLanguageLine(options.language ?? null)}\n\n${tutorPrompt(request, sources, texts, { subjectName: material.note.subjectName, topicName: material.note.topicName, partial: window.partial, passage, paper, imagesGone: gone, task, standing })}`,
         maxOutputTokens: request.mode === "exam" && request.marks === 10 ? 3_200 : request.mode === "deeper" ? 2_600 : 2_000, json: true, effort: tutorEffort(),
         ...(attachments.length ? { attachments, deadlineMs: TUTOR_FILES_DEADLINE_MS } : { deadlineMs: TUTOR_DEADLINE_MS + 10_000 }),
       });
-      const parts = readV2Answer(typeof reply === "string" ? reply : "", request.mode, sources, window.blocks, standing, request.marks);
+      const read = async () => { const reply = await call(); return readV2Answer(typeof reply === "string" ? reply : "", request.mode, sources, window.blocks, standing, request.marks); };
+      // A reply that cannot be read is asked for once more, if there is time
+      // (a reading call writes nothing, so a retry changes nothing twice).
+      let parts = await read();
+      if (!parts && Date.now() - startedAt < 15_000) parts = await read();
       if (!parts) {
         const f = unreadableReply();
         logModelFailure("notes_tutor", request.mode, f, { noteChars: material.note.body.length, partial: window.partial });

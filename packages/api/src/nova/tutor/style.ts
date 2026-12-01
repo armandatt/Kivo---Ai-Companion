@@ -84,10 +84,10 @@ export const EXAM_GUIDE = `Exam answers (when asked for marks): ${EXAM_MARKS_LIN
 function EXAM_MARKS_LINE() { return ([2, 5, 10] as ExamMarks[]).map(m => EXAM_SHAPE[m]).join(" "); }
 
 // Where the learner stands (item 7): one offer at most, never a lecture.
-export const STANDING_RULE = "STANDING lists topics in this subject that are Shaky or not started for the learner. If the question directly builds on one of them (it is a prerequisite for understanding the answer), set refresher to that topic's name exactly as listed; otherwise null. Never mention their progress, strength or what they have studied in the answer itself: the page offers the refresher.";
+export const STANDING_RULE = "STANDING lists topics in this subject that are Shaky or not started for the learner. If the question directly builds on one of them (a prerequisite the answer depends on, never the topic the question itself is about), set refresher to that topic's name exactly as listed; otherwise null. Never mention their progress, strength or what they have studied in the answer itself: the page offers the refresher.";
 
 // The reply, for the answer modes.
-export const ANSWER_SCHEMA = `Reply with one JSON object only, every key present:
+export const ANSWER_SCHEMA = `Reply with one JSON object only, every key present. It must be valid JSON: inside strings, write every LaTeX backslash doubled ("\\\\frac", "\\\\times") and newlines as \\n.
 {"markdown": string (the Markdown answer),
  "refs": ["b3"] (the blocks of S1 the answer rests on, one to three; [] if none),
  "notInSources": boolean,
