@@ -65,7 +65,7 @@ export async function previewMapDeletionChange(profileId: string, c: MapDeletion
   return scope ? { ok: true, scope } : { ok: false, message: "That subject or workspace isn't one of the learner's (or is gone already)." };
 }
 
-export async function applyMapDeletionChange(profileId: string, c: MapDeletionChange, chosen?: NotesChoice | null, now = new Date()): Promise<{ ok: true; scope: DeletionScope; trashId: string | null; unlinkedBlocks: Array<{ day: string; title: string }> } | { ok: false; gone?: boolean; message: string }> {
+export async function applyMapDeletionChange(profileId: string, c: MapDeletionChange, chosen?: NotesChoice | null, now = new Date()): Promise<{ ok: true; scope: DeletionScope; trashId: string | null; unlinkedBlocks: Array<{ day: string; title: string; removed: boolean }> } | { ok: false; gone?: boolean; message: string }> {
   const target = targetOf(c);
   const chat = await chatOf(profileId);
   if (!target || !chat) return { ok: false, message: "That map can't be deleted." };
