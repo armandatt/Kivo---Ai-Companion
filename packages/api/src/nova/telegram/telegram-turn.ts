@@ -14,6 +14,7 @@
 // anything between updates in process memory. What must survive a restart
 // (the open prompt, the turn lease, the limits) is in Postgres.
 
+import { progressFacts } from "../product/planning-snapshot";
 import { prisma } from "@repo/db/client";
 import { checkRateLimit } from "../../services/rateLimit.service";
 import { checkRate } from "../../rate-limits/engine";
@@ -618,6 +619,9 @@ export async function handleNovaTelegramEvent(event: Event, deps: TelegramDeps):
       const happened = acted === null || acted.operation.ok;
       const generate = decision.generate && happened && await spendModelCall(profile.id, "response", day, await factor());
       const explaining = decision.action.type === "explain";
+      // Progress questions are answered from the learner's record (planner v2).
+      const progress = interaction.kind === "status_request" || interaction.kind === "learner_question" || understanding.intent === "progress_check"
+        ? await progressFacts(ctx.profileId, now).catch(() => [] as string[]) : [];
       const english  = plain || (explaining ? say().explainFallback : say().converseFallback);
       // The reply, whoever words it: these buttons, this link.
       const shell = (text: string): TelegramReply => ({ ...(reply ?? {}), text });
@@ -644,7 +648,7 @@ export async function handleNovaTelegramEvent(event: Event, deps: TelegramDeps):
           awaitPersistence: true,
           sessionCommands:  "surface",
           respond:          deps.respond,
-          focus:            { needs: interaction.needs, facts: acted?.facts, ...(explaining ? { mode: "explain" as const } : {}) },
+          focus:            { needs: interaction.needs, facts: [...(acted?.facts ?? []), ...progress], ...(explaining ? { mode: "explain" as const } : {}) },
           ...(generate
             ? {
                 responseFallback: fallback,

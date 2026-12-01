@@ -1,0 +1,73 @@
+{
+  "about": "Finishes 25-min blocks, abandons 60-min ones: blocks of about 25.",
+  "learner": {
+    "name": "Dev",
+    "subjects": [
+      {
+        "name": "Chem",
+        "topics": [
+          "Bonds",
+          "Acids",
+          "Kinetics",
+          "Organic"
+        ]
+      }
+    ],
+    "status": {
+      "Chem/Bonds": {
+        "status": "in_progress",
+        "daysAgo": 1
+      }
+    },
+    "sessions": [
+      {
+        "daysAgo": 1,
+        "minutes": 25,
+        "planned": 25
+      },
+      {
+        "daysAgo": 2,
+        "minutes": 25,
+        "planned": 25
+      },
+      {
+        "daysAgo": 3,
+        "minutes": 26,
+        "planned": 25
+      },
+      {
+        "daysAgo": 4,
+        "minutes": 25,
+        "planned": 25
+      },
+      {
+        "daysAgo": 5,
+        "minutes": 25,
+        "planned": 25
+      },
+      {
+        "daysAgo": 6,
+        "minutes": 18,
+        "planned": 60,
+        "abandoned": true
+      },
+      {
+        "daysAgo": 8,
+        "minutes": 22,
+        "planned": 60,
+        "abandoned": true
+      },
+      {
+        "daysAgo": 9,
+        "minutes": 15,
+        "planned": 60,
+        "abandoned": true
+      }
+    ]
+  },
+  "expect": {
+    "kind": "plan",
+    "topicMinutesMax": 30,
+    "budgetRespected": true
+  }
+}

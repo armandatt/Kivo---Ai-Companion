@@ -80,10 +80,11 @@ export function applyFlowOps(start: FlowState, ops: FlowOp[], ctx: ApplyContext)
   const touched = new Set<string>();
   const fail = (index: number, message: string): ApplyResult => ({ ok: false, index, message });
   const find = (id: unknown) => (typeof id === "string" ? items.findIndex(i => i.id === id) : -1);
-  const make = (r: Resolved, minutes: number | null | undefined): FlowItem => ({
+  const make = (r: Resolved, minutes: number | null | undefined, reason?: unknown): FlowItem => ({
     id: ctx.newId(), kind: r.kind, taskId: r.taskId, topicId: r.topicId, title: oneLine(r.title, FLOW_TITLE_MAX) || "Focus",
     subjectName: r.subjectName, topicName: r.topicName, minutes: minutes === undefined ? r.minutes : minutes,
     status: "planned", at: null, sessionId: null, addedBy: ctx.by,
+    ...(typeof reason === "string" && reason.trim() ? { reason: oneLine(reason, 140) } : {}),
   });
 
   for (let n = 0; n < ops.length; n++) {
@@ -103,7 +104,7 @@ export function applyFlowOps(start: FlowState, ops: FlowOp[], ctx: ApplyContext)
           if (op.op === "add") { changed.push(`${items[dup]!.title} is already in today's flow.`); touched.add(items[dup]!.id); continue; }
           return fail(n, `${items[dup]!.title} is already in today's flow.`);
         }
-        const item = make(r, minutes);
+        const item = make(r, minutes, (op.item as { reason?: unknown }).reason);
         if (op.op === "replace") {
           const was = items[at]!;
           items[at] = item;
@@ -420,7 +421,7 @@ export function previewOf(before: FlowItem[], after: FlowItem[]): { items: Previ
     const change: PreviewItem["change"] = !old ? "added"
       : old.minutes !== i.minutes || old.status !== i.status || old.at !== i.at ? "changed"
       : relBefore.indexOf(i.id) !== relAfter.indexOf(i.id) ? "moved" : "same";
-    return { id: i.id, title: i.title, kind: i.kind, subjectName: i.subjectName, minutes: i.minutes, status: i.status, change };
+    return { id: i.id, title: i.title, kind: i.kind, subjectName: i.subjectName, minutes: i.minutes, status: i.status, change, ...(i.reason ? { reason: i.reason } : {}) };
   });
   const now = new Set(after.map(i => i.id));
   return {

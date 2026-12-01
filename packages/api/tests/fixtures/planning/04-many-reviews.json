@@ -1,0 +1,97 @@
+{
+  "about": "Many due reviews, no deadlines: reviews first, capped share, most faded first.",
+  "learner": {
+    "name": "Arjun",
+    "dailyMinutes": 100,
+    "subjects": [
+      {
+        "name": "Maths",
+        "topics": [
+          "Limits",
+          "Derivatives",
+          "Integrals",
+          "Series",
+          "Vectors",
+          "Matrices",
+          "New A",
+          "New B"
+        ]
+      }
+    ],
+    "status": {
+      "Maths/Limits": {
+        "status": "completed",
+        "daysAgo": 20
+      },
+      "Maths/Derivatives": {
+        "status": "completed",
+        "daysAgo": 18
+      },
+      "Maths/Integrals": {
+        "status": "completed",
+        "daysAgo": 16
+      },
+      "Maths/Series": {
+        "status": "completed",
+        "daysAgo": 14
+      },
+      "Maths/Vectors": {
+        "status": "completed",
+        "daysAgo": 12
+      },
+      "Maths/Matrices": {
+        "status": "completed",
+        "daysAgo": 10
+      }
+    },
+    "sessions": [
+      {
+        "topic": "Maths/Limits",
+        "daysAgo": 20,
+        "minutes": 30,
+        "outcome": "okay"
+      },
+      {
+        "topic": "Maths/Derivatives",
+        "daysAgo": 18,
+        "minutes": 30,
+        "outcome": "okay"
+      },
+      {
+        "topic": "Maths/Integrals",
+        "daysAgo": 16,
+        "minutes": 30,
+        "outcome": "okay"
+      },
+      {
+        "topic": "Maths/Series",
+        "daysAgo": 14,
+        "minutes": 30,
+        "outcome": "okay"
+      },
+      {
+        "topic": "Maths/Vectors",
+        "daysAgo": 12,
+        "minutes": 30,
+        "outcome": "okay"
+      },
+      {
+        "topic": "Maths/Matrices",
+        "daysAgo": 10,
+        "minutes": 30,
+        "outcome": "okay"
+      }
+    ]
+  },
+  "expect": {
+    "kind": "plan",
+    "reviewShareMax": 0.4,
+    "hasReview": true,
+    "mostFadedReviewIn": [
+      "Limits",
+      "Derivatives",
+      "Integrals"
+    ],
+    "budgetRespected": true
+  }
+}

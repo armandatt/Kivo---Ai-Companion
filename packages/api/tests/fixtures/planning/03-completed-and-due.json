@@ -1,0 +1,37 @@
+{
+  "about": "A completed topic whose review is due comes back only as a review.",
+  "learner": {
+    "name": "Meera",
+    "subjects": [
+      {
+        "name": "CN",
+        "topics": [
+          "TCP",
+          "Routing",
+          "DNS"
+        ]
+      }
+    ],
+    "status": {
+      "CN/TCP": {
+        "status": "completed",
+        "daysAgo": 10
+      }
+    },
+    "sessions": [
+      {
+        "topic": "CN/TCP",
+        "daysAgo": 10,
+        "minutes": 30,
+        "outcome": "okay"
+      }
+    ]
+  },
+  "expect": {
+    "kind": "plan",
+    "onlyAsReview": [
+      "TCP"
+    ],
+    "budgetRespected": true
+  }
+}

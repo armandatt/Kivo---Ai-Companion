@@ -320,7 +320,7 @@ test("REGRESSION item 12: Propose a plan never comes back thin, asks nothing, an
   // The model fails: a plan from the ranking alone.
   const failed = await askCopilot(L.profileId, L.id, { message: "x", version: v, proposePlan: true }, (async () => { throw new Error("down") }) as never);
   assert.ok(failed.ok && failed.pending && failed.pending.ops.length >= 3, JSON.stringify(failed).slice(0, 300));
-  assert.match(failed.ok ? failed.reply : "", /Assignment 3, because it's due today/);
+  assert.match(failed.ok ? failed.reply : "", /Assignment 3 \(Due today\)/);
   assert.equal((await loadDayFlow(L.profileId, L.id)).version, v, "nothing written");
 });
 
@@ -408,11 +408,11 @@ test("session reducer: 15 of 25 min stays; meeting 25 finishes the task once, wi
   assert.equal((await prisma.novaDayFlow.findFirst({ where: { profileId: L.profileId } }))!.version, v, "nothing written the second time");
 
   // Undo: the task and the item come back.
-  const undone = await undoAutoDone({ ...base, itemId });
+  const undone = await undoAutoDone({ ...base, version: 0, itemId });
   assert.ok(undone.ok, JSON.stringify(undone));
   assert.equal(undone.flow.items[0]!.status, "planned");
   assert.notEqual((await listTasks(L.profileId)).tasks.find(t => t.id === L.taskId)!.status, "done");
-  assert.equal((await undoAutoDone({ ...base, itemId })).ok, false, "undone once");
+  assert.equal((await undoAutoDone({ ...base, version: 0, itemId })).ok, false, "undone once");
 });
 
 test("session reducer: a task with no planned time stays where it is; Study more on a done item keeps it done", async () => {

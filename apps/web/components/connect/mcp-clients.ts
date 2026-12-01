@@ -83,6 +83,10 @@ export const MCP_TOOLS: Array<{ group: string; items: Array<[name: string, what:
     ['get_workspace_context', 'One workspace: its subjects, topics and recent notes', 'read'],
     ['get_workspace_structure', 'The subject and topic outline of a workspace', 'read'],
     ['get_dashboard_summary', 'Counts and recent activity across your knowledge', 'read'],
+    ['get_topic_progress', 'Each topic’s status, memory strength and next review', 'read'],
+    ['get_recent_status_changes', 'What you last completed or started, and when', 'read'],
+    ['get_due_reviews', 'Topics due for review, most faded first', 'read'],
+    ['propose_day_plan', 'A plan for today from your record, as a proposal: nothing is added', 'read'],
     ['summarize_workspace', 'A summary of a workspace’s material', 'read'],
   ] },
   { group: 'Notes', items: [

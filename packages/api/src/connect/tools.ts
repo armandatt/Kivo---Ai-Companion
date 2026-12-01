@@ -6,6 +6,8 @@
 // arguments. Every write goes through changes.ts or plans.ts, so through
 // Kivo's own writers. Reference: docs/integrations/KIVO_CONNECT_TOOL_REFERENCE.md.
 
+import { getDueReviews, getRecentStatusChanges, getTopicProgress } from "../nova/product/learner-state";
+import { buildPlanningSnapshot } from "../nova/product/planning-snapshot";
 import { loadTrust } from "./trust";
 import { recordActivity } from "./activity";
 import { z } from "zod";
@@ -966,6 +968,39 @@ export const TOOLS: ToolDef[] = [
       return ok({ approval: status, ...rest });
     },
   }),
+  // ── The learner's state (1 Dec, planner v2): the same reads Nova plans from ──
+  {
+    name: "get_topic_progress", title: "Topic progress", kind: "read", scopes: ["knowledge:read"],
+    description: "Read-only. The learner's topics with where each stands: status they set (not_started / in_progress / completed) and when, memory strength (how likely they are to remember it today, an estimate from their own sessions and ratings) with its label, next review, review due, sessions and minutes. Filter by subject name, status, or due reviews only.",
+    input: { subject: z.string().max(120).optional(), status: z.enum(["not_started", "in_progress", "completed"]).optional(), dueOnly: z.boolean().optional(), limit: z.number().int().min(1).max(100).optional() },
+    handler: async (a, ctx) => {
+      const rows = await getTopicProgress(ctx.learner.profileId, { subjectName: a.subject, status: a.status, due: a.dueOnly, limit: a.limit ?? 40 });
+      return ok({ topics: rows.filter(t => t.studiable).map(t => ({ id: `topic:${t.id}`, name: t.name, subject: t.subject, status: t.status, statusChangedAt: t.statusChangedAt, memoryStrength: t.memory?.percent ?? null, label: t.memory?.label ?? null, earlyEstimate: t.memory?.early ?? false, nextReviewAt: t.memory?.nextReviewAt ?? null, reviewDue: t.reviewDue, sessions: t.sessions, minutes: t.minutes, lastStudiedAt: t.lastStudiedAt })) });
+    },
+  },
+  {
+    name: "get_recent_status_changes", title: "Recent status changes", kind: "read", scopes: ["knowledge:read"],
+    description: "Read-only. The learner's latest topic status changes, newest first (e.g. what they last completed, and when). An empty list means they have not marked any topic: say so, don't guess.",
+    input: { limit: z.number().int().min(1).max(50).optional(), status: z.enum(["not_started", "in_progress", "completed"]).optional(), sinceDays: z.number().int().min(1).max(365).optional() },
+    handler: async (a, ctx) => ok({ changes: (await getRecentStatusChanges(ctx.learner.profileId, { limit: a.limit ?? 10, status: a.status, since: a.sinceDays ? new Date(Date.now() - a.sinceDays * 86_400_000) : undefined })).map(c => ({ topicId: `topic:${c.topicId}`, topic: c.topic, subject: c.subject, status: c.status, at: c.at })) }),
+  },
+  {
+    name: "get_due_reviews", title: "Reviews due", kind: "read", scopes: ["knowledge:read"],
+    description: "Read-only. Topics whose review is due or overdue by memory strength, most faded first, with the strength and when it was last studied.",
+    input: { limit: z.number().int().min(1).max(30).optional() },
+    handler: async (a, ctx) => ok({ reviews: (await getDueReviews(ctx.learner.profileId, new Date(), a.limit ?? 10)).map(t => ({ id: `topic:${t.id}`, name: t.name, subject: t.subject, memoryStrength: t.memory?.percent ?? null, label: t.memory?.label ?? null, lastStudiedAt: t.lastStudiedAt, status: t.status })) }),
+  },
+  {
+    name: "propose_day_plan", title: "Propose today's plan", kind: "read", scopes: ["knowledge:read"],
+    description: "Read-only: a PROPOSAL, nothing is added to the learner's day. Kivo's planner ranks their reviews due, topics in progress, topics pushed by a near exam and open tasks, and fits them to their free time today (their working hours, focus cap and calendar). Each item has a reason from their record. Show it to them; they apply it on Kivo's Today page (todayUrl).",
+    input: {},
+    handler: async (_a, ctx) => {
+      const s = await buildPlanningSnapshot(ctx.learner.profileId, ctx.learner.platformChatId);
+      return ok({ day: s.day, freeMinutes: s.inputs.budget, plannedMinutes: s.draft.minutes, breaks: s.draft.breaks, note: s.draft.note,
+        items: s.draft.items.map(c => ({ ref: `${c.kind}:${c.id}`, title: c.title, subject: c.subject, kind: c.role, minutes: c.minutes, reason: c.reason, examCritical: c.critical })),
+        todayUrl: `${ctx.origin}/home`, applied: false });
+    },
+  },
 ];
 
 

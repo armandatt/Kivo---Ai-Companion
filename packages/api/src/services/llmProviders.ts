@@ -17,6 +17,9 @@ export interface LlmRequest {
   systemInstruction?: string;
   maxOutputTokens?:   number;
   model?:             string;   // the model the caller asked for (an OpenAI name)
+  // Claude's effort for this one call (planner v2's plan generation,
+  // NOVA_PLAN_EFFORT); absent: the tier's own (ANTHROPIC_EFFORT_FAST/_MAIN).
+  effort?:            ClaudeEffort;
   // The longest the caller will wait for an answer, across every attempt and
   // every pause between attempts. Absent: the provider's own timeouts and
   // retries apply. A chat turn sets it so a slow or rate-limited provider

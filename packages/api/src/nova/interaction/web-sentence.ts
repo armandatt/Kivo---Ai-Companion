@@ -11,6 +11,7 @@
 // Telegram, and so do the two things a learner confirms in words: saving
 // what they said about their term, and adding an exam.
 
+import { progressFacts } from "../product/planning-snapshot";
 import { loadMapFacts } from "../product/map-context";
 import { prisma } from "@repo/db/client";
 import { loadConversationHistory, loadHeldLanguage, loadReplyLanguage, saveAssistantMessage, saveUserMessage } from "../adapters/conversation-adapter";
@@ -185,7 +186,11 @@ export async function runWebSentence(input: WebSentenceInput): Promise<WebSenten
   }
 
   const explaining = decision.action.type === "explain";
-  const facts = [...(acted?.facts ?? []), ...(mapAnswer && plain ? [`Nova's plan says: ${plain.slice(0, 400)}`] : []), ...mapFacts];
+  // A question about their own progress ("what did I last complete?", "what's
+  // left in OS?") is answered from their record, read by code (planner v2).
+  const asksProgress = interaction.kind === "status_request" || interaction.kind === "learner_question" || understanding.intent === "progress_check";
+  const progress = asksProgress ? await progressFacts(profile.id, now).catch(() => [] as string[]) : [];
+  const facts = [...(acted?.facts ?? []), ...(mapAnswer && plain ? [`Nova's plan says: ${plain.slice(0, 400)}`] : []), ...mapFacts, ...progress];
   const happened   = acted === null || acted.operation.ok;
   const generate   = happened && (blocked || mapAnswer || decision.generate || plain === "");
   const fallback   = plain || (explaining ? TEXT.explainFallback : TEXT.converseFallback);

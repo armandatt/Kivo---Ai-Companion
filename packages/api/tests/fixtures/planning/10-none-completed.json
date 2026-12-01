@@ -1,0 +1,27 @@
+{
+  "about": "With nothing completed, Nova says so.",
+  "message": "What was the last topic I completed?",
+  "learner": {
+    "name": "Omar",
+    "subjects": [
+      {
+        "name": "Biology",
+        "topics": [
+          "Cells",
+          "Genetics"
+        ]
+      }
+    ],
+    "status": {
+      "Biology/Cells": {
+        "status": "in_progress",
+        "daysAgo": 1
+      }
+    }
+  },
+  "expect": {
+    "kind": "answer",
+    "replyMatches": "(haven.?t|not (yet )?(marked|completed)|no topic|none|nothing)",
+    "replyNotMatches": "Cells is (the last|completed)"
+  }
+}

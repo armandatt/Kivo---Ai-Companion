@@ -1,0 +1,30 @@
+{
+  "about": "Only 45 minutes free: the plan fits 45 minutes.",
+  "learner": {
+    "name": "Sara",
+    "dailyMinutes": 45,
+    "subjects": [
+      {
+        "name": "Physics",
+        "topics": [
+          "Optics",
+          "Waves",
+          "Thermo",
+          "Mechanics"
+        ]
+      }
+    ],
+    "tasks": [
+      {
+        "title": "Lab write-up",
+        "dueInDays": 2,
+        "estimate": 30
+      }
+    ]
+  },
+  "expect": {
+    "kind": "plan",
+    "maxTotalMinutes": 45,
+    "budgetRespected": true
+  }
+}
