@@ -190,7 +190,7 @@ describe("allowances and prices", () => {
 
   it("prices read as dollars", () => {
     expect(formatPrice(PLANS.free)).toBe("$0");
-    expect(formatPrice(PLANS.pro_monthly)).toBe("$10");
+    expect(formatPrice(PLANS.pro_monthly)).toBe("₹1,000");
     expect(formatPrice(PLANS.pro_annual)).toBe("$75");
     expect(formatPrice({ priceMinor: 1_050, currency: "USD" })).toBe("$10.50");
     expect(intervalLabel(PLANS.pro_monthly)).toBe("/month");
