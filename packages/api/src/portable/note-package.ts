@@ -24,8 +24,9 @@ import { randomUUID } from "node:crypto";
 import { assetPath, packEnvelope, readAssets, sha, unpackEnvelope, type UnpackFailure } from "./kivo-archive";
 import { IMAGE_MIME_EXT, LICENSES, safeHttpUrl, type License, type PackageAsset } from "./map-package";
 import { KIVO_EXTENSION } from "./kivo-archive";
+import { WRITE, writtenName } from "./format-names";
 
-export const NOTE_FORMAT = "kivo.note/1";
+export const NOTE_FORMAT = WRITE.note;   // the other spelling is read too (format-names.ts)
 export const NOTE_EXTENSION = KIVO_EXTENSION;   // ".kivo" for notes too (owner, 25 Nov 2026)
 export const NOTE_MIME = "application/vnd.kivo.note+zip";
 
@@ -152,7 +153,7 @@ export function unpackNote(bytes: Uint8Array): NoteUnpack {
   if (!meta || !md || !prov) return { ok: false, reason: "bad_note", detail: "missing part" };
   const body = strFromU8(md);
   const src = meta.source as Record<string, unknown> | null | undefined;
-  if (meta.format !== NOTE_FORMAT || typeof meta.title !== "string" || !meta.title.trim() || meta.title.length > NOTE_PACKAGE_LIMITS.title || body.length > NOTE_PACKAGE_LIMITS.body
+  if (writtenName(meta.format) !== NOTE_FORMAT || typeof meta.title !== "string" || !meta.title.trim() || meta.title.length > NOTE_PACKAGE_LIMITS.title || body.length > NOTE_PACKAGE_LIMITS.body
     || !optStr(meta.subjectName, 200) || !optStr(meta.topicName, 200)
     || !optStr(prov.creator, 120) || !isStr(prov.exportedAt, 40) || prov.packageId !== manifest.packageId
     || (src !== null && src !== undefined && (typeof src !== "object" || !optStr(src.title, 300) || !optStr(src.url, 2048) || (typeof src.url === "string" && !safeHttpUrl(src.url))))) {

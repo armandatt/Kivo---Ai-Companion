@@ -22,11 +22,12 @@
 // is doing at it.
 
 import { createHash } from "node:crypto";
+import { MAP_FORMAT_V1_NAME, WRITE } from "./format-names";
 import { readTopicDetails, type TopicDetails } from "../nova/product/topic-tree";
 import { TASK_MINUTES_MAX, TASK_MINUTES_MIN, TASK_PRIORITIES, TASK_TITLE_MAX } from "../nova/product/tasks.types";
 
-export const MAP_FORMAT_V1 = "kivo.map/1";
-export const MAP_FORMAT_V2 = "kivo.map/2";
+export const MAP_FORMAT_V1 = MAP_FORMAT_V1_NAME;
+export const MAP_FORMAT_V2 = WRITE.mapV2;   // the other spelling is read too (format-names.ts)
 /** The format of a one-subject package (kept as the default name for older callers). */
 export const MAP_FORMAT = MAP_FORMAT_V1;
 export const MAP_FORMATS = [MAP_FORMAT_V1, MAP_FORMAT_V2] as const;
