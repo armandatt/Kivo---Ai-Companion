@@ -67,8 +67,10 @@ export const PLANS: Record<PlanKey, PlanDefinition> = {
       "2 GB for images and attachments",
     ],
   },
+  // ₹1,000 a month, as its Polar product is priced (6 Dec 2026): the page shows
+  // what checkout charges, for everyone, until multi-currency prices ship.
   pro_monthly: {
-    key: "pro_monthly", name: "Pro", tier: "pro", priceMinor: 1_000, currency: "USD", interval: "month", trialDays: 0, enabled: true,
+    key: "pro_monthly", name: "Pro", tier: "pro", priceMinor: 100_000, currency: "INR", interval: "month", trialDays: 0, enabled: true,
     tagline: "For intensive learning and heavier AI workflows.",
     features: [
       "Everything in Plus",

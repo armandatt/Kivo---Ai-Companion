@@ -30,7 +30,7 @@ describe("what upgrading offers (billing/offer.ts)", () => {
 
   it("the offer carries the plan's own price and the accounting table's allowances", () => {
     const o = nextOffer("free", base)!;
-    expect(o).toMatchObject({ name: "Pro", price: "$10", interval: "month" });
+    expect(o).toMatchObject({ name: "Pro", price: "₹1,000", interval: "month" });
     expect(o.allowance).toEqual(DEFAULT_ALLOWANCES.pro);
     const plus = nextOffer("free", withPlus)!;
     expect(plus.price).toBe("₹299");

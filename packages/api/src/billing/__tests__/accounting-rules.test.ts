@@ -72,7 +72,7 @@ describe("tiers", () => {
     expect(tierOfPlan("pro_monthly")).toBe("pro");
     expect(tierOfPlan("nonsense")).toBe("free");
     expect(formatPrice(PLANS.plus_monthly)).toBe("₹299");
-    expect(formatPrice(PLANS.pro_monthly)).toBe("$10");
+    expect(formatPrice(PLANS.pro_monthly)).toBe("₹1,000");
   });
 });
 
