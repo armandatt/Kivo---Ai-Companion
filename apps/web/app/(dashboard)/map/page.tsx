@@ -40,8 +40,8 @@ function Actions() {
     <PageAction href="/notes/new">New note</PageAction>
     {/* On a phone, the map comes first: these are in the navigation. */}
     {/* Two actions, side by side (founder review #10): send a .kivo, open one. */}
-    <Link href="/map/share" className={cn(BUTTON_QUIET, 'h-9')} data-map-share title="Share your map as a .kivo file"><FileDown aria-hidden className="size-3.5" /><span className="max-sm:sr-only">Share</span></Link>
-    <Link href="/map/import" className={cn(BUTTON_QUIET, 'h-9')} data-map-import title="Import a .kivo map someone sent you"><FileUp aria-hidden className="size-3.5" /><span className="max-sm:sr-only">Import</span></Link>
+    <Link href="/map/share" className={cn(BUTTON_QUIET, 'h-9')} data-map-share title="Share your map as a .kio file"><FileDown aria-hidden className="size-3.5" /><span className="max-sm:sr-only">Share</span></Link>
+    <Link href="/map/import" className={cn(BUTTON_QUIET, 'h-9')} data-map-import title="Import a .kio map someone sent you"><FileUp aria-hidden className="size-3.5" /><span className="max-sm:sr-only">Import</span></Link>
     <Link href="/saved" className={cn(BUTTON_QUIET, 'hidden h-9 md:inline-flex')}>Browser Extension</Link>
     <Link href="/knowledge" className={cn(BUTTON_QUIET, 'hidden h-9 md:inline-flex')}>Topic list</Link>
   </>

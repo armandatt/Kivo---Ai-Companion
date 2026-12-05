@@ -12,9 +12,9 @@ const sample = () => buildNotePackage({
   files: [{ id: "file-1", fileName: "Lecture 4.pdf", mimeType: "application/pdf", bytes: PDF }, { id: "file-2", fileName: "Extra reading.pdf", mimeType: "application/pdf", bytes: pdf("extra") }],
 });
 
-describe(".kivo note packages (packageType note, kivo.note/1)", () => {
-  it("uses .kivo, never .kio or .qvo", () => {
-    expect(NOTE_EXTENSION).toBe(".kivo");
+describe(".kio note packages (packageType note, kio.note/1; .kivo files still open)", () => {
+  it("uses .kio, never .qvo", () => {
+    expect(NOTE_EXTENSION).toBe(".kio");
   });
 
   it("carries the text exactly, with private ids replaced by package refs and every asset byte for byte", () => {
@@ -43,7 +43,7 @@ describe(".kivo note packages (packageType note, kivo.note/1)", () => {
     const files = unzipSync(packNote(pkg, assetData));
     expect(Object.keys(files).sort()).toEqual(["assets/documents/a2.pdf", "assets/documents/a3.pdf", "assets/images/a1.png", "content/note.md", "manifest.json", "note.json", "provenance.json"]);
     const m = JSON.parse(strFromU8(files["manifest.json"]!));
-    expect(m).toMatchObject({ format: "kivo.archive/1", packageType: "note", contentFormat: NOTE_FORMAT });
+    expect(m).toMatchObject({ format: "kio.archive/1", packageType: "note", contentFormat: NOTE_FORMAT });
     expect(m.files).toHaveLength(6);
   });
 

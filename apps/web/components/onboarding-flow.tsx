@@ -94,7 +94,7 @@ const LANGUAGES: ReadonlyArray<{ value: ReplyLanguage; label: string; hint: stri
 
 const TELEGRAM: ReadonlyArray<{ value: TelegramAnswer; label: string; hint: string }> = [
   { value: 'yes', label: 'Yes', hint: 'After you finish, you can connect it in one step.' },
-  { value: 'no',  label: 'No',  hint: 'Everything in Kivo works without it.' },
+  { value: 'no',  label: 'No',  hint: 'Everything in Kio works without it.' },
 ];
 
 function readDraft(): { draft: Draft; at: number } | null {
@@ -244,7 +244,7 @@ function OnboardingFlowContent() {
       await moment;
       setDone({ alreadyComplete: result.alreadyComplete === true, telegram: checked.answers.telegram, creature: checked.answers.creatureName });
     } catch {
-      setError("Couldn't reach Kivo. Check your connection; your answers are still here.");
+      setError("Couldn't reach Kio. Check your connection; your answers are still here.");
     } finally {
       setScene(null);
       setSaving(false);
@@ -328,7 +328,7 @@ function OnboardingFlowContent() {
                       Let&apos;s build a system that works for you.
                     </h1>
                     <p className="mt-4 max-w-lg text-[17px] leading-relaxed text-foreground/75">
-                      Tell Kivo what you&apos;re working on, how you spend your time, and what kind of support helps you make progress.
+                      Tell Kio what you&apos;re working on, how you spend your time, and what kind of support helps you make progress.
                     </p>
                     <p className="mt-6 text-sm text-foreground/60">Nine short questions. You can change every answer later in Settings.</p>
                   </div>
@@ -350,7 +350,7 @@ function OnboardingFlowContent() {
                 )}
 
                 {step === 'audience' && (
-                  <Question legend="What do you currently do?" hint="Kivo uses this for its examples and suggestions. Every feature is open to everyone.">
+                  <Question legend="What do you currently do?" hint="Kio uses this for its examples and suggestions. Every feature is open to everyone.">
                     {AUDIENCES.map(a => (
                       <Choice key={a} name="audience" value={a} checked={draft.audience === a}
                         onSelect={() => set({ audience: a })} label={AUDIENCE_LABEL[a].label} />
@@ -449,7 +449,7 @@ function OnboardingFlowContent() {
                     {draft.telegram === 'yes' && (
                       <p className="mt-1 flex gap-2.5 rounded-2xl border border-white/12 bg-card px-4 py-3 text-sm leading-relaxed text-foreground/75">
                         <Send aria-hidden className="mt-0.5 size-4 shrink-0 text-action-ink" />
-                        When you finish, Kivo gives you a link that opens Nova in Telegram. Press Start there and your Telegram connects to this account. Kivo never asks for your Telegram password or login code.
+                        When you finish, Kio gives you a link that opens Nova in Telegram. Press Start there and your Telegram connects to this account. Kio never asks for your Telegram password or login code.
                       </p>
                     )}
                   </Question>
@@ -513,8 +513,8 @@ const STARTS = [
     points: ['Paste a syllabus, notes or a screenshot', 'Nova drafts subjects, topics and tasks', 'Review, change, then approve'],
   },
   {
-    path: '/map/import', title: 'Import a map', icon: FileUp, primary: false, cta: 'Import a .kivo file',
-    body: 'Got a .kivo file from a senior or your batch? It becomes your own copy in one step.',
+    path: '/map/import', title: 'Import a map', icon: FileUp, primary: false, cta: 'Import a .kio file',
+    body: 'Got a .kio file from a senior or your batch? It becomes your own copy in one step.',
     points: ['See what’s inside before anything is added', 'Already have it? Update it instead of a duplicate', 'Your progress always stays private'],
   },
 ] as const
@@ -548,7 +548,7 @@ function Finished({ done, onEnter, onStart, headingRef }: {
       {done.alreadyComplete ? (
         <button type="button" onClick={onEnter}
           className="mt-8 inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-action px-6 text-[15px] font-semibold text-action-foreground transition-colors hover:bg-action-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
-          Go to Kivo <ArrowRight aria-hidden className="size-4" />
+          Go to Kio <ArrowRight aria-hidden className="size-4" />
         </button>
       ) : (
         <div className="mt-10" data-onboarding-starts>

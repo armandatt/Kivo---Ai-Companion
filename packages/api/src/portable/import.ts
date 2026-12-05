@@ -114,21 +114,21 @@ export function checkImportable(pkg: MapPackage): ImportCheck {
   const depth = new Map<string, number>();
   for (const s of pkg.subjects) {
     const d = s.parentRef ? (depth.get(s.parentRef) ?? 0) + 1 : 1;
-    if (d > SUBJECT_DEPTH_MAX) return { ok: false, reason: "too_deep", detail: `"${s.name}" sits ${d} subjects deep; Kivo allows ${SUBJECT_DEPTH_MAX}.` };
+    if (d > SUBJECT_DEPTH_MAX) return { ok: false, reason: "too_deep", detail: `"${s.name}" sits ${d} subjects deep; Kio allows ${SUBJECT_DEPTH_MAX}.` };
     depth.set(s.ref, d);
     if (normalizeTopicName(s.name).length > SUBJECT_NAME_MAX) return { ok: false, reason: "name_too_long", detail: `Subject "${s.name.slice(0, 40)}…" is longer than ${SUBJECT_NAME_MAX} characters.` };
   }
   const tDepth = new Map<string, number>();
   for (const t of pkg.topics) {
     const d = t.parentRef ? (tDepth.get(t.parentRef) ?? 0) + 1 : 1;
-    if (d > TOPIC_DEPTH_MAX) return { ok: false, reason: "too_deep", detail: `"${t.name}" sits ${d} topics deep; Kivo allows ${TOPIC_DEPTH_MAX}.` };
+    if (d > TOPIC_DEPTH_MAX) return { ok: false, reason: "too_deep", detail: `"${t.name}" sits ${d} topics deep; Kio allows ${TOPIC_DEPTH_MAX}.` };
     tDepth.set(t.ref, d);
     if (normalizeTopicName(t.name).length > TOPIC_NAME_MAX) return { ok: false, reason: "name_too_long", detail: `Topic "${t.name.slice(0, 40)}…" is longer than ${TOPIC_NAME_MAX} characters.` };
   }
   const kDepth = new Map<string, number>();
   for (const k of pkg.tasks) {
     const d = k.parentRef ? (kDepth.get(k.parentRef) ?? 0) + 1 : 1;
-    if (d > TASK_DEPTH_MAX) return { ok: false, reason: "too_deep", detail: `The task "${k.title.slice(0, 40)}" sits ${d} steps deep; Kivo allows ${TASK_DEPTH_MAX}.` };
+    if (d > TASK_DEPTH_MAX) return { ok: false, reason: "too_deep", detail: `The task "${k.title.slice(0, 40)}" sits ${d} steps deep; Kio allows ${TASK_DEPTH_MAX}.` };
     kDepth.set(k.ref, d);
   }
   return { ok: true };
@@ -373,9 +373,9 @@ export type ImportPreview =
   | { ok: false; reason: UnpackFailure | "too_deep" | "name_too_long" | "different_file" | "too_many_tasks"; detail?: string; message: string; found?: "map" | "note" };
 
 const MESSAGES: Record<string, string> = {
-  too_large: "That file is too large for a Kivo map (50 MB at most).",
-  not_a_kivo_file: "That isn't a .kivo map file.",
-  unsupported_version: "This map was made by a newer version of Kivo. Ask for a new export, or try again after Kivo updates.",
+  too_large: "That file is too large for a Kio map (50 MB at most).",
+  not_a_kivo_file: "That isn't a .kio map file (or an older .kivo one).",
+  unsupported_version: "This map was made by a newer version of Kio. Ask for a new export, or try again after Kio updates.",
   checksum_mismatch: "This file was changed or damaged after it was exported, so it can't be imported safely. Ask for the file again.",
   missing_file: "This file is incomplete. Ask for the file again.",
   inventory_mismatch: "This file holds something it shouldn't, so it can't be imported safely.",
@@ -385,14 +385,14 @@ const MESSAGES: Record<string, string> = {
   entry_too_large: "Part of this file is larger than a map allows.",
   too_many_files: "This file holds more items than a map allows.",
   bad_asset: "An image or file inside this map isn't what the map says it is, so it can't be imported safely. Ask for the file again.",
-  wrong_package_type: "This .kivo file is a single note, not a map. Import it from Notes → More → Import a shared note or PDF.",
-  too_deep: "This map nests deeper than Kivo allows.",
-  name_too_long: "A name in this map is longer than Kivo allows.",
+  wrong_package_type: "This file is a single note, not a map. Import it from Notes → More → Import a shared note or PDF.",
+  too_deep: "This map nests deeper than Kio allows.",
+  name_too_long: "A name in this map is longer than Kio allows.",
   too_many_tasks: "This map has more tasks than you have room for. Finish or remove some open tasks first.",
   different_file: "A different file with the same package id was imported before. Ask the creator for a fresh export.",
-  file_needed: "To finish this import, choose the same .kivo file again: its images and files are read from the file, never kept on the server.",
+  file_needed: "To finish this import, choose the same file again: its images and files are read from the file, never kept on the server.",
 };
-const message = (reason: string, detail?: string) => (reason === "too_deep" || reason === "name_too_long") && detail ? detail : MESSAGES[reason] ?? "This file can't be read as a Kivo map.";
+const message = (reason: string, detail?: string) => (reason === "too_deep" || reason === "name_too_long") && detail ? detail : MESSAGES[reason] ?? "This file can't be read as a Kio map.";
 
 function read(bytes: Uint8Array) {
   const out = unpackArchive(bytes);

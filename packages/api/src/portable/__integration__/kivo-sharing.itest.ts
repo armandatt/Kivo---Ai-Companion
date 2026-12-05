@@ -303,7 +303,7 @@ test("a .kivo note round-trips into another account as a new editable note, imag
   const { A, notes, bytes } = await richMap();
   const out = await exportNoteKivo(A.profileId, { noteId: notes.dp, credit: "Asha" });
   assert.ok(out.ok, JSON.stringify(out));
-  assert.equal(out.filename, "Knapsack, worked.kivo");
+  assert.equal(out.filename, "Knapsack, worked.kio");
   assert.deepEqual(out.counts, { images: 1, files: 1, imagesLeftOut: 0, filesLeftOut: 0 });
   const stranger = await learner();
   assert.deepEqual(await exportNoteKivo(stranger.profileId, { noteId: notes.dp }), { ok: false, error: "not_found", message: "That note isn't one of yours." });
@@ -406,7 +406,7 @@ test("a note's PDF is a real PDF: its text, clickable links, page numbers, attri
     text += (await page.getTextContent()).items.map(x => ("str" in x ? x.str : "")).join(" ") + "\n";
     for (const a of await page.getAnnotations()) if (a.subtype === "Link" && a.url) links.push(a.url);
   }
-  for (const want of ["Knapsack, worked", "0/1 knapsack", "dp[i][w]", "Space optimisation", "Algorithms › Knapsack", "Exported from Kivo by Asha on 2026-11-25", `Page 1 of ${out.pages}`, "Lecture 4.pdf", "not inside this PDF"]) {
+  for (const want of ["Knapsack, worked", "0/1 knapsack", "dp[i][w]", "Space optimisation", "Algorithms › Knapsack", "Exported from Kio by Asha on 2026-11-25", `Page 1 of ${out.pages}`, "Lecture 4.pdf", "not inside this PDF"]) {
     assert.ok(text.replace(/\s+/g, " ").includes(want), `PDF text has "${want}"`);
   }
   assert.ok(links.includes("https://example.edu/l4"), "links stay clickable");

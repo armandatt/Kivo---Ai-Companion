@@ -1,7 +1,7 @@
 // ─── Sharing one note: a .kivo note, a PDF of it, and bringing either in ─────
 // Export reads only the learner's own note, its images (note-images.ts) and
 // files (note-attachments.ts); it writes nothing.
-//   - .kivo (packageType "note", kivo.note/1): lossless for Kivo, opens as a
+//   - .kivo (packageType "note", kivo.note/1): lossless for Kio, opens as a
 //     new editable note with its images and files (note-package.ts);
 //   - PDF: a rendition to read and print (note-pdf.ts), never a substitute.
 // Import makes a new note as the importer's own, through the note's own
@@ -40,7 +40,7 @@ export { attachmentHeader };
 const text = (v: unknown, max: number): string | null => typeof v === "string" && v.trim() ? v.trim().replace(/\s+/g, " ").slice(0, max) : null;
 
 /** A download name: the note's title as written, without what a file system can't hold. */
-export function noteFileName(title: string, ext: ".kivo" | ".pdf"): string {
+export function noteFileName(title: string, ext: ".kio" | ".pdf"): string {
   const base = title.normalize("NFC").replace(/[\\/:*?"<>|\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim()
     .replace(/(\.kio|\.kivo|\.pdf)+$/i, "").replace(/^\.+/, "").trim().slice(0, 80).trim();
   return `${base || "note"}${ext}`;
@@ -73,7 +73,7 @@ export async function exportNoteKivo(profileId: string, input: { noteId?: unknow
   const check = unpackNote(bytes);
   if (!check.ok) { console.error(`[portable] note export failed its own check: ${check.reason} ${check.detail ?? ""}`); return { ok: false, error: "failed", message: "The file couldn't be made. Nothing was changed; try again." }; }
   return {
-    ok: true, bytes, filename: noteFileName(note.title, ".kivo"), packageId: pkg.attribution.packageId,
+    ok: true, bytes, filename: noteFileName(note.title, ".kio"), packageId: pkg.attribution.packageId,
     counts: { images: pkg.assets.filter(a => a.kind === "image").length, files: pkg.assets.filter(a => a.kind === "document").length, imagesLeftOut: pkg.excluded.images, filesLeftOut: pkg.excluded.files },
   };
 }
@@ -105,9 +105,9 @@ type Incoming =
   | { ok: false; reason: string; message: string; found?: "map" | "note" };
 
 const NOTE_MESSAGES: Record<string, string> = {
-  too_large: "That file is too large (50 MB at most for a .kivo note, 10 MB for a PDF).",
-  not_a_kivo_file: "That isn't a .kivo note or a PDF.",
-  unsupported_version: "This note was made by a newer version of Kivo. Ask for a new export, or try again after Kivo updates.",
+  too_large: "That file is too large (50 MB at most for a .kio note, 10 MB for a PDF).",
+  not_a_kivo_file: "That isn't a .kio note (or an older .kivo one) or a PDF.",
+  unsupported_version: "This note was made by a newer version of Kio. Ask for a new export, or try again after Kio updates.",
   checksum_mismatch: "This file was changed or damaged after it was exported, so it can't be imported safely. Ask for the file again.",
   missing_file: "This file is incomplete. Ask for the file again.",
   inventory_mismatch: "This file holds something it shouldn't, so it can't be imported safely.",
@@ -115,8 +115,8 @@ const NOTE_MESSAGES: Record<string, string> = {
   unexpected_file: "This file holds something it shouldn't, so it can't be imported safely.",
   compression_bomb: "This file expands to far more than a note holds, so it can't be imported.",
   bad_asset: "An image or file inside this note isn't what the note says it is, so it can't be imported safely.",
-  bad_note: "This file can't be read as a Kivo note.",
-  wrong_package_type: "This .kivo file is a Knowledge Map, not a single note. Import it from Knowledge Map → Import a map.",
+  bad_note: "This file can't be read as a Kio note.",
+  wrong_package_type: "This file is a Knowledge Map, not a single note. Import it from Knowledge Map → Import a map.",
   different_file: "A different file with the same package id was imported before. Ask for a fresh export.",
   unknown_subject: "That subject isn't one of yours.",
 };
@@ -132,7 +132,7 @@ function readIncoming(bytes: Uint8Array, fileName: unknown): Incoming {
     return { ok: true, kind: "pdf", data: bytes, key: `pdf-${sha256.slice(0, 40)}`, pdf: { kind: "pdf", fileName: fullName, title: fullName.replace(/\.pdf$/i, "").slice(0, 200) || "Imported PDF", bytes: bytes.length, sha256 } };
   }
   const out = unpackNote(bytes);
-  if (!out.ok) return { ok: false, reason: out.reason, message: NOTE_MESSAGES[out.reason] ?? "This file can't be read as a Kivo note.", ...(out.found ? { found: out.found } : {}) };
+  if (!out.ok) return { ok: false, reason: out.reason, message: NOTE_MESSAGES[out.reason] ?? "This file can't be read as a Kio note.", ...(out.found ? { found: out.found } : {}) };
   return { ok: true, kind: "kivo", pkg: out.pkg, assetData: out.assetData, sha256: out.sha256, key: out.pkg.attribution.packageId };
 }
 

@@ -27,7 +27,7 @@ function sample(): MapPackage {
       { id: "R3", title: "Private", url: "https://example.com/p", domain: "example.com", subjectId: "S-other", topicName: null },
     ],
     title: "Bennett B.Tech CSE · Year 3", description: "Third-year subjects.", license: "cc-by-4.0",
-    attribution: { creator: "Kivo", source: "Kivo curated maps", packageId: null, exportedAt: null },
+    attribution: { creator: "Kio", source: "Kio curated maps", packageId: null, exportedAt: null },
     privateNotesLeftOut: 1,
   }).pkg;
 }
@@ -78,7 +78,7 @@ describe(".kivo archive", () => {
     expect(out.pkg.topics).toEqual(pkg.topics);
     expect(out.pkg.notes).toEqual(pkg.notes);
     expect(out.pkg.resources).toEqual(pkg.resources);
-    expect(out.pkg.attribution).toMatchObject({ creator: "Kivo", packageId: "11111111-2222-3333-4444-555555555555" });
+    expect(out.pkg.attribution).toMatchObject({ creator: "Kio", packageId: "11111111-2222-3333-4444-555555555555" });
     expect(out.manifest.title).toBe("Bennett B.Tech CSE · Year 3");
   });
 

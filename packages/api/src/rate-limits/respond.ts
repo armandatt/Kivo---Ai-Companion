@@ -26,8 +26,8 @@ export function scopeOf(r: Refusal): "account" | "address" | "connection" | "tas
 }
 
 export function refusalMessage(r: Refusal): string {
-  if (r.kind === "disabled") return "This part of Kivo is paused for a little while. Nothing you did caused it, and nothing was changed. Please try again later.";
-  if (r.kind === "unavailable") return "Kivo couldn't check this request just now. Nothing was changed. Try again in a few seconds.";
+  if (r.kind === "disabled") return "This part of Kio is paused for a little while. Nothing you did caused it, and nothing was changed. Please try again later.";
+  if (r.kind === "unavailable") return "Kio couldn't check this request just now. Nothing was changed. Try again in a few seconds.";
   const category = POLICIES[r.policy]?.category;
   if (r.dimension === "concurrency") {
     return category === "agent" ? "Nova is already running as many browser tasks as it can for you. Let one finish, then start this again."
@@ -35,7 +35,7 @@ export function refusalMessage(r: Refusal): string {
       : category === "export" ? "A map is still being exported. Wait for it to finish, then try again."
       : "Nova is still working on your other requests. Wait for one to finish, then try again; what you typed is still here.";
   }
-  if (r.dimension === "global") return `Kivo is very busy right now. Try again in ${wait(r.retryAfterSeconds)}; nothing was changed.`;
+  if (r.dimension === "global") return `Kio is very busy right now. Try again in ${wait(r.retryAfterSeconds)}; nothing was changed.`;
   if (category === "ai" || category === "agent") return `That's a lot of requests to Nova at once. Try again in ${wait(r.retryAfterSeconds)}; what you typed is still here.`;
   if (category === "auth") return `Too many tries. Wait ${wait(r.retryAfterSeconds)} and try again.`;
   return `That's a lot at once. Try again in ${wait(r.retryAfterSeconds)}.`;

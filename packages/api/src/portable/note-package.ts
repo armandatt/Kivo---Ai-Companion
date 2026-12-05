@@ -1,5 +1,5 @@
 // ─── One note, as a .kivo file (packageType "note", kivo.note/1) ─────────────
-// Pure (no database). One note, lossless for Kivo: its Markdown exactly as
+// Pure (no database). One note, lossless for Kio: its Markdown exactly as
 // written, its title, where its creator filed it (as names, a hint the
 // importer may ignore), its source, and every image and file it holds, with
 // the same hardened envelope as a map (kivo-archive.ts). The extension is
@@ -23,12 +23,12 @@ import { strFromU8, strToU8 } from "fflate";
 import { randomUUID } from "node:crypto";
 import { assetPath, packEnvelope, readAssets, sha, unpackEnvelope, type UnpackFailure } from "./kivo-archive";
 import { IMAGE_MIME_EXT, LICENSES, safeHttpUrl, type License, type PackageAsset } from "./map-package";
-import { KIVO_EXTENSION } from "./kivo-archive";
+import { KIO_EXTENSION, KIO_NOTE_MIME } from "./kivo-archive";
 import { WRITE, writtenName } from "./format-names";
 
 export const NOTE_FORMAT = WRITE.note;   // the other spelling is read too (format-names.ts)
-export const NOTE_EXTENSION = KIVO_EXTENSION;   // ".kivo" for notes too (owner, 25 Nov 2026)
-export const NOTE_MIME = "application/vnd.kivo.note+zip";
+export const NOTE_EXTENSION = KIO_EXTENSION;   // ".kio" for notes too, as for maps (.kivo still opens)
+export const NOTE_MIME = KIO_NOTE_MIME;
 
 export const NOTE_PACKAGE_LIMITS = {
   title: 200,

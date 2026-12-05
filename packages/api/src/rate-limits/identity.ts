@@ -82,7 +82,7 @@ export function credentialSubject(token: string): string {
 }
 
 const SAFE = /^[A-Za-z0-9_.@:-]{1,200}$/;
-/** Accepts only the shapes Kivo makes; anything else is rejected rather than used as a key. */
+/** Accepts only the shapes Kio makes; anything else is rejected rather than used as a key. */
 export function safeSubject(kind: "user" | "learner" | "client" | "task", value: string): string | null {
   if (typeof value !== "string" || !SAFE.test(value)) return null;
   return `${kind}:${value}`;

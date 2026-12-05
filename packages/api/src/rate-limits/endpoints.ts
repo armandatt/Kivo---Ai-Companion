@@ -1,7 +1,7 @@
 // ─── Every API route, by what it costs ───────────────────────────────────────
 // apps/api/proxy.ts classifies each request with `classify` and checks it
 // against the baseline policy of its category before the route runs. The
-// routes with a real cost (a model call, an upload, a .kivo file, an MCP
+// routes with a real cost (a model call, an upload, a .kio file, an MCP
 // tool) also check their own feature policy inside the route (rateGate), with
 // the account behind the request.
 //
@@ -33,9 +33,9 @@ export const ROUTES: readonly Route[] = [
   { pattern: r("/api/auth/google(?:/callback)?"), category: "auth", note: "Google sign-in" },
   { pattern: r("/api/settings/password-reset"), category: "auth", note: "Sends a reset email" },
   { pattern: r("/api/nova/extension/connect"), category: "auth", note: "Pairing code → extension credential" },
-  { pattern: r("/api/oauth/(?:register|token|revoke)"), category: "oauth", note: "Kivo Connect OAuth" },
+  { pattern: r("/api/oauth/(?:register|token|revoke)"), category: "oauth", note: "Kio Connect OAuth" },
 
-  { pattern: r("/api/mcp"), category: "mcp", note: "Kivo Connect MCP endpoint" },
+  { pattern: r("/api/mcp"), category: "mcp", note: "Kio Connect MCP endpoint" },
 
   // Browser agent.
   { pattern: r("/api/nova/extension/agent/(?:start|step|workspace)"), category: "agent", note: "Browser agent" },
@@ -58,11 +58,11 @@ export const ROUTES: readonly Route[] = [
 
   // Files.
   { pattern: r("/api/nova/notes/images"), category: "upload", methods: ["POST"], note: "Image into a note" },
-  { pattern: r("/api/nova/portable/import(?:/preview)?"), category: "import", methods: ["POST"], note: ".kivo upload and import" },
+  { pattern: r("/api/nova/portable/import(?:/preview)?"), category: "import", methods: ["POST"], note: ".kio upload and import" },
   { pattern: r(`/api/nova/portable/import/${ID}`), category: "import", note: "Resume an import" },
-  { pattern: r("/api/nova/portable/export"), category: "export", note: ".kivo export" },
-  { pattern: r("/api/nova/portable/notes/import"), category: "import", methods: ["POST"], note: "A .kivo note or a PDF: preview and import" },
-  { pattern: r("/api/nova/portable/notes/export"), category: "export", note: "One note as .kivo or PDF" },
+  { pattern: r("/api/nova/portable/export"), category: "export", note: ".kio export" },
+  { pattern: r("/api/nova/portable/notes/import"), category: "import", methods: ["POST"], note: "A .kio note or a PDF: preview and import" },
+  { pattern: r("/api/nova/portable/notes/export"), category: "export", note: "One note as .kio or PDF" },
 
   { pattern: /^\/api\/billing(?:\/(?:checkout|portal|trial))?\/?$/, category: "billing", note: "Plan, checkout, portal" },
 
@@ -85,7 +85,7 @@ export function classify(method: string, pathname: string): Classified {
     const category = route.category === "crud" ? (READS.has(m) ? "read" : "write") : route.category;
     return { category, explicit: true, note: route.note };
   }
-  // Not a route Kivo has (it will 404), or one added without an entry here.
+  // Not a route Kio has (it will 404), or one added without an entry here.
   return { category: READS.has(m) ? "read" : "write", explicit: false, note: "unclassified" };
 }
 

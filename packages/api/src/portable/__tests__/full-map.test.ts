@@ -55,10 +55,10 @@ describe("full-fidelity maps (kivo.map/2)", () => {
     expect(validatePackage(pkg).ok).toBe(true);
   });
 
-  it("round-trips through a .kivo file with every asset byte for byte and the map envelope", () => {
+  it("round-trips through a .kio file with every asset byte for byte and the map envelope", () => {
     const { pkg, assetData } = full();
     const { bytes, manifest } = packArchive(pkg, { assetData });
-    expect(manifest).toMatchObject({ format: "kivo.archive/1", packageType: "map", contentFormat: MAP_FORMAT_V2, mapFormat: MAP_FORMAT_V2 });
+    expect(manifest).toMatchObject({ format: "kio.archive/1", packageType: "map", contentFormat: MAP_FORMAT_V2, mapFormat: MAP_FORMAT_V2 });
     expect(manifest.counts).toMatchObject({ images: 1, files: 2, tasks: 3 });
     const names = Object.keys(unzipSync(bytes)).sort();
     expect(names).toEqual(["assets/documents/a2.pdf", "assets/documents/a3.pdf", "assets/images/a1.png", "content/notes/n1.md", "content/notes/n2.md", "graph.json", "manifest.json", "provenance.json"]);

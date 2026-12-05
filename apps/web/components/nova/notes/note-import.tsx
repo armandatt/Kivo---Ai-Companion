@@ -1,7 +1,7 @@
 'use client'
 
 // Bring one note in (docs/KIVO_NOTE_FORMAT.md): a .kivo note someone shared,
-// or a PDF. Choose the file → Kivo checks it and says what's inside → choose
+// or a PDF. Choose the file → Kio checks it and says what's inside → choose
 // where it goes → Import → open the note.
 //   .kivo  becomes a new note of yours, its text exactly, with its images and
 //          files (the creator's subject is only a suggestion);
@@ -62,7 +62,7 @@ async function readPdfText(file: File): Promise<{ text: string; pages: number; p
 }
 
 async function send(url: string, file: File) {
-  const type = /\.pdf$/i.test(file.name) ? 'application/pdf' : 'application/vnd.kivo.note+zip'
+  const type = /\.pdf$/i.test(file.name) ? 'application/pdf' : 'application/vnd.kio.note+zip'
   return fetch(url, { method: 'POST', headers: { 'Content-Type': type }, body: file })
 }
 
@@ -92,7 +92,7 @@ export function NoteImport() {
   const check = async (f: File) => {
     setFile(f); setPreview(null); setResult(null); setMessage(null); setWrongKind(false); setPdfText(null); setReading('no'); setAddText(false); setTextNote(null)
     const isPdf = /\.pdf$/i.test(f.name)
-    if (!isPdf && !/\.(kio|kivo)$/i.test(f.name)) { setState('error'); setMessage('Choose a .kivo note or a PDF.'); return }
+    if (!isPdf && !/\.(kio|kivo)$/i.test(f.name)) { setState('error'); setMessage('Choose a .kio note or a PDF.'); return }
     if (f.size > (isPdf ? PDF_MAX : KIVO_MAX)) { setState('error'); setMessage(isPdf ? 'That PDF is larger than 10 MB.' : 'That file is too large (50 MB at most).'); return }
     setState('checking')
     try {
@@ -103,7 +103,7 @@ export function NoteImport() {
       setPreview(body); setTitle(body.title)
       setSubjectId(body.suggested.subjectId ?? ''); setTopic(body.suggested.subjectId ? body.suggested.topicName ?? '' : '')
       setState('ready')
-    } catch { setState('error'); setMessage('Could not reach Kivo. Check your connection and try again.') }
+    } catch { setState('error'); setMessage('Could not reach Kio. Check your connection and try again.') }
   }
 
   const readText = async () => {
@@ -143,16 +143,16 @@ export function NoteImport() {
       <header>
         <Link href="/notes" className="text-sm text-foreground/55 hover:text-foreground">← Notes</Link>
         <h1 className="mt-3 text-[1.9rem] font-semibold leading-[1.08] tracking-[-0.03em] text-foreground sm:text-[2.2rem]">Import a note</h1>
-        <p className="mt-2 max-w-prose text-sm text-foreground/60">Open a <code>.kivo</code> note someone shared with you, or a PDF. It becomes your own note to change as you like.</p>
+        <p className="mt-2 max-w-prose text-sm text-foreground/60">Open a <code>.kio</code> note someone shared with you (older <code>.kivo</code> notes open too), or a PDF. It becomes your own note to change as you like.</p>
       </header>
 
       <section aria-labelledby="note-import-h" className={CARD}>
         <h2 id="note-import-h" className="flex items-center gap-2 text-base font-semibold text-foreground"><FileUp aria-hidden className="size-4" /> Choose the file</h2>
         <p className="mt-1 text-sm text-foreground/60">You’ll see what’s inside before anything is added.</p>
-        <input ref={input} type="file" accept=".kio,.kivo,.pdf,application/pdf" className="sr-only" aria-label="Choose a .kivo note or a PDF" onChange={e => { const f = e.target.files?.[0]; if (f) void check(f); e.target.value = '' }} />
+        <input ref={input} type="file" accept=".kio,.kivo,.pdf,application/pdf" className="sr-only" aria-label="Choose a .kio note or a PDF" onChange={e => { const f = e.target.files?.[0]; if (f) void check(f); e.target.value = '' }} />
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <button type="button" onClick={() => input.current?.click()} disabled={state === 'checking' || state === 'importing'} className={BUTTON_QUIET} data-note-import-choose>
-            <Upload className="size-3.5" /> {file ? 'Choose a different file' : 'Choose a .kivo or PDF'}
+            <Upload className="size-3.5" /> {file ? 'Choose a different file' : 'Choose a .kio or PDF'}
           </button>
           {file && <span className="text-xs text-foreground/55">{file.name} · {size(file.size)}</span>}
         </div>
@@ -217,7 +217,7 @@ export function NoteImport() {
 
         {state === 'done' && result && (
           <div role="status" className="mt-5 rounded-xl border border-keppel-400/30 bg-keppel-400/8 px-4 py-3 text-sm text-foreground/85" data-note-import-done>
-            <p className="font-medium text-foreground">{result.already ? 'This note is already in your Kivo.' : 'Imported 🎉'}</p>
+            <p className="font-medium text-foreground">{result.already ? 'This note is already in your Kio.' : 'Imported 🎉'}</p>
             <p className="mt-1">{preview?.kind === 'pdf' ? 'The PDF is kept with the note, exactly as it was.' : [result.counts.images ? plural(result.counts.images, 'image') : null, result.counts.files ? plural(result.counts.files, 'file') : null].filter(Boolean).join(' and ') + (result.counts.images || result.counts.files ? ' came with it. ' : '') + 'It’s your note now.'}</p>
             {textNote && <p className="mt-1 text-amber-200">{textNote}</p>}
             <Link href={`/notes/${encodeURIComponent(result.noteId)}`} className={cn(BUTTON_PRIMARY, 'mt-3 inline-flex')} data-note-import-open>Open the note</Link>
