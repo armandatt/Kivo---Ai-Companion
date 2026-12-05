@@ -1,4 +1,4 @@
-// OAuth metadata for Kivo Connect: RFC 9728 (protected resource) and RFC 8414
+// OAuth metadata for Kio Connect: RFC 9728 (protected resource) and RFC 8414
 // (authorization server). The authorization endpoint is the web app's
 // consent page; the others are this API's routes, reached through the web
 // app's origin.
@@ -13,7 +13,7 @@ export function protectedResource(): Response {
     authorization_servers: [connectOrigin()],
     scopes_supported: ALL_SCOPES,
     bearer_methods_supported: ["header"],
-    resource_name: "Kivo",
+    resource_name: "Kio",
     resource_documentation: `${connectOrigin()}/integrations/kivo-connect`,
   }, 200, { "cache-control": "public, max-age=300" })
 }

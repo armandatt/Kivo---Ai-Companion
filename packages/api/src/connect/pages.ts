@@ -1,5 +1,5 @@
-// ─── Kivo Connect: Saved Pages ───────────────────────────────────────────────
-// What an assistant can do with the learner's Saved Pages, through Kivo's own
+// ─── Kio Connect: Saved Pages ───────────────────────────────────────────────
+// What an assistant can do with the learner's Saved Pages, through Kio's own
 // saved-pages writer (nova/product/learning-events.ts, the one the browser
 // extension and the web app's "Save a link" use) and nothing else: a page is
 // a saved page (a NovaLearningEvent "resource_saved" row), never a note.

@@ -1,4 +1,4 @@
-// Where people install Kivo's browser extension. The one place the Chrome
+// Where people install Kio's browser extension. The one place the Chrome
 // Web Store address lives: every install button, help line and onboarding
 // step reads CHROME_STORE_URL from here.
 //

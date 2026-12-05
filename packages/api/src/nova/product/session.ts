@@ -223,7 +223,7 @@ export async function runNovaSessionCommand(
       if (needsTimeConfirm(studied, abandonmentPlanMinutes(active.plannedDurationMinutes)) && await markUnconfirmed(profileId, active.id, now)) {
         ended = { ...ended, counted: false, needsConfirm: true };
       }
-      // Calibration (MASTERY_V2): what Kivo predicted just before this rated session.
+      // Calibration (MASTERY_V2): what Kio predicted just before this rated session.
       if (command.outcome && active.subjectId && active.topicName) {
         try {
           const { memoryEnabled, memoryKey } = await import("./memory");

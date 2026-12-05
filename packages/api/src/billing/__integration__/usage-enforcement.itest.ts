@@ -5,7 +5,7 @@
  * 3,500) admit or refuse before work runs, charge by measured cost, refund
  * failures, never overspend under concurrency and renew by period; browser
  * tasks (10 / 40 / 120) are counted once per task, never per step, never stop
- * a running task, refund a Kivo-side failure, and are fair-use limited; MCP
+ * a running task, refund a Kio-side failure, and are fair-use limited; MCP
  * follows Free's 2,000 lifetime calls then 100 reads a month, refusing every
  * write path after the threshold, atomically at the boundary; storage admits
  * uploads within 500 MB / 2 GB / 15 GB, concurrently, and keeps everything
@@ -230,7 +230,7 @@ test("Browser: steps never use tasks, the step cap holds, and a running task is 
   assert.equal(b.committed + b.reserved, 10, "steps added no task");
 });
 
-test("Browser: a Kivo-side failure before the task began is refunded; a task with work is kept", async () => {
+test("Browser: a Kio-side failure before the task began is refunded; a task with work is kept", async () => {
   const id = await account();
   const chat = await chatOf(id);
   const failed = await admitBrowserTask({ platformChatId: chat, taskId: taskId() });

@@ -88,7 +88,7 @@ export function createClient({ baseUrl, fetch: doFetch, getToken }) {
     ask:        question => call('/api/nova/extension/ask', { method: 'POST', body: question, timeoutMs: question.screenshot || question.detail === 'detailed' || question.pageText ? SCREENSHOT_TIMEOUT_MS : TIMEOUT_MS }),
     // What a request is: answered from the page, a task, research, or a question back (lib/intent.js).
     intent:     body => call('/api/nova/extension/intent', { method: 'POST', body, timeoutMs: INTENT_TIMEOUT_MS }),
-    // Where a captured passage belongs: Kivo's placement (asked once, after
+    // Where a captured passage belongs: Kio's placement (asked once, after
     // the capture is saved), the learner's own choice, and the places to choose from.
     place:       (draftId, itemId) => call('/api/nova/extension/captures/place', { method: 'POST', body: { draftId, itemId }, timeoutMs: PLACE_TIMEOUT_MS }),
     choosePlace: (draftId, itemId, subjectId, topicId) => call('/api/nova/extension/captures/place', { method: 'PUT', body: { draftId, itemId, subjectId: subjectId || null, topicId: topicId || null } }),
@@ -138,7 +138,7 @@ export function buildEvent({ eventType, clientEventId, page, title, subjectId, t
 /**
  * A capture for the current draft: the page, and the passage if one was
  * selected. key: the same on a retry, so Nova keeps it once. fresh: start a
- * new draft with it. No subject, topic or note: organising happens in Kivo.
+ * new draft with it. No subject, topic or note: organising happens in Kio.
  * @param {{ key: string, page: { url: string, title: string }, title?: string, text?: string, fresh?: boolean }} input
  */
 export function buildCapture({ key, page, title, text, fresh = false }) {
@@ -167,7 +167,7 @@ export function buildQuestion({ question, page, title, excerpt, screenshot, hist
   if (typeof screenshot === 'string' && screenshot) asked.screenshot = { mimeType: 'image/jpeg', data: screenshot }
   // The page's text, read from the tab only with the browser's permission, for a question answered from it.
   if (typeof pageText === 'string' && pageText) { asked.pageText = pageText; asked.pageComplete = pageComplete !== false }
-  // Ask Kivo to add what the user keeps there (their notes, topics, tasks…): the server reads it.
+  // Ask Kio to add what the user keeps there (their notes, topics, tasks…): the server reads it.
   if (workspace === true) asked.workspace = true
   if (scope && typeof scope === 'object') asked.scope = { limit: scope.limit ?? null, short: scope.short === true, format: scope.format ?? null }
   return asked

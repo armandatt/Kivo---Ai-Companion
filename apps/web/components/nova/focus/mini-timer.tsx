@@ -13,6 +13,6 @@ import { PipFace } from './focus-dock'
 export function MiniTimer() {
   const s = useFollowedSession()
   useEffect(() => { document.body.classList.add('focus-pip-body') }, [])
-  useEffect(() => { document.title = s.view ? tabTitle(s.view, s.elapsed) : 'Kivo focus' }, [s.view, s.elapsed])
+  useEffect(() => { document.title = s.view ? tabTitle(s.view, s.elapsed) : 'Kio focus' }, [s.view, s.elapsed])
   return <PipFace view={s.view} elapsed={s.elapsed} busy={s.busy} saved={s.saved} onCommand={c => void s.command({ action: c })} onEnded={o => void s.command({ action: 'end', outcome: o })} />
 }

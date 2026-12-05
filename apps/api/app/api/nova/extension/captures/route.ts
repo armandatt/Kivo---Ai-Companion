@@ -10,7 +10,7 @@ export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
 
 // The extension's Capture: a passage (or the page) into the learner's current
-// draft, at once, with nothing to choose. Organising happens later, in Kivo.
+// draft, at once, with nothing to choose. Organising happens later, in Kio.
 // GET  /api/nova/extension/captures    the draft a capture would join, and how many are open
 // POST /api/nova/extension/captures    { key, url, title, text?, context?, newDraft? }
 // The learner is the credential's own. Rules: product/capture-drafts.ts.

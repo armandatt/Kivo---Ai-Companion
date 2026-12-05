@@ -331,7 +331,7 @@ export async function loadNovaKnowledgeMap(platformChatId: string, options: { wo
 
 // The maps that are not workspaces: each top-level subject that no workspace
 // holds, newest first, as "subject:<id>". A subject an assistant made through
-// Kivo Connect (build_knowledge_map) is one; so is one made in setup. Before
+// Kio Connect (build_knowledge_map) is one; so is one made in setup. Before
 // 20 Nov the map listed workspaces only, so such a map showed on Today (its
 // subject card) and in Everything but could not be chosen by name. Nothing is
 // created: it is the same subject row. Pure.

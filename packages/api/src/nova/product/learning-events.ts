@@ -346,7 +346,7 @@ function samePageWhere(url: string, canonicalUrl: string | null) {
 }
 
 // The learner's saved page for this address, if they have one (the same test
-// a save uses to keep one entry per page). Kivo Connect reads it before
+// a save uses to keep one entry per page). Kio Connect reads it before
 // saving, so an assistant saving a known page never re-files it.
 export async function findSavedPage(profileId: string, rawUrl: string): Promise<LearningResource | null> {
   const address = normalizeResourceUrl(rawUrl);

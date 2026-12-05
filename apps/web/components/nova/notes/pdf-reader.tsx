@@ -1,12 +1,12 @@
 'use client'
 
-// A PDF beside a note, drawn by PDF.js inside Kivo instead of the browser's
+// A PDF beside a note, drawn by PDF.js inside Kio instead of the browser's
 // own viewer, so the reader has its own zoom (the page around it never
 // scales), its own pages, and text that can be selected, highlighted, quoted
 // into a note or captured as an image.
 //
 // The file is fetched by the browser from where it lives (the source must
-// allow it: arXiv does); Kivo stores no copy and re-serves nothing. When the
+// allow it: arXiv does); Kio stores no copy and re-serves nothing. When the
 // file can't be read this way, the caller falls back to the browser's viewer
 // and says what is missing there.
 //
@@ -221,7 +221,7 @@ export function PdfReader({ url, docKey, onTake, onFail, toolbarStart }: {
         setSizes(all); setDoc(opened)
       } catch (err) {
         const name = (err as { name?: string })?.name
-        if (live) onFail(name === 'PasswordException' ? 'This PDF is password-protected.' : name === 'InvalidPDFException' ? 'This file isn’t a PDF Kivo’s reader can open.' : 'The site doesn’t let Kivo’s reader load this file.')
+        if (live) onFail(name === 'PasswordException' ? 'This PDF is password-protected.' : name === 'InvalidPDFException' ? 'This file isn’t a PDF Kio’s reader can open.' : 'The site doesn’t let Kio’s reader load this file.')
       }
     })()
     return () => { live = false; void opened?.destroy() }

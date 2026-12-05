@@ -131,7 +131,7 @@ export function EventEditor({ event, initial, view, onSave, onDelete, onDeleteOc
   onDelete?: () => Promise<boolean>
   // Removes only the occurrence that was opened.
   onDeleteOccurrence?: () => Promise<boolean>
-  // A block Kivo placed (Plan your time): remove it and put its task back in Needs time.
+  // A block Kio placed (Plan your time): remove it and put its task back in Needs time.
   onUnschedule?: () => Promise<boolean>
   onClose:   () => void
   error:     string | null

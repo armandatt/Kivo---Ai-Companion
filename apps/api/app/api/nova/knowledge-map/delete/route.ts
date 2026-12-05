@@ -30,7 +30,7 @@ export async function POST(req: Request) {
       const scope = await previewMapDeletion(access.platformChatId, access.profileId, target, mode, notes)
       return scope
         ? NextResponse.json({ ok: true, scope }, { headers: { "cache-control": "no-store" } })
-        : noteFail(404, "not_found", "That isn't in your Kivo any more.")
+        : noteFail(404, "not_found", "That isn't in your Kio any more.")
     }
     if (body.action !== "delete" || typeof body.fingerprint !== "string") return noteFail(400, "invalid", "That isn't something Nova can delete.")
     const result = await deleteMap(access.platformChatId, access.profileId, target, body.fingerprint, new Date(), mode, notes)

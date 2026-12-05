@@ -1,11 +1,11 @@
 /**
- * Kivo Village Engine
+ * Kio Village Engine
  *
  * Design principle: landmarks first, terrain second.
  * The village is the content. Terrain is just background.
  *
  * Village contains 7 named landmarks visible from spawn.
- * Kivo has an autonomous routine — walks between landmarks,
+ * Kio has an autonomous routine — walks between landmarks,
  * sleeps, trains, wanders. Never stands idle in empty space.
  */
 
@@ -20,7 +20,7 @@ export interface VoxelBlock { position: THREE.Vector3; blockType: string; biome:
 // ─── Village landmark positions (lib/creature/places.ts) ──────────────────────
 const V = VILLAGE
 
-// Routine waypoints Kivo cycles through, one per place
+// Routine waypoints Kio cycles through, one per place
 const WAYPOINTS: Array<{ x: number; z: number; label: string; id: PlaceId }> = [
   { ...V.home,     id: 'home', label: 'sleep'   },
   { ...V.center,   id: 'center', label: 'sit'     },
@@ -45,19 +45,19 @@ const DWELL: Record<string, [number, number]> = {
 }
 
 const ACTIVITY_TEXT: Record<string, string[]> = {
-  sleep  : ['Kivo is asleep.', 'Kivo rests peacefully inside.'],
-  sit    : ['Kivo sits by the campfire.', 'Kivo stares into the flames quietly.'],
-  train  : ['Kivo is training.', 'Kivo pushes through the reps.', 'Kivo practices alone.'],
-  wander : ['Kivo walks through the Memory Grove.', 'Kivo studies the monuments.'],
-  inspect: ['Kivo looks around the Achievement Plaza.', 'Kivo observes the plaza.'],
-  rest   : ['Kivo stands before the Rex Sanctuary.', 'Kivo kneels near the sanctuary.'],
-  reflect: ['Kivo reflects at the Commitment Shrine.', 'Kivo stands quietly at the shrine.'],
-  watch  : ['Kivo gazes from the Journey Tower.', 'Kivo watches the horizon.'],
-  walking: ['Kivo walks with purpose.', 'Kivo heads somewhere.'],
+  sleep  : ['Kio is asleep.', 'Kio rests peacefully inside.'],
+  sit    : ['Kio sits by the campfire.', 'Kio stares into the flames quietly.'],
+  train  : ['Kio is training.', 'Kio pushes through the reps.', 'Kio practices alone.'],
+  wander : ['Kio walks through the Memory Grove.', 'Kio studies the monuments.'],
+  inspect: ['Kio looks around the Achievement Plaza.', 'Kio observes the plaza.'],
+  rest   : ['Kio stands before the Rex Sanctuary.', 'Kio kneels near the sanctuary.'],
+  reflect: ['Kio reflects at the Commitment Shrine.', 'Kio stands quietly at the shrine.'],
+  watch  : ['Kio gazes from the Journey Tower.', 'Kio watches the horizon.'],
+  walking: ['Kio walks with purpose.', 'Kio heads somewhere.'],
 }
 
 function pickActivity(label: string): string {
-  const msgs = ACTIVITY_TEXT[label] ?? ['Kivo is resting.']
+  const msgs = ACTIVITY_TEXT[label] ?? ['Kio is resting.']
   return msgs[Math.floor(Math.random() * msgs.length)]
 }
 
@@ -576,8 +576,8 @@ function buildSkyDome(): THREE.Mesh {
   return new THREE.Mesh(new THREE.SphereGeometry(148, 32, 16), mat)
 }
 
-// ─── Kivo creature ────────────────────────────────────────────────────────────
-interface Kivo {
+// ─── Kio creature ────────────────────────────────────────────────────────────
+interface Kio {
   group: THREE.Group
   body:  THREE.Mesh
   head:  THREE.Group
@@ -607,7 +607,7 @@ function buildWingMembrane(side: number, mat: THREE.Material): THREE.Mesh {
   return new THREE.Mesh(geo, mat)
 }
 
-function buildKivo(): Kivo {
+function buildKivo(): Kio {
   const g = new THREE.Group()
 
   // ── Materials ──────────────────────────────────────────────────────────────
@@ -781,7 +781,7 @@ function buildKivo(): Kivo {
   }
   const wL = mkWing(-1), wR = mkWing(1)
 
-  // ── Ambient glow lights (children of group — move with Kivo) ─────────────
+  // ── Ambient glow lights (children of group — move with Kio) ─────────────
   const eyeGlowLight = new THREE.PointLight(0x00e5ff, 0.55, 2.8)
   eyeGlowLight.position.set(0, 1.58, 0.55); g.add(eyeGlowLight)
 
@@ -828,7 +828,7 @@ export class BabylonVoxelEngine {
   private water:       THREE.Mesh
   private campfire:    THREE.PointLight
   private campfireBase = 1.5
-  private kivo:        Kivo
+  private kivo:        Kio
   private heightFn:    (x:number,z:number)=>number
   private camPos     = new THREE.Vector3(0, 9, 14)
   private camLook    = new THREE.Vector3(0, 2, 0)
@@ -840,7 +840,7 @@ export class BabylonVoxelEngine {
   private wpIndex    = 0
   private wpTimer    = 0
   private wpDwellSec = 0       // how long to stay at current waypoint (seconds)
-  private kivoActivity = 'Kivo is resting.'
+  private kivoActivity = 'Kio is resting.'
   public  onActivityChange: ((text: string) => void) | null = null
   // Where the creature has arrived: a place id, once it stops there.
   public  onPlaceChange: ((place: PlaceId) => void) | null = null
@@ -863,7 +863,7 @@ export class BabylonVoxelEngine {
   private fireflyVels:    Float32Array  | null    = null
   private worldHealth = 85
 
-  // Kivo state & aura
+  // Kio state & aura
   private currentBehavior = 'sit'
   private kivoAura: THREE.Mesh | null = null
 
@@ -925,7 +925,7 @@ export class BabylonVoxelEngine {
     scatterBackgroundTrees(this.scene, this.heightFn, tNoise)
     this.scene.add(scatterGrass(this.heightFn, tNoise))
 
-    // Kivo — spawn at a random landmark each load
+    // Kio — spawn at a random landmark each load
     this.wpIndex = Math.floor(Math.random() * WAYPOINTS.length)
     const spawnWP = WAYPOINTS[this.wpIndex]
     this.kivoX   = spawnWP.x + (Math.random() - 0.5) * 1.5
@@ -935,13 +935,13 @@ export class BabylonVoxelEngine {
     // Stay at spawn for ~2 min before first move
     this.wpDwellSec = 90 + Math.random() * 60
     this.wpTimer    = 0
-    this.kivoActivity = ACTIVITY_TEXT[spawnWP.label]?.[0] ?? 'Kivo is resting.'
+    this.kivoActivity = ACTIVITY_TEXT[spawnWP.label]?.[0] ?? 'Kio is resting.'
 
     this.kivo = buildKivo()
     this.kivo.group.position.set(this.kivoX, this.heightFn(this.kivoX, this.kivoZ), this.kivoZ)
     this.scene.add(this.kivo.group)
 
-    // Kivo aura glow sphere — sized to encompass full creature
+    // Kio aura glow sphere — sized to encompass full creature
     const auraMat = new THREE.MeshBasicMaterial({ color: 0x88ffaa, transparent: true, opacity: 0.06, side: THREE.FrontSide })
     this.kivoAura = new THREE.Mesh(new THREE.SphereGeometry(1.2, 12, 10), auraMat)
     this.kivoAura.position.y = 1.05
@@ -972,7 +972,7 @@ export class BabylonVoxelEngine {
     this.loop()
   }
 
-  // ── Kivo autonomous routine ───────────────────────────────────────────────────
+  // ── Kio autonomous routine ───────────────────────────────────────────────────
   private isWalkingToWaypoint = false
 
   private updateKivoRoutine(dt: number) {
@@ -1082,7 +1082,7 @@ export class BabylonVoxelEngine {
     })
   }
 
-  // ── Kivo animation ────────────────────────────────────────────────────────────
+  // ── Kio animation ────────────────────────────────────────────────────────────
   private animateKivo(t: number, isWalking: boolean) {
     const { group, body, head, eyeL, eyeR, earL, earR, tail, wL, wR } = this.kivo
     const gy  = this.heightFn(this.kivoX, this.kivoZ)
@@ -1153,7 +1153,7 @@ export class BabylonVoxelEngine {
     }
   }
 
-  // ── Camera: always looks at Kivo ──────────────────────────────────────────────
+  // ── Camera: always looks at Kio ──────────────────────────────────────────────
   private updateCamera(dt: number) {
     const kgy = this.heightFn(this.kivoX, this.kivoZ)
     const cy  = kgy + 1.1
@@ -1306,7 +1306,7 @@ export class BabylonVoxelEngine {
 
   // ── Public API ────────────────────────────────────────────────────────────────
   public updateCameraYaw(yaw: number) { this.cameraYaw = yaw }
-  public updatePlayerPosition(_x: number, _z: number) { /* camera only — Kivo is autonomous */ }
+  public updatePlayerPosition(_x: number, _z: number) { /* camera only — Kio is autonomous */ }
   public updateTime(t: number) { this.realTime = t }
   public setTime(t: number) { this.realTime = t }
   public updateWorldHealth(h: number) { this.worldHealth = h }
@@ -1334,7 +1334,7 @@ export class BabylonVoxelEngine {
   }
 
   public startIntroReveal() {
-    // Place camera high above Kivo, then let updateCamera() descend it
+    // Place camera high above Kio, then let updateCamera() descend it
     const kgy = this.heightFn(this.kivoX, this.kivoZ)
     this.camPos.set(this.kivoX - 5, kgy + 55, this.kivoZ - 5)
     this.camLook.set(this.kivoX, kgy, this.kivoZ)

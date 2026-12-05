@@ -1,4 +1,4 @@
-// The top of the landing page: what Kivo is, the way in, and the robot.
+// The top of the landing page: what Kio is, the way in, and the robot.
 // The composition is the original hero's (hero-dual-chat.tsx before Landing
 // 2.0): two columns from md, words on the left, the robot on the right in a
 // 520px stage that floats on `botFloat`, over the hero's sparkles. Only the

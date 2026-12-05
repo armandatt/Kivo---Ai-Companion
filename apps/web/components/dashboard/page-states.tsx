@@ -38,7 +38,7 @@ export function PageHeader({ eyebrow, title, description, actions, className }: 
   )
 }
 
-// Kivo's mark with its node breathing, and what is loading, in words.
+// Kio's mark with its node breathing, and what is loading, in words.
 export function LoadingMark({ label, className }: { label: string; className?: string }) {
   return (
     <p className={cn('flex items-center gap-2.5 text-sm text-subtle', className)}>

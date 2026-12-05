@@ -2,7 +2,7 @@ import { compare, closest, searchScore, snippet, words } from "../similarity";
 
 const RAFT = { title: "Raft consensus", body: "Raft elects a leader with randomized election timeouts. The leader replicates log entries to followers and commits once a majority acknowledges." };
 
-describe("Kivo Connect similarity (keyword, not semantic)", () => {
+describe("Kio Connect similarity (keyword, not semantic)", () => {
   test("text already in a note is an exact duplicate", () => {
     expect(compare({ title: "Leader election", body: "Raft elects a leader with randomized election timeouts." }, RAFT).overlap).toBe("exact_duplicate");
   });

@@ -191,7 +191,7 @@ export function GetStarted({ connection, hasPages, dismissible, onDismiss }: { c
           {dismissible && <button type="button" onClick={onDismiss} aria-label="Hide getting started" className="-mr-1 -mt-1 grid size-8 place-items-center rounded-lg text-foreground/45 hover:bg-white/5 hover:text-foreground" data-hide-intro><X className="size-4" /></button>}
         </div>
         <ol className="mt-4 space-y-4">
-          <Step n={1} done={connected} title="Add Kivo to Chrome">
+          <Step n={1} done={connected} title="Add Kio to Chrome">
             <p>It’s called “{STORE_LISTING_NAME}” in the Chrome Web Store. Pin it from the puzzle icon so it’s one click away.</p>
             {!connected && <StoreButton from="saved-steps" label="Open Chrome Web Store" className={cn(SECONDARY, 'h-8 text-[13px]')} unsetClassName="inline-flex h-8 items-center rounded-lg border border-dashed border-white/15 px-3 text-xs text-foreground/60" />}
           </Step>

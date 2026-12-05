@@ -1,4 +1,4 @@
-// ─── Kivo Connect: whose Kivo a call reaches ──────────────────────────────────
+// ─── Kio Connect: whose Kio a call reaches ──────────────────────────────────
 // The account comes from the verified access token (oauth.ts), never from a
 // tool's arguments. The account becomes a learner by the one rule the web
 // app and the extension use (learner-identity.ts), and the learner a profile
@@ -44,16 +44,16 @@ export async function learnerFor(caller: ConnectCaller, name: string | null = nu
   // only. An empty space is a valid space: reads answer empty, writes create.
   const account = await resolveLearnerForAccount(caller.userId, name, { undecided: "nova" });
   if (account.kind !== "learner") {
-    return { ok: false, reason: account.kind === "not_nova" ? "not_nova" : "not_connected", message: "This Kivo account uses a different companion, so its Knowledge Map isn't available to assistants." };
+    return { ok: false, reason: account.kind === "not_nova" ? "not_nova" : "not_connected", message: "This Kio account uses a different companion, so its Knowledge Map isn't available to assistants." };
   }
   const space = await ensureConnectSpace(account.platformChatId);
-  if (!space) return { ok: false, reason: "not_connected", message: "This Kivo account couldn't be opened. Try again in a moment." };
+  if (!space) return { ok: false, reason: "not_connected", message: "This Kio account couldn't be opened. Try again in a moment." };
   if (ready.size >= LEARNER_CACHE_MAX) ready.delete(ready.keys().next().value!);
   ready.set(caller.userId, { platformChatId: account.platformChatId, profileId: space.profileId, at: now });
   return { ok: true, learner: { userId: caller.userId, grantId: caller.grantId, scopes: caller.scopes, clientName: caller.clientName, name, platformChatId: account.platformChatId, profileId: space.profileId } };
 }
 
-// The signed-in learner's profile, for their own approval on Kivo (the
+// The signed-in learner's profile, for their own approval on Kio (the
 // session cookie's account, never an id from the request). null: no notes
 // space yet.
 // The same rule as learnerFor: an account whose map an assistant is building

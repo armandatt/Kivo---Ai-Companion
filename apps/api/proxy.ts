@@ -2,7 +2,7 @@
 // is classified (rate-limits/endpoints.ts) and checked against its
 // category's baseline policy before any route runs, with the caller named by
 // the session cookie, a bearer credential (hashed), or, for a request with
-// neither, a client address Kivo can trust. This layer also applies the
+// neither, a client address Kio can trust. This layer also applies the
 // incident switches: KIVO_DISABLE and KIVO_READ_ONLY (rate-limits/controls.ts).
 //
 // It is the first line, not the only one: routes that cost something check

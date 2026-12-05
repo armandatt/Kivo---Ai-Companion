@@ -79,7 +79,7 @@ export function callerOf(headers: Headers): string {
 
 /**
  * The web address to put in links in emails: the one the browser used, when
- * the request came through Kivo's own proxy (its proof checked here) and the
+ * the request came through Kio's own proxy (its proof checked here) and the
  * address is an ordinary https origin (or localhost outside production).
  * Otherwise NEXT_PUBLIC_APP_URL. A missing or stale setting on the API then
  * no longer sends every reset link to the wrong place.

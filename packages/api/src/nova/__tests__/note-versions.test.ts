@@ -1,4 +1,4 @@
-// Bug batch 28 Nov, item 6: exact find/replace for Kivo Connect's update_note.
+// Bug batch 28 Nov, item 6: exact find/replace for Kio Connect's update_note.
 jest.mock("@repo/db/client", () => ({ prisma: {} }));
 import { applyExactEdits } from "../product/note-versions";
 

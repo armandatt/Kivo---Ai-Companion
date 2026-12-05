@@ -554,7 +554,7 @@ export async function removeSubjectIn(tx: Pick<typeof prisma, "novaSubject">, su
   await tx.novaSubject.delete({ where: { id: subjectId } });
 }
 
-// Kivo Connect (28 Nov): the learning space an assistant works in. An
+// Kio Connect (28 Nov): the learning space an assistant works in. An
 // account that connects ChatGPT or Claude before it has set Nova up on the
 // web (no map, no notes, maybe not even the signup quiz) gets its space here,
 // marked set up: an empty space is a valid one, so every reader answers empty

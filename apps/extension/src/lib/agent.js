@@ -6,7 +6,7 @@
 //   PLAN → OBSERVE → DECIDE → ACT → VERIFY → CONTINUE OR FINISH → CLEAN UP
 //
 //   plan      the objective, its scope ("first 3", "short", "pointwise"),
-//             the conversation so far and what the user's Kivo workspace
+//             the conversation so far and what the user's Kio workspace
 //             holds for it (server …/agent/start, which counts the task once).
 //   observe   the page the task is on, as elements and text (agent-page.js),
 //             with which parts of it have been read.
@@ -96,9 +96,9 @@ const describe = a => {
     case 'switch_tab': return 'Switching tabs'
     case 'close_tab': return 'Closing a tab'
     case 'extract': return `Keeping a finding: ${a.args.concept}`
-    case 'workspace_search': return `Searching your Kivo for “${a.args.query}”`
+    case 'workspace_search': return `Searching your Kio for “${a.args.query}”`
     case 'read_note': return 'Reading one of your notes'
-    case 'workspace_related': return 'Following connections in your Kivo'
+    case 'workspace_related': return 'Following connections in your Kio'
     case 'save_to_drafts': return `Saving “${a.args.title}” to your Drafts`
     case 'ask_user': return 'Asking you'
     case 'hand_over': return 'Waiting for you'
@@ -244,10 +244,10 @@ export function createAgent({ state, tools, client, save = async () => {}, onUpd
 
   async function workspace(op, args) {
     const res = await client.agentWorkspace({ ticket: state.ticket, op, ...(op === 'search' ? { query: args.query } : { id: args.id }) })
-    if (!res.ok || !res.data?.success) return { ok: false, result: res.ok ? res.data?.message ?? 'Kivo could not read that.' : res.message }
+    if (!res.ok || !res.data?.success) return { ok: false, result: res.ok ? res.data?.message ?? 'Kio could not read that.' : res.message }
     state.data = { kind: res.data.kind, text: res.data.text }
     keepPrivate(res.data.text)
-    return { ok: true, result: op === 'note' ? 'Read the note (shown under NOTE READ).' : `Found ${res.data.found} things in the user's Kivo (shown under WORKSPACE SEARCH RESULT).` }
+    return { ok: true, result: op === 'note' ? 'Read the note (shown under NOTE READ).' : `Found ${res.data.found} things in the user's Kio (shown under WORKSPACE SEARCH RESULT).` }
   }
 
   async function saveToDrafts(args) {
@@ -260,7 +260,7 @@ export function createAgent({ state, tools, client, save = async () => {}, onUpd
     const res = await client.capture({ key, url: page?.kind === 'page' ? page.url : null, title: args.title, text: args.text, note: args.note || '', ...(state.saved.length === 0 && !state.findings.length ? { newDraft: true } : {}) })
     if (!res.ok || !res.data?.success) return { ok: false, result: res.ok ? res.data?.message ?? 'That did not save.' : res.message }
     state.saved.push({ key, title: args.title, draftId: res.data.draft?.id ?? null, itemId: res.data.itemId ?? null })
-    return { ok: true, result: `Saved "${args.title}" to the user's Drafts (Kivo files it under their subject and topic).` }
+    return { ok: true, result: `Saved "${args.title}" to the user's Drafts (Kio files it under their subject and topic).` }
   }
 
   // Code's own limits on what the model proposes, before anything runs.
@@ -294,7 +294,7 @@ export function createAgent({ state, tools, client, save = async () => {}, onUpd
     if (action.tool === 'save_to_drafts') return saveToDrafts(action.args)
     if (!confirmed) {
       const why = await tools.check(action)
-      if (why === 'never') return { ok: false, result: 'Kivo never types into password, payment or one-time-code fields: hand_over to the user.' }
+      if (why === 'never') return { ok: false, result: 'Kio never types into password, payment or one-time-code fields: hand_over to the user.' }
       if (why) return { confirm: why }
     }
     const tabsBefore = tools.ownTabs?.().length ?? 0
@@ -402,7 +402,7 @@ export function createAgent({ state, tools, client, save = async () => {}, onUpd
         if (!res.ok || !res.data?.success) {
           if (res.kind === 'unauthenticated') { await update({ status: STATUS.FAILED, error: res.message, current: 'Disconnected' }); break }
           const expired = res.ok && ['task_expired', 'task_limit'].includes(res.data?.error) || ['task_expired', 'task_limit'].includes(res.kind)
-          await update({ status: expired ? STATUS.FAILED : STATUS.PAUSED, error: res.ok ? res.data?.message ?? 'Nova couldn’t decide the next step.' : res.message, current: expired ? 'This task ended' : 'Paused: Nova couldn’t reach Kivo. Resume to try again.' })
+          await update({ status: expired ? STATUS.FAILED : STATUS.PAUSED, error: res.ok ? res.data?.message ?? 'Nova couldn’t decide the next step.' : res.message, current: expired ? 'This task ended' : 'Paused: Nova couldn’t reach Kio. Resume to try again.' })
           break
         }
         const { thought, action, plan, expect } = res.data

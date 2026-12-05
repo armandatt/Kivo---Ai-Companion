@@ -20,7 +20,7 @@ const pick = (get: (k: string) => unknown) => Object.fromEntries(PARAMS.map(k =>
 
 export async function GET(req: Request) {
   const user = await sessionUser()
-  if (!user) return fail(401, "unauthenticated", "Sign in to Kivo first.")
+  if (!user) return fail(401, "unauthenticated", "Sign in to Kio first.")
   const q = new URL(req.url).searchParams
   const check = await checkAuthorize(pick(k => q.get(k)), mcpUrl(), connectOrigin())
   if (!check.ok) return NextResponse.json("show" in check ? { ok: false, show: check.show } : { ok: false, redirect: check.redirect, message: check.description })
@@ -34,7 +34,7 @@ export async function POST(req: Request) {
   const bad = sameSiteProblem(req)
   if (bad) return bad
   const user = await sessionUser()
-  if (!user) return fail(401, "unauthenticated", "Sign in to Kivo first.")
+  if (!user) return fail(401, "unauthenticated", "Sign in to Kio first.")
   const body = await readSmallJson(req, 8_000)
   if (!body.ok || typeof body.body !== "object" || body.body === null) return fail(400, "invalid", "That is not an answer.")
   const { params, approve } = body.body as { params?: Record<string, unknown>; approve?: unknown }

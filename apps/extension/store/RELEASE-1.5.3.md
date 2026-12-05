@@ -2,12 +2,12 @@
 
 ## What changed
 
-- **A browser task is counted once, even when its start is lost on the way.** Starting a task now sends a key made for that start. If the answer does not arrive (a timeout or a dropped connection), the extension sends the same start once more with the same key, and Kivo returns the task it already started instead of counting a second one. An answer from Kivo, including "this month's browser tasks are used", is never retried.
+- **A browser task is counted once, even when its start is lost on the way.** Starting a task now sends a key made for that start. If the answer does not arrive (a timeout or a dropped connection), the extension sends the same start once more with the same key, and Kio returns the task it already started instead of counting a second one. An answer from Kio, including "this month's browser tasks are used", is never retried.
 - No permission, host, file or behaviour changes otherwise.
 
 ## Compatibility
 
-- Needs no server change to work: older Kivo servers ignore the key; the current API (usage accounting) uses it.
+- Needs no server change to work: older Kio servers ignore the key; the current API (usage accounting) uses it.
 - Older extension versions keep working against the new API (they send no key; each start is its own task, as before).
 
 ## Store listing text ("What's new")

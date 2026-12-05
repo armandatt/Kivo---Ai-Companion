@@ -3,7 +3,7 @@
  *
  * Cascade: the preview's counts are what is there; one Recently deleted item
  * holds the whole tree (notes too, when chosen); a restore brings it all back
- * with the same ids and links; sessions are never deleted. Kivo Connect: one
+ * with the same ids and links; sessions are never deleted. Kio Connect: one
  * plan of up to 10 maps, approved once, with the learner's notes choice.
  * Duplicates: an assistant's build adds to the subject it names (an imported
  * copy included); a map imported before is offered Update / Copy, and Update
@@ -113,7 +113,7 @@ test("kept notes go to Unfiled and come back filed on restore", async () => {
   assert.equal(refiled!.subjectId, m.monsoon.id); assert.equal(refiled!.topicName, "Onset");
 });
 
-test("Kivo Connect: one plan deletes several maps with the learner's notes choice; each is its own restorable item", async () => {
+test("Kio Connect: one plan deletes several maps with the learner's notes choice; each is its own restorable item", async () => {
   const m = await imd();
   await edit(m.profileId, [{ op: "add_subject", name: "IMD (imported)", topics: ["Forecasting", "Radar"] }]);
   const copy = (await loadStudyStructure(m.profileId)).subjects.find(s => s.name === "IMD (imported)")!;

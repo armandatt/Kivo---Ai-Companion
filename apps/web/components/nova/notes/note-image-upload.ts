@@ -1,5 +1,5 @@
 // ─── Screenshots into a note, and to Nova ────────────────────────────────────
-// One way for every place a learner gives Kivo an image while working on a
+// One way for every place a learner gives Kio an image while working on a
 // note: pasted, dropped or chosen into the note itself, or attached in Nova's
 // tutor or editor. The image is stored on the note (POST /api/nova/notes/images,
 // the server checks the bytes and the owner) and is named from then on by its
@@ -73,7 +73,7 @@ export async function storeImageData(noteId: string, data: string, clientKey: st
     const final = body?.error === 'unsupported' || body?.error === 'too_large' || body?.error === 'not_found' || res.status === 413
     return { ok: false, message: body?.message ?? (res.status === 413 ? 'That image is too large.' : 'The image didn’t save. Try again.'), retry: !final }
   } catch {
-    return { ok: false, message: 'The image didn’t save: Kivo couldn’t be reached. Try again.', retry: true }
+    return { ok: false, message: 'The image didn’t save: Kio couldn’t be reached. Try again.', retry: true }
   }
 }
 

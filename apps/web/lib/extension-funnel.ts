@@ -7,7 +7,7 @@
 import { track } from '@vercel/analytics'
 
 export type FunnelEvent =
-  | 'Extension store opened'     // an Add Kivo to Chrome button
+  | 'Extension store opened'     // an Add Kio to Chrome button
   | 'Extension sign-up opened'   // the landing page's button, before the store link is set
   | 'Extension code requested'   // Connect a browser
   | 'Extension connected'        // a browser redeemed the code shown

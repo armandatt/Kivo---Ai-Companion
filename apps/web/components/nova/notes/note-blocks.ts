@@ -15,7 +15,7 @@
 //   $$ … $$  or  \[ … \]  maths on lines of its own (LaTeX), kept as written;
 //                         text after the closing $$ is its number, "(1)"
 //   ![caption](kivo-image:id)  an image in the note (a capture from a PDF),
-//                         on a line of its own; only Kivo's own images are drawn
+//                         on a line of its own; only Kio's own images are drawn
 //   [name.pdf](kivo-file:id)   a file kept with the note (an imported PDF), on
 //                         a line of its own: shown as the file, to download
 //   > [!paper] Title      an imported research paper's card (paper-source.ts)
@@ -301,7 +301,7 @@ export function imageLine(line: string): { alt: string; id: string } | null {
   const id = ref.slice(IMAGE_SCHEME.length)
   return /^[a-z0-9]{8,40}$/i.test(id) ? { alt: t.slice(2, mid).trim(), id } : null
 }
-// "[Lecture 4.pdf](kivo-file:abc123)" → { name, id }. Only Kivo's own file ids.
+// "[Lecture 4.pdf](kivo-file:abc123)" → { name, id }. Only Kio's own file ids.
 export const FILE_SCHEME = 'kivo-file:'
 export function fileLine(line: string): { name: string; id: string } | null {
   const t = line.trim()

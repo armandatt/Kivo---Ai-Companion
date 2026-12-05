@@ -19,7 +19,7 @@ const EDGES: MapEdge[] = [
 ];
 const MAP = { nodes: NODES, edges: EDGES };
 
-describe("the learner's Kivo as one graph", () => {
+describe("the learner's Kio as one graph", () => {
   it("matches things by their own names, best first", () => {
     expect(matchNodes(NODES, "hnsw").map(n => n.id)).toEqual(["topic:t2", "task:k1"]);
     expect(matchNodes(NODES, "vector database")[0]!.id).toBe("topic:t1");

@@ -134,7 +134,7 @@ test("Apply re-checks: a slot taken since the proposal, or a task done since, is
   assert.deepEqual(r.skipped.map(s => s.reason).sort(), ["It isn't an open task of yours any more.", "Something else is on the calendar then."]);
 });
 
-test("Clear this week removes only Kivo's blocks in range (counted first); Unschedule removes one; manual events stay", async () => {
+test("Clear this week removes only Kio's blocks in range (counted first); Unschedule removes one; manual events stay", async () => {
   const l = await learner(12);
   await savePlanSettings(l.profileId, { dayStart: 9 * 60, dayEnd: 21 * 60, focusPerDay: 60, bufferMinutes: 10, avoidDays: [] });
   const own = await createEvent(l.profileId, { title: "Gym", category: "personal", allDay: false, startDay: plus(2), startTime: "07:00", endTime: "08:00", timezone: ZONE }, now);
@@ -160,7 +160,7 @@ test("Clear this week removes only Kivo's blocks in range (counted first); Unsch
   const one = left.find(e => e.source === "auto")!;
   const u = await unscheduleBlock(l.profileId, one.id, now);
   assert.ok(u.ok && u.removed.length === 1);
-  assert.equal((await unscheduleBlock(l.profileId, own.ok ? own.event.id : "", now)).ok, false, "your own event isn't Kivo's to unschedule");
+  assert.equal((await unscheduleBlock(l.profileId, own.ok ? own.event.id : "", now)).ok, false, "your own event isn't Kio's to unschedule");
 });
 
 test("Telegram: blocks of a run carry reminders when plan notifications are on, and removing the run retires them", async () => {

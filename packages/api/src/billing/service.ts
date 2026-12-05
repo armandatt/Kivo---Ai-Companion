@@ -78,21 +78,21 @@ export async function billingView(userId: string, now = new Date(), env = proces
   };
 }
 
-// ── Kivo's free trial: retired ──
+// ── Kio's free trial: retired ──
 // There is no free trial of a paid plan (2026-11-23). The route stays for
 // older pages and always refuses; existing trial rows are kept, grant nothing.
 export async function startTrial(_userId: string, _now = new Date(), _env = process.env): Promise<Result<{ endsAt: string; created: boolean }>> {
-  return fail("not_eligible", "Kivo has no free trial of paid plans. Everything on Free stays free.");
+  return fail("not_eligible", "Kio has no free trial of paid plans. Everything on Free stays free.");
 }
 
 // ── Checkout ──
-// Only Kivo's own plans, by key: the product id comes from the server's
+// Only Kio's own plans, by key: the product id comes from the server's
 // config, never from the browser, and so does the price.
 export async function startCheckout(input: {
   userId: string; plan: unknown; ip: string | null; now?: Date
   provider?: { provider: BillingProvider; config: ProviderConfig } | null
 }): Promise<Result<{ url: string }>> {
-  if (typeof input.plan !== "string" || !PAID_PLANS.includes(input.plan as PlanKey)) return fail("invalid_plan", "That isn't one of Kivo's plans.");
+  if (typeof input.plan !== "string" || !PAID_PLANS.includes(input.plan as PlanKey)) return fail("invalid_plan", "That isn't one of Kio's plans.");
   const plan = input.plan as PlanKey;
   const p = input.provider === undefined ? defaultProvider() : input.provider;
   if (!p) return fail("not_configured", "Payments aren't set up yet. Please try again later.");

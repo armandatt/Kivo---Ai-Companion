@@ -17,7 +17,7 @@
 //   trialing (the provider's trial),
 //   revoked, incomplete, expired,
 //   paused, or anything unknown        Free
-//   Kivo's own trial row (legacy)      Free: kept for history, grants nothing
+//   Kio's own trial row (legacy)      Free: kept for history, grants nothing
 //   no subscription                    Free
 //
 // Losing a tier changes allowances only: nothing a learner made is touched.
@@ -66,7 +66,7 @@ const legacy = (tier: Tier): AccessPlan => (tier === "free" ? "free" : "pro");
 
 export function deriveAccess(input: {
   subscription: SubscriptionRow | null;
-  // Kivo's legacy trial row: read for history only, it grants nothing.
+  // Kio's legacy trial row: read for history only, it grants nothing.
   trial?:       TrialRow | null;
   now:          Date;
   graceDays:    number;
@@ -105,7 +105,7 @@ export function deriveAccess(input: {
   return { plan: "free", tier: "free", source: "free", planKey: null, until: null };
 }
 
-// Kivo offers no trial of a paid plan (2026-11-23). Kept so older clients that
+// Kio offers no trial of a paid plan (2026-11-23). Kept so older clients that
 // read `trialEligible` are told no; the trial table and route remain only for
 // history and are listed for removal in docs/BILLING.md.
 export function trialEligible(_input: { subscription: SubscriptionRow | null; trial: TrialRow | null }): boolean {

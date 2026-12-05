@@ -35,7 +35,7 @@ test('the server address is the production MCP endpoint', () => {
   assert.equal(MCP_URL, 'https://www.thekivo.in/api/mcp')
 })
 
-test('only clients Kivo has connected are called supported; every client has steps', () => {
+test('only clients Kio has connected are called supported; every client has steps', () => {
   assert.deepEqual(MCP_CLIENTS.filter(c => c.status === 'supported').map(c => c.id), ['claude', 'chatgpt'])
   for (const c of MCP_CLIENTS) assert.ok(c.steps.length >= 3, c.id)
   assert.equal(new Set(MCP_CLIENTS.map(c => c.id)).size, MCP_CLIENTS.length)
@@ -63,7 +63,7 @@ test('every capability on the guide names a real tool, and examples exist', asyn
 })
 
 // Bug batch 28 Nov, item 8: one universal MCP address, copied from the top of the AI Assistants page.
-test('REGRESSION item 8: the MCP address is the production URL on Kivo, and the server\'s own elsewhere', async () => {
+test('REGRESSION item 8: the MCP address is the production URL on Kio, and the server\'s own elsewhere', async () => {
   const { mcpAddressFor } = await import('./mcp-clients')
   assert.equal(mcpAddressFor('https://www.thekivo.in'), 'https://www.thekivo.in/api/mcp')
   assert.equal(mcpAddressFor('https://thekivo.in'), 'https://www.thekivo.in/api/mcp')

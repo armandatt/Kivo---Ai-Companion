@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic"
 
 // Where a captured passage belongs in the learner's workspace.
 // POST /api/nova/extension/captures/place  { draftId, itemId }
-//      Kivo's placement, asked once after the capture is saved (the capture
+//      Kio's placement, asked once after the capture is saved (the capture
 //      never waits for it): filed with high or medium confidence, or only a
 //      suggestion. A passage the learner placed themselves is answered as is.
 // PUT  /api/nova/extension/captures/place  { draftId, itemId, subjectId|null, topicId|null }
@@ -34,7 +34,7 @@ async function handle(req: Request, choose: boolean): Promise<NextResponse> {
     return NextResponse.json({ success: true, ...answer }, { headers: { "cache-control": "no-store" } })
   } catch (err) {
     console.error("[nova/extension/captures/place]", err)
-    return eventFail(500, "failed", "Kivo couldn't place that just now. It is in your draft.")
+    return eventFail(500, "failed", "Kio couldn't place that just now. It is in your draft.")
   }
 }
 

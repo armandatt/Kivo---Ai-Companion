@@ -11,7 +11,7 @@
 //              (parseAction); an unusable reply is asked for again once, then
 //              answered as a failure the extension shows.
 //   workspace  read-only, no model: search the learner's notes, saved pages
-//              and places (with what Kivo knows of each topic), or read one
+//              and places (with what Kio knows of each topic), or read one
 //              note, through the services that own them (notes.ts,
 //              learning-events.ts, the topic mastery engine).
 //
@@ -42,10 +42,10 @@ export interface AgentContext {
 
 interface Knowing { mastery: number; sessions: number }
 
-// What Kivo has on record for a topic, said as what it is: an estimate from
+// What Kio has on record for a topic, said as what it is: an estimate from
 // the learner's own sessions, or nothing yet (CLAUDE.md: Knowledge).
 const knowingLine = (k: Knowing | undefined) =>
-  !k || k.sessions === 0 ? "not studied in Kivo yet" : `Kivo's estimate from ${k.sessions} session${k.sessions === 1 ? "" : "s"}: ${Math.round(k.mastery * 100)}%`;
+  !k || k.sessions === 0 ? "not studied in Kio yet" : `Kio's estimate from ${k.sessions} session${k.sessions === 1 ? "" : "s"}: ${Math.round(k.mastery * 100)}%`;
 
 async function knowing(profileId: string): Promise<Map<string, Knowing>> {
   const all = await getAllTopicMasteries(profileId).catch(() => []);

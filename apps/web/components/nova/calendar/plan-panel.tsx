@@ -1,7 +1,7 @@
 'use client'
 
 // "Plan your time" (28 Nov): the tasks waiting for time, grouped by subject,
-// and Kivo's proposal. Find times proposes (ghost blocks on the calendar and
+// and Kio's proposal. Find times proposes (ghost blocks on the calendar and
 // a summary bar); nothing is written until Apply, and every Apply is a run
 // that Undo or Remove takes back (blocks you changed, and ones under way or
 // over, stay). Settings, Clear and Recent plans live in the sliders menu.
@@ -40,7 +40,7 @@ export function PlanPanel({ plan, onDone, onOpenTask, onFocus, onEstimate, onCha
 
   useEffect(() => { if (!toast) return; const t = window.setTimeout(() => setToast(null), 10_000); return () => window.clearTimeout(t) }, [toast])
 
-  // Needs time, by subject, in the order Kivo places them.
+  // Needs time, by subject, in the order Kio places them.
   const groups = useMemo(() => {
     if (!p) return []
     const tasks = p.unscheduled.filter(t => !p.missed.some(m => m.taskId === t.id))
@@ -73,7 +73,7 @@ export function PlanPanel({ plan, onDone, onOpenTask, onFocus, onEstimate, onCha
   const doClear = (range: 'week' | 'ahead') => run(`clear:${range}`, async () => {
     const r = await plan.clear(range, false)
     setConfirm(null)
-    setToast({ text: !r.ok ? r.message : [`Removed ${r.removed.length} block${r.removed.length === 1 ? '' : 's'} Kivo placed`, keptLine(r.kept, r.started)].filter(Boolean).join(' · ') })
+    setToast({ text: !r.ok ? r.message : [`Removed ${r.removed.length} block${r.removed.length === 1 ? '' : 's'} Kio placed`, keptLine(r.kept, r.started)].filter(Boolean).join(' · ') })
     await onChanged()
   })
 
@@ -152,9 +152,9 @@ export function PlanPanel({ plan, onDone, onOpenTask, onFocus, onEstimate, onCha
           </div>
           {confirm && (
             <div role="alertdialog" aria-label="Clear scheduled blocks" className="mt-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm">
-              {confirm.count === 0 ? <p>No blocks Kivo placed {confirm.range === 'week' ? 'this week' : 'ahead'} can be removed.</p> : (
+              {confirm.count === 0 ? <p>No blocks Kio placed {confirm.range === 'week' ? 'this week' : 'ahead'} can be removed.</p> : (
                 <>
-                  <p>Remove {confirm.count} block{confirm.count === 1 ? '' : 's'} Kivo placed {confirm.range === 'week' ? 'this week' : 'from now on'}? Your own events stay, and so do blocks you changed.</p>
+                  <p>Remove {confirm.count} block{confirm.count === 1 ? '' : 's'} Kio placed {confirm.range === 'week' ? 'this week' : 'from now on'}? Your own events stay, and so do blocks you changed.</p>
                   <div className="mt-2 flex gap-2">
                     <button type="button" disabled={busy !== null} onClick={() => void doClear(confirm.range)} className={cn(BUTTON_PRIMARY, 'h-8')}>Remove {confirm.count}</button>
                     <button type="button" onClick={() => setConfirm(null)} className={cn(BUTTON_QUIET, 'h-8')}>Keep them</button>

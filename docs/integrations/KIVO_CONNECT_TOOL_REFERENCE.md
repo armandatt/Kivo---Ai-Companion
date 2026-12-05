@@ -1,4 +1,4 @@
-# Kivo Connect: tool reference
+# Kio Connect: tool reference
 
 31 tools, defined in `packages/api/src/connect/tools.ts` (the input schemas there are the authority; clients receive them as JSON Schema from `tools/list`). Every result is an object with `ok`; a refusal adds `error` and `message`, with the tool's own fields beside them. Errors: `invalid_input`, `not_found`, `conflict`, `approval_required`, `declined`, `not_ready`, `rate_limited`, `failed`.
 
@@ -28,7 +28,7 @@ Class: **R** read-only, **W** ordinary write (applied at once, audited, read bac
 | `link_notes` | W | notes:write | `[[link]]` to an existing note or topic, under `## Related` |
 | `move_note` | S | notes:write | refile under a subject/topic |
 | `delete_note` | S | notes:write | delete (always approved first) |
-| `delete_subject` | S | knowledge:write | up to 10 subjects, each with everything in it (`mode` preview → apply). Preview: the tree with counts (subjects, topics, studied topics, notes, saved pages, sessions). One approval on Kivo, where the learner chooses notes kept (Unfiled) or deleted too; each subject one restorable unit in Recently deleted (30 days). Sessions and progress history are never deleted |
+| `delete_subject` | S | knowledge:write | up to 10 subjects, each with everything in it (`mode` preview → apply). Preview: the tree with counts (subjects, topics, studied topics, notes, saved pages, sessions). One approval on Kio, where the learner chooses notes kept (Unfiled) or deleted too; each subject one restorable unit in Recently deleted (30 days). Sessions and progress history are never deleted |
 | `delete_map` | S | knowledge:write | up to 10 whole maps (`mapIds`: `workspace:…` / `subject:…`), each previewed with its identifying details (short id, created/imported date, source, counts, same-named others). One approval; each map one restorable unit. 11+ is refused |
 | `clear_map` | S | knowledge:write | empties a map and keeps it (the web's Clear map); same approval and restore |
 | `find_duplicate_maps` | R | knowledge:read | maps that look like copies (same name once "(imported)" is set aside, or >80% of topic titles the same), grouped, with the likely original (study, then notes, then oldest). Read-only: follow with one `delete_map` plan |
@@ -47,7 +47,7 @@ Class: **R** read-only, **W** ordinary write (applied at once, audited, read bac
 
 ## Saved Pages (21 Nov)
 
-Kivo's Saved Pages library: the same pages the browser extension and the web app's "Save a link" save (`NovaLearningEvent` rows, `eventType: "resource_saved"`, written by `learning-events.ts recordLearningEvent`, `source: "kivo_connect"`). A saved page is never a note. Its relationship to the Knowledge Map is its filing: one subject, optionally one of its topics (`subjectId` + `topicName`), drawn on the map as filed under the subject or about the topic. One page, one place; a place holds any number of pages.
+Kio's Saved Pages library: the same pages the browser extension and the web app's "Save a link" save (`NovaLearningEvent` rows, `eventType: "resource_saved"`, written by `learning-events.ts recordLearningEvent`, `source: "kivo_connect"`). A saved page is never a note. Its relationship to the Knowledge Map is its filing: one subject, optionally one of its topics (`subjectId` + `topicName`), drawn on the map as filed under the subject or about the topic. One page, one place; a place holds any number of pages.
 
 | Tool | Class | Scopes | What it does |
 |---|---|---|---|
@@ -77,12 +77,12 @@ Node ids are resolved against the learner's own study structure: another learner
 | `capture_knowledge` | W (S over 12) | notes:read, notes:write, knowledge:read | see KIVO_CONNECT_CURATION.md |
 | `organize_workspace` | R | notes:read, knowledge:read | facts + proposed changes; changes nothing |
 | `preview_knowledge_changes` | R | notes:read, knowledge:read | check changes, return `planId`, `expiresAt`, `approveUrl`, summary |
-| `execute_knowledge_changes` | S | notes:write, knowledge:write | apply exactly the previewed changes once, after approval; a plan already applied on Kivo returns its result (`replayed`); a declined plan is `declined` |
+| `execute_knowledge_changes` | S | notes:write, knowledge:write | apply exactly the previewed changes once, after approval; a plan already applied on Kio returns its result (`replayed`); a declined plan is `declined` |
 | `check_approval` | R | notes:read, knowledge:read | what became of a plan: `waiting` (approveUrl), `applied` (each item's result), `approved` (call execute), `declined`, `expired` |
 
 ### Change vocabulary (`changes.ts ChangeSchema`)
 
-`add_subject`, `add_topics`, `describe_topic`, `delete_map` / `clear_map` (whole subject tree or workspace; approved on Kivo), `remove_subject` with `cascade: true` (the subject with everything in it; without it a subject with topics is refused). Changes are checked in order against the records as they become, so "remove its topics, then the subject" is one valid plan. Previews return `expiresLocal`, the expiry in the learner's own zone. `rename_subject`, `rename_topic`, `move_subject`, `move_topic`, `remove_topic`, `remove_subject`, `create_note`, `append_to_note`, `insert_into_note`, `replace_note_body` (always approved first in a batch), `edit_note_text`, `restore_note_version`, `file_note`, `rename_note`, `link_notes`, `delete_note`. Subjects and topics apply as one versioned batch through Subject Studio (topics with recorded study are never deleted: Subject Studio's rule); notes one by one, each guarded.
+`add_subject`, `add_topics`, `describe_topic`, `delete_map` / `clear_map` (whole subject tree or workspace; approved on Kio), `remove_subject` with `cascade: true` (the subject with everything in it; without it a subject with topics is refused). Changes are checked in order against the records as they become, so "remove its topics, then the subject" is one valid plan. Previews return `expiresLocal`, the expiry in the learner's own zone. `rename_subject`, `rename_topic`, `move_subject`, `move_topic`, `remove_topic`, `remove_subject`, `create_note`, `append_to_note`, `insert_into_note`, `replace_note_body` (always approved first in a batch), `edit_note_text`, `restore_note_version`, `file_note`, `rename_note`, `link_notes`, `delete_note`. Subjects and topics apply as one versioned batch through Subject Studio (topics with recorded study are never deleted: Subject Studio's rule); notes one by one, each guarded.
 
 ### Results of a write
 
@@ -106,7 +106,7 @@ Node ids are resolved against the learner's own study structure: another learner
 
 ## Images (19 Nov)
 
-Code: `packages/api/src/connect/images.ts` (inputs, checks, Markdown, sections), `tools.ts` (`get_note`, `create_note`, `update_note`), `apps/api/lib/connect/mcp.ts` (image content). Storage is Kivo's own note images (`nova/product/note-images.ts`, table `NovaNoteImage`): no second store, no schema change. A note shows an image as `![caption](kivo-image:<id>)` in its text, exactly as the web editor writes it, so images added by an assistant look and edit like pasted ones.
+Code: `packages/api/src/connect/images.ts` (inputs, checks, Markdown, sections), `tools.ts` (`get_note`, `create_note`, `update_note`), `apps/api/lib/connect/mcp.ts` (image content). Storage is Kio's own note images (`nova/product/note-images.ts`, table `NovaNoteImage`): no second store, no schema change. A note shows an image as `![caption](kivo-image:<id>)` in its text, exactly as the web editor writes it, so images added by an assistant look and edit like pasted ones.
 
 **Writing** (`create_note`, `update_note`):
 
@@ -131,8 +131,8 @@ Code: `packages/api/src/connect/images.ts` (inputs, checks, Markdown, sections),
 
 **Clients** (state on 19 Nov):
 
-| | Send an image to Kivo | Receive an image from Kivo |
+| | Send an image to Kio | Receive an image from Kio |
 |---|---|---|
 | MCP SDK client over HTTP (our e2e test) | verified (`data`) | verified: `image` content with the stored bytes |
-| Claude (claude.ai, Desktop) | **not possible for a screenshot pasted in the chat**: the model has no way to put its bytes in a tool call. `url` works for public images. Fallback: the tool descriptions and server instructions tell Claude to give the learner the note's link to paste the screenshot into on Kivo (the editor takes pasted/dropped images). | Supported by Claude for MCP tool results; reports (anthropics/claude-ai-mcp #643, #731) say the model may only see the image from the next turn. **Not tested by us.** |
+| Claude (claude.ai, Desktop) | **not possible for a screenshot pasted in the chat**: the model has no way to put its bytes in a tool call. `url` works for public images. Fallback: the tool descriptions and server instructions tell Claude to give the learner the note's link to paste the screenshot into on Kio (the editor takes pasted/dropped images). | Supported by Claude for MCP tool results; reports (anthropics/claude-ai-mcp #643, #731) say the model may only see the image from the next turn. **Not tested by us.** |
 | ChatGPT | `files` via `openai/fileParams` (declared per the Apps SDK reference). Reports: on mobile the file reference can be incomplete (openai-apps-sdk-examples #185), and ~10% of calls arrive without the file (#237). **Not tested by us.** | Unreliable per developer reports (image content arriving empty or as metadata only). **Not tested by us.** The JSON `images` list (captions, sizes) always reaches it. |

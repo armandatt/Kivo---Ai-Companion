@@ -3,7 +3,7 @@
 // Drafts: what the learner captured while reading, before deciding where it
 // belongs (docs/CAPTURE_FIRST.md). One draft per reading session; its passages
 // are shown under the page each came from, and can be edited, annotated,
-// reordered or removed. Kivo files each passage under one of the learner's own
+// reordered or removed. Kio files each passage under one of the learner's own
 // subjects and topics (knowledge-placement.ts), shown on the passage with
 // Change; Create note starts from where most of them were filed. Create note
 // or Add to note, each after a preview of exactly what the note will hold.
@@ -239,7 +239,7 @@ function DraftReview({ id, onBack, onChanged, onMerged, onGone, onNotice }: {
   useEffect(() => { void load() }, [load])
   useEffect(() => { void fetchNotes().then(v => { if (v?.status === 'ready') setSubjects(v.subjects) }) }, [])
 
-  // Passages not yet placed (captured before placement existed, or in Kivo):
+  // Passages not yet placed (captured before placement existed, or in Kio):
   // asked once each, a few at a time. The answer is kept on the passage.
   useEffect(() => {
     if (!draft || draft.status !== 'open') return
@@ -457,7 +457,7 @@ function Passage({ item, index, total, first, last, onEdit, onMove, onRemove, su
   )
 }
 
-// Where Kivo filed a passage, and changing it: the same picker as a note's.
+// Where Kio filed a passage, and changing it: the same picker as a note's.
 function PlaceRow({ item, subjects, onPlace, onSubjectsChanged }: {
   item: CaptureItem
   subjects: NoteSubjectOption[]
@@ -472,7 +472,7 @@ function PlaceRow({ item, subjects, onPlace, onSubjectsChanged }: {
   const link = 'text-xs text-nova-ink underline-offset-2 hover:underline disabled:opacity-50'
   const all = destinationsOf(subjects)
   const suggested = s ? destinationFor(all, s.subjectId, s.topicName) : null
-  // Filed: where it is. Not filed: Kivo's suggestion to start from, if there is one.
+  // Filed: where it is. Not filed: Kio's suggestion to start from, if there is one.
   const current = p ? destinationFor(all, p.subjectId, p.topicName) : suggested && suggested !== NO_SUBJECT ? suggested : NO_SUBJECT
   return (
     <div className="mt-2" data-passage-place={p ? (item.placedBy === 'learner' ? 'yours' : p.confidence) : s ? 'suggested' : item.placedBy === 'learner' ? 'unfiled' : 'waiting'}>
@@ -481,7 +481,7 @@ function PlaceRow({ item, subjects, onPlace, onSubjectsChanged }: {
           <span className={cn('inline-flex max-w-full items-center gap-1.5 rounded-md px-2 py-1', p.confidence === 'medium' && item.placedBy !== 'learner' ? 'bg-amber-400/10 text-amber-200' : 'bg-keppel-400/10 text-foreground/85')} title={p.path.join(' › ')}>
             <FolderClosed aria-hidden className="size-3.5 shrink-0 opacity-70" />
             <span className="truncate">{words(p)}</span>
-            {p.confidence === 'medium' && item.placedBy !== 'learner' && <span className="shrink-0 opacity-75">· Kivo’s guess</span>}
+            {p.confidence === 'medium' && item.placedBy !== 'learner' && <span className="shrink-0 opacity-75">· Kio’s guess</span>}
           </span>
         ) : s ? (
           <span className="inline-flex max-w-full items-center gap-1.5 rounded-md border border-dashed border-white/15 px-2 py-1 text-foreground/70" title={s.path.join(' › ')}>
@@ -600,7 +600,7 @@ function MergePanel({ draft, mode, onMode, onClose, onDone, onStale }: {
               className="mt-1 h-10 w-full rounded-lg border border-white/12 bg-background/60 px-3 text-sm text-foreground focus:border-nova/50 focus:outline-none" data-merge-title />
           </label>
           <div>
-            <span className="text-xs font-medium text-foreground/70">Where it goes <span className="font-normal text-subtle">{fromPlacement.current && dest !== NO_SUBJECT ? '(where Kivo filed most of these passages)' : '(optional)'}</span></span>
+            <span className="text-xs font-medium text-foreground/70">Where it goes <span className="font-normal text-subtle">{fromPlacement.current && dest !== NO_SUBJECT ? '(where Kio filed most of these passages)' : '(optional)'}</span></span>
             <div className="mt-1"><DestinationPicker subjects={subjects} value={dest} onChange={setDest} suggestion={kivoPlace}
               onSubjectsChanged={async () => { const v = await fetchNotes(); if (v?.status === 'ready') { setSubjects(v.subjects); return v.subjects } return null }} /></div>
           </div>

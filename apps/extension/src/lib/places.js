@@ -1,12 +1,12 @@
 // Where a capture was filed, and changing it in seconds.
 //
-// After Capture, Kivo places the passage in the learner's own workspace
+// After Capture, Kio places the passage in the learner's own workspace
 // (server: knowledge-placement.ts). This shows the answer in one quiet line:
 //   high     "Filed under AI › Vector Databases · Change"
-//   medium   the same, marked as Kivo's guess, so it is noticed
+//   medium   the same, marked as Kio's guess, so it is noticed
 //   low      "Not filed · Suggested: … · File here · Choose"
 // Change opens the picker the web uses too: search, or browse subject →
-// topic → nested topic, with full names and Kivo's suggestion first. Arrow
+// topic → nested topic, with full names and Kio's suggestion first. Arrow
 // keys move, Right opens, Left goes up, Enter chooses, Escape closes. Only
 // existing subjects and topics are offered; the server checks the choice again.
 
@@ -82,9 +82,9 @@ export function placeChildren(places, parents, at) {
 
 /**
  * Search, or browse subject → topic → nested topic, then choose. Full names
- * wrap; a search result shows its whole path. Kivo's suggestion, when there
+ * wrap; a search result shows its whole path. Kio's suggestion, when there
  * is one, is listed first and marked. Only existing places can be chosen
- * (a new topic is made in Kivo; the server checks every choice again).
+ * (a new topic is made in Kio; the server checks every choice again).
  * @param {{ places: Array<object>, current: object | null, suggestion?: object | null, onChoose: (choice: { subjectId: string | null, topicId: string | null }) => Promise<void>, onCancel: () => void }} opts
  */
 export function picker({ places, current, suggestion = null, onChoose, onCancel }) {
@@ -121,7 +121,7 @@ export function picker({ places, current, suggestion = null, onChoose, onCancel 
       more.textContent = f.more ? `${f.more} more. Keep typing to narrow.` : ''
     } else {
       rows = []
-      if (at === null && suggestion) { const s = byKey.get(suggestion.topicId ? `t:${suggestion.topicId}` : `s:${suggestion.subjectId}`); if (s) rows.push({ place: s, full: true, note: 'Kivo’s suggestion' }) }
+      if (at === null && suggestion) { const s = byKey.get(suggestion.topicId ? `t:${suggestion.topicId}` : `s:${suggestion.subjectId}`); if (s) rows.push({ place: s, full: true, note: 'Kio’s suggestion' }) }
       if (at !== null && byKey.get(at)) rows.push({ place: byKey.get(at), note: byKey.get(at).topicId ? 'This topic itself' : 'This subject itself' })
       for (const p of placeChildren(places, parents, at)) rows.push({ place: p })
     }
@@ -146,7 +146,7 @@ export function picker({ places, current, suggestion = null, onChoose, onCancel 
           chosen ? el('span', { class: 'place-chosen', ariaLabel: 'Filed here now' }, ' ✓') : null),
         kids ? el('button', { class: 'place-open', type: 'button', ariaLabel: `Show what is inside ${p.path.at(-1)}`, dataset: { placeOpen: keyOf(p) }, onmousedown: e => { e.preventDefault(); open(keyOf(p)) } }, '›') : null)
     }))
-    if (!rows.length) list.replaceChildren(el('li', { class: 'combo-empty small' }, q ? 'Nothing matches. Try another word, or make the topic in Kivo first.' : 'Nothing inside yet.'))
+    if (!rows.length) list.replaceChildren(el('li', { class: 'combo-empty small' }, q ? 'Nothing matches. Try another word, or make the topic in Kio first.' : 'Nothing inside yet.'))
     if (rows.length) input.setAttribute('aria-activedescendant', `${id}-o${active}`)
     list.querySelector(`#${id}-o${active}`)?.scrollIntoView({ block: 'nearest' })
   }
@@ -175,7 +175,7 @@ export function picker({ places, current, suggestion = null, onChoose, onCancel 
 // ── The line under a capture ─────────────────────────────────────────────────
 
 /**
- * Asks Kivo where the captured passage belongs, shows the answer, and lets
+ * Asks Kio where the captured passage belongs, shows the answer, and lets
  * the learner change it. Returns the element at once ("Filing…").
  * @param {{ client: object, draftId: string, itemId: string, onUnauthenticated?: (res: object) => void }} opts
  */
@@ -202,7 +202,7 @@ export function placementLine({ client, draftId, itemId, onUnauthenticated }) {
     line.replaceChildren(el('span', {}, 'Loading your subjects…'))
     try {
       const all = await loadPlaces()
-      if (!all.length) { line.replaceChildren(el('span', {}, 'You have no subjects yet. Add them in Kivo, then file this from Drafts.')); return }
+      if (!all.length) { line.replaceChildren(el('span', {}, 'You have no subjects yet. Add them in Kio, then file this from Drafts.')); return }
       line.replaceChildren(picker({ places: all, current, suggestion: state.placement && state.placedBy !== 'learner' ? state.placement : state.suggestion, onChoose: choose, onCancel: draw }))
     } catch (err) {
       line.replaceChildren(el('span', { class: 'alert' }, err.message || "Your subjects didn't load."), el('button', { class: 'link', type: 'button', onclick: draw }, 'Back'))
@@ -215,14 +215,14 @@ export function placementLine({ client, draftId, itemId, onUnauthenticated }) {
     if (p) {
       line.dataset.place = state.placedBy === 'learner' ? 'yours' : p.confidence
       line.replaceChildren(
-        el('span', {}, state.placedBy === 'learner' ? 'Filed under ' : p.confidence === 'medium' ? 'Filed under (Kivo’s guess) ' : 'Filed under '),
+        el('span', {}, state.placedBy === 'learner' ? 'Filed under ' : p.confidence === 'medium' ? 'Filed under (Kio’s guess) ' : 'Filed under '),
         el('strong', { title: p.path.join(' › ') }, placementWords(p)), ' · ', change('Change', p))
       return
     }
     if (state.placedBy === 'learner') { line.dataset.place = 'unfiled'; line.replaceChildren(el('span', {}, 'Left unfiled, in your draft. '), change('File it', null)); return }
     line.dataset.place = 'low'
     line.replaceChildren(
-      el('span', {}, s ? 'Not filed. Suggested: ' : 'Not filed: Kivo wasn’t sure where it belongs. '),
+      el('span', {}, s ? 'Not filed. Suggested: ' : 'Not filed: Kio wasn’t sure where it belongs. '),
       s ? el('strong', { title: s.path.join(' › ') }, placementWords(s)) : null,
       s ? ' · ' : null,
       s ? el('button', { class: 'link', type: 'button', dataset: { placeAccept: '' }, onclick: () => void choose({ subjectId: s.subjectId, topicId: s.topicId }).catch(err => line.append(el('span', { class: 'alert' }, ` ${err.message}`))) }, 'File here') : null,
@@ -233,7 +233,7 @@ export function placementLine({ client, draftId, itemId, onUnauthenticated }) {
   void (async () => {
     const res = await client.place(draftId, itemId)
     if (!res.ok && res.kind === 'unauthenticated') { onUnauthenticated?.(res); return }
-    if (!res.ok || !res.data.success) { line.dataset.place = 'failed'; line.replaceChildren(el('span', {}, 'Kept in your draft. Kivo couldn’t file it just now. '), change('Choose', null)); return }
+    if (!res.ok || !res.data.success) { line.dataset.place = 'failed'; line.replaceChildren(el('span', {}, 'Kept in your draft. Kio couldn’t file it just now. '), change('Choose', null)); return }
     state = res.data
     draw()
   })()

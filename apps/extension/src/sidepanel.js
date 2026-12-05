@@ -92,7 +92,7 @@ async function start() {
     setStatus('disconnected', 'Not connected')
     return view.replaceChildren(el('div', { class: 'empty' },
       el('h1', {}, 'Connect Nova first'),
-      el('p', {}, 'Open Nova from the toolbar and connect it with a code from Kivo. Then ask from there.')))
+      el('p', {}, 'Open Nova from the toolbar and connect it with a code from Kio. Then ask from there.')))
   }
   windowId = await browser.ownWindow()
   const given = Number.isInteger(tabId) ? await browser.panelHandoff(tabId) : null
@@ -331,7 +331,7 @@ function renderConversation(page, handoff, saved, typing, task) {
       return node
     }
     const copied = el('span', { class: 'small', role: 'status' })
-    const keepButton = el('button', { class: 'link', type: 'button', dataset: { keepAnswer: '' }, title: 'Keep this answer in your current draft in Kivo, with this page as its source' }, 'Keep in drafts')
+    const keepButton = el('button', { class: 'link', type: 'button', dataset: { keepAnswer: '' }, title: 'Keep this answer in your current draft in Kio, with this page as its source' }, 'Keep in drafts')
     keepButton.addEventListener('click', async () => {
       if (keepButton.getAttribute('aria-busy')) return
       busy(keepButton, 'Keeping…')
@@ -359,7 +359,7 @@ function renderConversation(page, handoff, saved, typing, task) {
       log.replaceChildren(el('div', { class: 'welcome', dataset: { welcome: '' } },
         el('h1', {}, research ? 'What should Nova research?' : blank ? 'What should Nova do?' : chatOnly ? 'Chat with Nova about this page' : 'Ask, or say “do it for me”'),
         el('p', {}, blank ? 'This tab isn’t a website, so there’s nothing here to read or chat about. Tell Nova a task and it opens the sites it needs in this tab or its own, and asks before anything with consequences. To chat about a page, open the page first.' : research
-          ? 'Nova checks your Kivo first, then searches, reads and compares sources in tabs of its own. You can pause or stop it at any time, and save what it finds to your Drafts.'
+          ? 'Nova checks your Kio first, then searches, reads and compares sources in tabs of its own. You can pause or stop it at any time, and save what it finds to your Drafts.'
           : chatOnly ? 'Nova reads this page and answers here. Paste a screenshot with ⌘V or Ctrl+V. For work on the page, use Do it for me.'
           : selection ? 'Your selection goes with your message. A question is answered from this page; a task (a form, questions, items to go through) Nova does here, on your tab.'
           : 'A question is answered from this page. A task (a form, questions, items to go through, research) Nova does on your tab, and asks before anything with consequences.'),
@@ -593,7 +593,7 @@ function renderConversation(page, handoff, saved, typing, task) {
     scroller,
     form,
     el('footer', { class: 'panel-foot small' },
-      el('button', { class: 'link ext', type: 'button', onclick: () => openNova('/notes/drafts') }, 'Drafts in Kivo'),
+      el('button', { class: 'link ext', type: 'button', onclick: () => openNova('/notes/drafts') }, 'Drafts in Kio'),
       keepNote)].filter(Boolean))
 
   if (typing.text) question.value = typing.text

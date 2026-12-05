@@ -28,7 +28,7 @@ describe("Markdown as Telegram HTML", () => {
     expect(markdownToTelegramHtml(samples.code!)).toContain("a[mid] &lt; x");
     expect(markdownToTelegramHtml(samples.nested!)).toContain("    ◦ build the wait-for graph");
     expect(markdownToTelegramHtml(samples.mermaid!)).not.toContain("SYN-ACK");
-    expect(markdownToTelegramHtml(samples.mermaid!)).toContain("see it on Kivo");
+    expect(markdownToTelegramHtml(samples.mermaid!)).toContain("see it on Kio");
   });
 
   it("nothing the model writes becomes markup", () => {

@@ -1,7 +1,7 @@
-// ─── Kivo Connect: curating a conversation, building a map (pure planners) ────
+// ─── Kio Connect: curating a conversation, building a map (pure planners) ────
 // The assistant (ChatGPT, Claude) reads the conversation and extracts the
-// knowledge: it is the language model here, and Kivo adds none. Kivo's part
-// is what only Kivo can do: compare each piece with what the learner already
+// knowledge: it is the language model here, and Kio adds none. Kio's part
+// is what only Kio can do: compare each piece with what the learner already
 // has, decide create / enrich / link / skip by explicit rules, keep the
 // provenance it was given (and only that), and turn the result into changes
 // (changes.ts) that are applied, read back and reported.

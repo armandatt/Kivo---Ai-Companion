@@ -19,7 +19,7 @@
 // is never undone. Workspace records are kept by workspaces.ts and handed in.
 //
 // Topics deleted one at a time (Subject Studio, the map, an assistant through
-// Kivo Connect: setup-edit.ts applyStudyEdits) come here too (K-02): the topic
+// Kio Connect: setup-edit.ts applyStudyEdits) come here too (K-02): the topic
 // rows, and what was filed under each (which stayed under the subject, with
 // no topic), filed back under the topic on restore if it is still there.
 

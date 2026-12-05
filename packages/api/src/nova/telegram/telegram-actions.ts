@@ -521,7 +521,7 @@ async function setPlanNotificationsFrom(ctx: ActionContext, enabled: boolean): P
     return done("set_plan_notifications", { text: "Plan notifications are off. Your plan is still on /today whenever you ask." });
   }
   const account = await loadAccountPreferences(ctx.chatId);
-  const on = "Plan notifications are on. Once you apply a plan on Kivo's Today page, I'll message when each timed block is due. A draft you haven't applied sends nothing.";
+  const on = "Plan notifications are on. Once you apply a plan on Kio's Today page, I'll message when each timed block is due. A draft you haven't applied sends nothing.";
   if (!account.checkinTime) return done("set_plan_notifications", checkinChoiceReply(`${on}\n\nFor blocks without a set time, what time should I check in?`));
   return done("set_plan_notifications", { text: `${on} Blocks without a time are offered at your check-in, ${clock12(account.checkinTime)}.` });
 }
@@ -570,7 +570,7 @@ export async function runOptionAction(action: OptionAction, ctx: ActionContext):
       return runPersonalReminder(ctx, action);
     case "set_checkin": {
       const ok = await saveCheckinTime(ctx.chatId, action.time);
-      if (!ok) return done("set_checkin", { text: "I couldn't save that. Set your check-in time in Settings on Kivo." }, false);
+      if (!ok) return done("set_checkin", { text: "I couldn't save that. Set your check-in time in Settings on Kio." }, false);
       return done("set_checkin", { text: action.time ? `Check-in set for ${clock12(action.time)}, your time.` : "No daily check-in. Blocks without a time won't be offered by themselves." });
     }
     case "pause_plan_today":

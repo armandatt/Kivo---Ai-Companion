@@ -4,7 +4,7 @@ import { TOOLS } from "../tools";
 import { ALL_SCOPES } from "../oauth-rules";
 import { planIdOf } from "../plans";
 
-describe("Kivo Connect tool registry", () => {
+describe("Kio Connect tool registry", () => {
   test("names are unique, descriptions say what the tool does, scopes are known", () => {
     expect(new Set(TOOLS.map(t => t.name)).size).toBe(TOOLS.length);
     for (const t of TOOLS) {
@@ -53,7 +53,7 @@ describe("Kivo Connect tool registry", () => {
     expect(planIdOf("u1", "v1", [], a, "x")).toBe(planIdOf("u1", "v1", [], b, "x"));
     expect(planIdOf("u1", "v1", [], a, "x")).not.toBe(planIdOf("u1", "v1", [], [{ ...a[0]!, title: "Other" }], "x"));
   });
-  test("Kivo Connect writes no learning table itself: notes, subjects and topics only through their owners", () => {
+  test("Kio Connect writes no learning table itself: notes, subjects and topics only through their owners", () => {
     const dir = join(__dirname, "..");
     for (const f of readdirSync(dir).filter(f => f.endsWith(".ts"))) {
       const src = readFileSync(join(dir, f), "utf8");
@@ -61,7 +61,7 @@ describe("Kivo Connect tool registry", () => {
       expect(src).not.toMatch(/\$executeRaw|\$queryRaw/);
     }
   });
-  test("nothing in Kivo Connect calls a model", () => {
+  test("nothing in Kio Connect calls a model", () => {
     const dir = join(__dirname, "..");
     for (const f of readdirSync(dir).filter(f => f.endsWith(".ts"))) expect(readFileSync(join(dir, f), "utf8")).not.toMatch(/openai\.service|generateOpenAIText|llmProviders/);
   });

@@ -145,7 +145,7 @@ export async function changeTelegramPage(input: { profileId: string; platformCha
       if (input.platformChatId.startsWith("web:")) return { ok: false, error: "not_connected", message: "Connect Telegram first." };
       // A plain message, no buttons and no model. A refusal is the real
       // answer to "does it reach me?", so it is recorded and said.
-      const sent = await (deps.client ?? createTelegramClient()).sendMessage(input.platformChatId, "Test from Kivo: messages from Nova reach you here. Nothing to do.");
+      const sent = await (deps.client ?? createTelegramClient()).sendMessage(input.platformChatId, "Test from Kio: messages from Nova reach you here. Nothing to do.");
       if (sent.ok) { await noteInbound(input.profileId); return { ok: true }; }
       if (sent.kind === "blocked") {
         await markUndeliverable(input.profileId, now);

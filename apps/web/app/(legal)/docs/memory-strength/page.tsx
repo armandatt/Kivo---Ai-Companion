@@ -4,8 +4,8 @@ import { KivoWordmark } from "@/components/brand/kivo-brand"
 import { MEMORY, RATING_WORD, type Rating } from "@repo/api/nova/engines/memory-strength.config"
 
 export const metadata: Metadata = {
-  title: "Memory strength · Kivo",
-  description: "How Kivo estimates how likely you are to remember a topic today, from your own focus sessions and ratings.",
+  title: "Memory strength · Kio",
+  description: "How Kio estimates how likely you are to remember a topic today, from your own focus sessions and ratings.",
 }
 
 const RATINGS: Rating[] = ["struggled", "okay", "good", "crushed_it"]
@@ -17,7 +17,7 @@ const pct = (n: number) => `${Math.round(n * 100)}%`
 export default function MemoryStrengthPage() {
   return (
     <main className="mx-auto w-full max-w-2xl px-4 pb-20 pt-10 text-foreground sm:px-6">
-      <Link href="/" aria-label="Kivo home"><KivoWordmark /></Link>
+      <Link href="/" aria-label="Kio home"><KivoWordmark /></Link>
       <h1 className="mt-10 text-3xl font-semibold tracking-tight">Memory strength</h1>
       <p className="mt-3 text-[15px] leading-relaxed text-foreground/75">The bar on a topic answers one question: <strong>how likely you are to remember it today</strong>. It is not how much of the topic you have covered (that is its status, which you set: Not started, In progress, Completed), and it is not time spent. A topic can be Completed and still be Getting there: you finished it, and it is fading.</p>
 
@@ -52,7 +52,7 @@ export default function MemoryStrengthPage() {
       <p className="mt-2 text-[15px] leading-relaxed text-foreground/75">Your first session on a topic, rated Good: stability starts at {MEMORY.firstStability.good} days. Three days later, rated Okay: {MEMORY.firstStability.good} × {MEMORY.growth.okay} = {(MEMORY.firstStability.good * MEMORY.growth.okay).toFixed(1)} days. Two days after that, strength is e^(−2 ÷ {(MEMORY.firstStability.good * MEMORY.growth.okay).toFixed(1)}) = {Math.round(Math.exp(-2 / (MEMORY.firstStability.good * MEMORY.growth.okay)) * 100)}%.</p>
 
       <h2 className="mt-10 text-lg font-semibold">What it is not</h2>
-      <p className="mt-2 text-[15px] leading-relaxed text-foreground/75">Your ratings are your own, so this is an estimate, not a test score. With only one session it is marked as an early estimate. Your topic’s status never changes it, and it never changes your status. Open a topic on your Knowledge Map to see its working with your own numbers. Claude and ChatGPT, through Kivo Connect, get the same numbers and working.</p>
+      <p className="mt-2 text-[15px] leading-relaxed text-foreground/75">Your ratings are your own, so this is an estimate, not a test score. With only one session it is marked as an early estimate. Your topic’s status never changes it, and it never changes your status. Open a topic on your Knowledge Map to see its working with your own numbers. Claude and ChatGPT, through Kio Connect, get the same numbers and working.</p>
     </main>
   )
 }

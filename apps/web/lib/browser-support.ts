@@ -1,4 +1,4 @@
-// Can this browser add Kivo's extension from the Chrome Web Store? Asked only
+// Can this browser add Kio's extension from the Chrome Web Store? Asked only
 // to word a note beside the install button: the button itself is always
 // there, because a guess about the browser must never hide the way in.
 //

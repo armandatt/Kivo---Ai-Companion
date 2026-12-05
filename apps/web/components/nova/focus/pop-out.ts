@@ -125,7 +125,7 @@ export class VideoPip {
     if ('mediaSession' in navigator) {
       try {
         navigator.mediaSession.playbackState = paused ? 'paused' : 'playing'
-        navigator.mediaSession.metadata = new MediaMetadata({ title: whatOf(view), artist: 'Kivo focus' })
+        navigator.mediaSession.metadata = new MediaMetadata({ title: whatOf(view), artist: 'Kio focus' })
       } catch { /* */ }
     }
     if (paused !== this.video.paused) {
@@ -169,7 +169,7 @@ export class VideoPip {
     g.font = '600 24px -apple-system, system-ui, sans-serif'
     g.fillText(phase === 'paused' ? 'Paused' : phase === 'over' ? 'Time’s up' : t.caption, 318, 258)
     g.fillStyle = 'rgba(255,255,255,0.35)'; g.font = '500 18px -apple-system, system-ui, sans-serif'
-    g.fillText('Kivo', 318, 316)
+    g.fillText('Kio', 318, 316)
   }
 
   redraw() { if (this.last) this.draw(this.last.view, this.last.elapsed) }

@@ -1,5 +1,5 @@
 // ─── A note to Recently deleted, and back (29 Nov) ───────────────────────────
-// An assistant's delete_note (Kivo Connect) no longer deletes for good: the
+// An assistant's delete_note (Kio Connect) no longer deletes for good: the
 // note, its versions, images and files are copied into Recently deleted
 // (knowledge-trash.ts, kept TRASH_KEEP_DAYS) in the same transaction as the
 // note is deleted, and put back with the same ids on restore. Each table is

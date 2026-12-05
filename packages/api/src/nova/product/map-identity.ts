@@ -2,7 +2,7 @@
 // Read-only. What a learner needs to see which "Natural Language Processing"
 // they are approving or deleting: a short id, when it was made or imported,
 // where it came from (an imported file, Build with Nova, a template, or by
-// hand: Kivo Connect adds "an assistant" from its own audit), its size, and
+// hand: Kio Connect adds "an assistant" from its own audit), its size, and
 // the other subjects of theirs with the same name. And the groups of maps
 // that look like copies (duplicate-maps.ts rules), with the one that looks
 // like the original: the one with study, then more notes, then the oldest.

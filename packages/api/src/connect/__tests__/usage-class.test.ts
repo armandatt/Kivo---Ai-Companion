@@ -1,4 +1,4 @@
-// Every Kivo Connect tool is classed read or write for usage accounting
+// Every Kio Connect tool is classed read or write for usage accounting
 // (connect/usage-class.ts), from what its handler does, and batch tools say
 // how many items one call carries.
 

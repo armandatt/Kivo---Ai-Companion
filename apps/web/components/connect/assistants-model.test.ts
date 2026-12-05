@@ -34,7 +34,7 @@ test('since is short', () => {
   assert.equal(since(null, now), null)
 })
 
-test('every assistant here is one the Kivo Connect guide lists as supported', () => {
+test('every assistant here is one the Kio Connect guide lists as supported', () => {
   for (const a of ASSISTANTS) assert.equal(MCP_CLIENTS.find(m => m.id === a.id)?.status, 'supported')
   for (const a of ASSISTANTS) assert.match(a.settingsUrl, /^https:\/\//)
 })
@@ -53,7 +53,7 @@ test('each assistant opens its documented connectors page, with no undocumented 
   }
 })
 
-test('no setup text claims Kivo configures the assistant by itself', () => {
+test('no setup text claims Kio configures the assistant by itself', () => {
   const words = JSON.stringify([ASSISTANTS, MCP_CLIENTS])
   assert.doesNotMatch(words, /automatically (adds|configures|sets up)|one[- ]click/i)
 })

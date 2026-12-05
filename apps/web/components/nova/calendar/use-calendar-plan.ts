@@ -1,7 +1,7 @@
 'use client'
 
 // Plan your time (calendar-planner.ts, plan-runs.ts). What needs time, what
-// was missed, Kivo's proposal; nothing is written until the learner applies
+// was missed, Kio's proposal; nothing is written until the learner applies
 // a proposal, and every apply is a run that can be undone. Settings are the
 // learner's own, stored on the server.
 
@@ -20,7 +20,7 @@ async function post(path: string, body: unknown): Promise<Record<string, unknown
   try {
     const res = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, cache: 'no-store', body: JSON.stringify(body) })
     return await res.json() as Record<string, unknown> & { ok: boolean }
-  } catch { return { ok: false, message: 'Kivo couldn’t be reached. Check your connection and try again.' } }
+  } catch { return { ok: false, message: 'Kio couldn’t be reached. Check your connection and try again.' } }
 }
 
 export function useCalendarPlan(version: unknown) {

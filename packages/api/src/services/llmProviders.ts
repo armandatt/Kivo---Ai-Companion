@@ -108,7 +108,7 @@ export function selectProvider(env: NodeJS.ProcessEnv): LlmProvider {
 // What this process will call, by name only, for GET /api/health: the
 // provider, whether that provider's key is set (never the key), and the
 // model each tier maps to. OpenAI is sent the caller's own model name, so its
-// tiers name the names Kivo's callers pass.
+// tiers name the names Kio's callers pass.
 export interface LlmSelection {
   provider:   LlmProvider;
   keyPresent: boolean;

@@ -1,5 +1,5 @@
 /**
- * Kivo Connect from zero (28 Nov): a brand-new account (no signup quiz, no
+ * Kio Connect from zero (28 Nov): a brand-new account (no signup quiz, no
  * Nova setup, no map, no notes) connects an assistant through the real OAuth
  * flow and builds its first Knowledge Map. Real Postgres.
  *
@@ -95,7 +95,7 @@ test("B: from zero an assistant builds the first map (subject, topics, nesting, 
   const by = new Map(ai!.topics.map(t => [t.name, t]));
   assert.equal(by.get("Neural Networks")!.parentId, by.get("Deep Learning")!.id);
   assert.equal(by.get("Deep Learning")!.parentId, by.get("Machine Learning")!.id);
-  // A relationship: a note that links to a topic ([[…]]), Kivo's own kind.
+  // A relationship: a note that links to a topic ([[…]]), Kio's own kind.
   const note0 = await call("create_note", { title: "Transformers", body: "Built on attention." }, ctx);
   assert.equal(note0.ok, true, JSON.stringify(note0));
   const noteId = `note:${note0.data!.items[0].resource.id}`;
@@ -129,7 +129,7 @@ test("E: isolation: one account's token reaches only its own space; a Rex accoun
   // An id from the model can't move B into A's space: tools take the learner from the token only.
   const sneaky = await call("get_workspace_structure", { workspaceId: la.learner.profileId }, { learner: lb.learner, origin: ISSUER, confirm: null });
   assert.doesNotMatch(JSON.stringify(sneaky.data ?? {}), /Only A/);
-  // Approving a big change on Kivo works for an account that never set Nova up.
+  // Approving a big change on Kio works for an account that never set Nova up.
   assert.equal(await profileForAccount(b), lb.learner.profileId);
   // A Rex account keeps its own rule.
   const rex = await brandNew({ primaryPersona: "rex" });

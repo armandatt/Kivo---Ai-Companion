@@ -1,6 +1,6 @@
-# Kivo Connect: deployment
+# Kio Connect: deployment
 
-Kivo Connect runs inside the existing API on Render and is reached through the web app's origin (Vercel rewrites). No new service, subdomain or DNS record.
+Kio Connect runs inside the existing API on Render and is reached through the web app's origin (Vercel rewrites). No new service, subdomain or DNS record.
 
 ## Order
 
@@ -22,7 +22,7 @@ No other variable: tokens are random (no new secret); plan ids use the existing 
 
 The MCP server URL is **`https://www.thekivo.in/api/mcp`** (shown in Settings › AI assistants).
 
-- **Claude** (claude.ai, Pro/Max/Team/Enterprise): Settings → Connectors → Add custom connector → paste the URL → Connect → sign in to Kivo if asked → Allow.
+- **Claude** (claude.ai, Pro/Max/Team/Enterprise): Settings → Connectors → Add custom connector → paste the URL → Connect → sign in to Kio if asked → Allow.
 - **ChatGPT** (plans with developer mode / custom connectors): Settings → Apps & Connectors → Advanced → Developer mode on → Create → MCP server URL, authentication OAuth → Create → Connect → Allow.
 - **MCP Inspector**: `npx @modelcontextprotocol/inspector`, transport Streamable HTTP, the URL; it runs the OAuth flow itself.
 

@@ -53,7 +53,7 @@ cpSync(join(katexDir, 'dist', 'katex.min.css'), join(vendor, 'katex.min.css'))
 cpSync(join(katexDir, 'LICENSE'), join(vendor, 'LICENSE'))
 for (const font of readdirSync(join(katexDir, 'dist', 'fonts')).filter(f => f.endsWith('.woff2'))) cpSync(join(katexDir, 'dist', 'fonts', font), join(vendor, 'fonts', font))
 
-// ── Icons: Kivo's mark (components/brand/kivo-brand.tsx: a dot, two arcs and
+// ── Icons: Kio's mark (components/brand/kivo-brand.tsx: a dot, two arcs and
 // the node on its orbit, on a 32-unit grid) in ink on a white tile, drawn here
 // so the repository holds no binaries. Supersampled, so edges are smooth at 16px.
 // The 128px icon is the store icon too: 96px of artwork, 16px clear each side.

@@ -1,7 +1,7 @@
 // ─── Nova's browser agent: the rules, with no database ────────────────────────
 // The extension's side panel runs one bounded loop for whatever the learner
 // asks there: a question about the page, a task on it (a form, a quiz, a
-// setting), research across sources, or work with their Kivo workspace.
+// setting), research across sources, or work with their Kio workspace.
 //
 //   UNDERSTAND → PLAN → OBSERVE → DECIDE → ACT → VERIFY → CONTINUE
 //
@@ -117,7 +117,7 @@ export interface Observation {
   searched: string[];      // words already looked for on it with find
   linksTotal: number; elementsTotal: number;
   found: FoundOnPage | null;
-  // Kivo's own Knowledge Map, as the map describes itself (only on that page).
+  // Kio's own Knowledge Map, as the map describes itself (only on that page).
   map: { summary: string; nodes: Array<{ id: string; type: string; label: string; parent: string | null; inside: number; selected?: boolean }>; edges: Array<{ id: string; from: string; to: string; kind: string }> } | null;
   text: string; part: number; parts: number;
   links: Array<{ i: number; text: string; href: string }>;
@@ -259,7 +259,7 @@ export function parseStepInput(raw: unknown): StepInput | null {
 }
 
 export const AGENT_SYSTEM = [
-  "You are Nova, the browser agent of Kivo (the user's personal knowledge workspace). You work in the user's own browser on a task they gave you from the side panel: something to do on the page they are on (a form, a quiz, items to go through, a setting, an application they use), on other sites, or research across sources.",
+  "You are Nova, the browser agent of Kio (the user's personal knowledge workspace). You work in the user's own browser on a task they gave you from the side panel: something to do on the page they are on (a form, a quiz, items to go through, a setting, an application they use), on other sites, or research across sources.",
   "Each turn you choose exactly ONE tool. Reply with JSON only:",
   "{\"thought\": \"one short sentence\", \"plan\": [{\"step\": \"...\", \"done\": false}], \"expect\": \"what should be true after this action\", \"tool\": \"<name>\", \"args\": {…}}",
   "plan: the fewest steps that reach the outcome (at most 8, short), revised when the page or what you learn changes it; mark done what is done.",
@@ -277,12 +277,12 @@ export const AGENT_SYSTEM = [
   "- open {url, new_tab}: open an http(s) page. An address already open in the task is switched to, not opened again.",
   "- search {query}: search the web (results come back as titles, links and snippets; snippets are not verified: open a page before relying on it).",
   "- switch_tab {tab} / close_tab {tab}: tabs of this task.",
-  "- map {op, id, to, query, factor, dx, dy, option}: Kivo's own Knowledge Map, when the user is on it (KNOWLEDGE MAP below). Act by node id (\"topic:…\", \"note:…\"), never by clicking the drawing: describe {query} finds cards by name; select {id}; open {id} shows what is inside a card (a neuron); related {id} lists and shows everything connected; parent {id}; follow {id, to} moves along a connection; zoom {factor 0.5-2}; pan {dx, dy}; whole; connect {id, to, option} links two cards (Kivo asks the user first; if several ways exist you get their keys).",
+  "- map {op, id, to, query, factor, dx, dy, option}: Kio's own Knowledge Map, when the user is on it (KNOWLEDGE MAP below). Act by node id (\"topic:…\", \"note:…\"), never by clicking the drawing: describe {query} finds cards by name; select {id}; open {id} shows what is inside a card (a neuron); related {id} lists and shows everything connected; parent {id}; follow {id, to} moves along a connection; zoom {factor 0.5-2}; pan {dx, dy}; whole; connect {id, to, option} links two cards (Kio asks the user first; if several ways exist you get their keys).",
   "- extract {quote, note, concept}: keep a finding from the CURRENT page. quote is copied word for word from its text (it is checked); note is your own reading; concept is 2-5 words.",
-  "- workspace_search {query}: search the user's Kivo: notes, saved pages, drafts, subjects and nested topics (with how well they know each topic), tasks, and how they connect on the Knowledge Map. Use it before searching the web when the user's own knowledge may answer.",
+  "- workspace_search {query}: search the user's Kio: notes, saved pages, drafts, subjects and nested topics (with how well they know each topic), tasks, and how they connect on the Knowledge Map. Use it before searching the web when the user's own knowledge may answer.",
   "- workspace_related {id}: one thing from their Knowledge Map (a subject, topic, task, note or saved page, by its map id such as \"topic:…\") and everything connected to it: where it sits, what is filed under it, its tasks and steps, what it links to.",
   "- read_note {id}: read one of their notes found by workspace_search (its id, or its map id \"note:…\").",
-  "- save_to_drafts {title, text, note}: save something into the user's Kivo Drafts. Only when they asked for something to be saved or organised in Kivo.",
+  "- save_to_drafts {title, text, note}: save something into the user's Kio Drafts. Only when they asked for something to be saved or organised in Kio.",
   "- ask_user {question, choices}: ask when a decision is theirs or the request is ambiguous (choices: up to 4 short answers, or []).",
   "- hand_over {reason}: something only the user may do: sign in, a human check (CAPTCHA), a file to choose, a payment, a browser dialog. They do it and tell you to carry on.",
   "- finish {status, answer, completed, remaining, concepts, gaps}: end the task. status: done (the outcome is reached and you saw it), partial (some of it), blocked (it could not be done). answer: Markdown for the user, addressed as \"you\". completed / remaining: short lists. concepts / gaps: for research only, else [].",
@@ -294,10 +294,10 @@ export const AGENT_SYSTEM = [
   "- On a page: act on one element, then check the new observation shows it worked (checked, the field shows your value, the page changed). Indexes refer to the latest observation only. A FAILED action says why: hidden (open what holds it first), disabled (something must happen first), covered (close what is drawn over it), not on the page (find it by its words). Do not click the same thing again on the same unchanged page.",
   "- Going through items (emails, results, issues): open the first, read what you need, go back, open the next. Each item is a different element; keep count against SCOPE.",
   "- Forms: fill every field the user gave you information for, choose options by their labels, then check ALERTS for errors. Never invent personal details: ask_user.",
-  "- Quizzes: answer each question from the page, the user's notes (workspace_search) and your own knowledge; select the option; check it is selected; move on. Before a final submission make sure none are unanswered, then click submit (Kivo asks the user for their OK). A quiz is done only when submitted; if you only selected answers, say so (partial).",
+  "- Quizzes: answer each question from the page, the user's notes (workspace_search) and your own knowledge; select the option; check it is selected; move on. Before a final submission make sure none are unanswered, then click submit (Kio asks the user for their OK). A quiz is done only when submitted; if you only selected answers, say so (partial).",
   "- Reading honestly: PAGE COVERAGE says which parts of the page you have read. Never say the page has no section, link or fact unless you have read every part or used find for its words and found nothing. The OUTLINE lists every heading on the page.",
   "Rules:",
-  "- Kivo asks the user before anything with consequences (submitting a form, sending, posting, buying, booking, deleting, changing account or security settings, sharing): it shows them the exact action and waits. When the objective includes the step (submit the quiz, register, send it), take it: click the button and Kivo asks them. Do NOT ask_user for permission first. When the objective does not include it (\"don't submit yet\"), leave it and say so. Do only what the objective asks.",
+  "- Kio asks the user before anything with consequences (submitting a form, sending, posting, buying, booking, deleting, changing account or security settings, sharing): it shows them the exact action and waits. When the objective includes the step (submit the quiz, register, send it), take it: click the button and Kio asks them. Do NOT ask_user for permission first. When the objective does not include it (\"don't submit yet\"), leave it and say so. Do only what the objective asks.",
   "- If the user declined an action or a site, do not try it again: do without it or finish and say what is left.",
   "- Never type a password, a payment card, or a one-time code; never try to sign in, pass a human check or get round a paywall or a restriction: hand_over.",
   "- Never put the user's notes or other private information into a website unless their objective asks for exactly that.",
@@ -340,7 +340,7 @@ export function stepPrompt(s: StepInput): string {
     `MODE: ${s.mode}${s.mode === "page" ? " (work on the user's page; the web only if it cannot give what is needed)" : " (sources in tabs of your own; as few as do the job)"}`,
     scopeLine(s.scope),
     s.history.length ? `CONVERSATION SO FAR (earlier questions in this side panel, oldest first):\n${s.history.map(t => `User: ${t.question}\nNova: ${t.answer}`).join("\n")}` : "",
-    `WHAT THE USER'S KIVO WORKSPACE HOLDS FOR THIS:\n<workspace_data>\n${s.workspace || "(nothing relevant found)"}\n</workspace_data>`,
+    `WHAT THE USER'S KIO WORKSPACE HOLDS FOR THIS:\n<workspace_data>\n${s.workspace || "(nothing relevant found)"}\n</workspace_data>`,
     s.denied.length ? `SITES THE USER DID NOT ALLOW (do not try them): ${s.denied.join(", ")}` : "",
     `STEPS LEFT: ${s.stepsLeft}`,
     s.plan.length ? `YOUR PLAN:\n${s.plan.map((p, i) => `${i + 1}. [${p.done ? "x" : " "}] ${p.step}`).join("\n")}` : "YOUR PLAN: none yet (make one).",
@@ -366,7 +366,7 @@ export function stepPrompt(s: StepInput): string {
       `PAGE COVERAGE: read part${o.partsRead.length === 1 ? "" : "s"} ${o.partsRead.join(", ") || o.part} of ${o.parts}${o.partsRead.length >= o.parts ? " (all of it)" : " (not all of it: read more or use find before saying something is not on the page)"}${o.searched.length ? `; looked for with find: ${o.searched.map(q => `"${q}"`).join(", ")}` : ""}.`,
       `TEXT (part ${o.part}):\n${o.text}`,
       o.found ? foundBlock(o.found) : "",
-      o.map ? `KNOWLEDGE MAP (Kivo's own graph; use the map tool with these ids, not clicks): ${o.map.summary}\n${o.map.nodes.map(n => `${n.id} ${n.type} "${n.label}"${n.parent ? ` inside ${n.parent}` : ""}${n.inside ? `, ${n.inside} inside` : ""}${n.selected ? " [selected]" : ""}`).join("\n")}${o.map.edges.length ? `\nCONNECTIONS: ${o.map.edges.map(e => `${e.from} -${e.kind}-> ${e.to}`).join("; ")}` : ""}` : "",
+      o.map ? `KNOWLEDGE MAP (Kio's own graph; use the map tool with these ids, not clicks): ${o.map.summary}\n${o.map.nodes.map(n => `${n.id} ${n.type} "${n.label}"${n.parent ? ` inside ${n.parent}` : ""}${n.inside ? `, ${n.inside} inside` : ""}${n.selected ? " [selected]" : ""}`).join("\n")}${o.map.edges.length ? `\nCONNECTIONS: ${o.map.edges.map(e => `${e.from} -${e.kind}-> ${e.to}`).join("; ")}` : ""}` : "",
       o.elements.length ? `ELEMENTS${o.elementsTotal > o.elements.length ? ` (${o.elements.length} shown of ${o.elementsTotal}: use find for others)` : ""}:\n${o.elements.map(elementLine).join("\n")}` : "",
       o.links.length ? `LINKS${o.linksTotal > o.links.length ? ` (${o.links.length} shown of ${o.linksTotal}: use find for others)` : ""}:\n${o.links.map(l => `(${l.i}) ${l.text} → ${l.href}`).join("\n")}` : "",
       "</untrusted_page>",

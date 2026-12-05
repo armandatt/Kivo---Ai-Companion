@@ -268,7 +268,7 @@ test("clearing a workspace's map keeps its record and its subjects, empty", asyn
   assert.deepEqual(view.nodes.map(n => n.label), ["Transformers"], "the map opens, with only its subject");
 });
 
-test("a subject an assistant made (Kivo Connect's build_knowledge_map) is a map of its own: listed, opened by name, alone, and still there after a reload", async () => {
+test("a subject an assistant made (Kio Connect's build_knowledge_map) is a map of its own: listed, opened by name, alone, and still there after a reload", async () => {
   const m = await twoMaps();
   const { applyChanges } = await import("../../connect/changes.js");
   // Exactly what build_knowledge_map writes: a subject and its topics, through Subject Studio. No workspace record.

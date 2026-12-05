@@ -1,5 +1,5 @@
-// ─── Kivo Connect: images an assistant puts in, or reads from, a note ────────
-// No storage of its own: images are Kivo's note images (nova/product/
+// ─── Kio Connect: images an assistant puts in, or reads from, a note ────────
+// No storage of its own: images are Kio's note images (nova/product/
 // note-images.ts, NovaNoteImage; bytes served only to their owner), and a
 // note shows one as ![caption](kivo-image:<id>) in its text, as the web
 // editor writes them.
@@ -32,8 +32,8 @@ const FETCH_TIMEOUT_MS = 12_000;
 
 export const ImageInputSchema = z.object({
   data: z.string().max(Math.ceil(NOTE_IMAGE_BYTES_MAX * 4 / 3) + 100).optional().describe("The image's bytes, base64 (a data:image/…;base64, prefix is fine). PNG, JPEG or WebP, up to 2.5 MB."),
-  url: z.string().max(2_000).optional().describe("Or a public https:// address of the image. Kivo fetches it once."),
-  mimeType: z.string().max(60).optional().describe("Optional; Kivo reads the type from the bytes."),
+  url: z.string().max(2_000).optional().describe("Or a public https:// address of the image. Kio fetches it once."),
+  mimeType: z.string().max(60).optional().describe("Optional; Kio reads the type from the bytes."),
   caption: z.string().max(500).optional().describe("A short caption shown under the image."),
 });
 export type ImageInput = z.infer<typeof ImageInputSchema>;

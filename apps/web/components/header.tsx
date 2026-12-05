@@ -168,7 +168,7 @@ export function Header() {
                 >
                   <Link href="/signup">
                     <Lightning weight="fill" className="mr-1.5 h-4 w-4" />
-                    Start with Kivo
+                    Start with Kio
                   </Link>
                 </Button>
               </>
@@ -202,7 +202,7 @@ export function Header() {
           >
             <Link href="/signup">
               <Lightning weight="fill" className="mr-1.5 h-4 w-4" />
-              Start with Kivo
+              Start with Kio
             </Link>
           </Button>
         )}

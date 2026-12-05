@@ -23,7 +23,7 @@ import type { ProactiveOutlook } from "@repo/api/nova/proactive/proactive-outloo
 // calendar reminders learners set, saved pages still waiting, and Nova's
 // housekeeping (abandoned sessions, consolidation retries, purges).
 //
-// Rex is not part of Kivo and none of its jobs run here (dynamic check-ins,
+// Rex is not part of Kio and none of its jobs run here (dynamic check-ins,
 // custom reminders, the gym and web-gym jobs). Their code stays in
 // packages/api/src/services for the Rex Telegram path until Rex is removed;
 // do not call it from here. Held by scheduler-nova-only.test.ts.

@@ -1,6 +1,6 @@
-// ─── Where a passage belongs: Kivo's workspace intelligence ───────────────────
+// ─── Where a passage belongs: Kio's workspace intelligence ───────────────────
 // One service for every capture path: the extension's Capture, the research
-// agent's findings and Drafts in Kivo. Rules: knowledge-placement-rules.ts.
+// agent's findings and Drafts in Kio. Rules: knowledge-placement-rules.ts.
 //
 //   1. The workspace as it stands (Subject Studio's structure, cached briefly
 //      per learner and keyed by its version) gives the places: existing

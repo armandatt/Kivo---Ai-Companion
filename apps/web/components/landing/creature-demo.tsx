@@ -66,7 +66,7 @@ export function CreatureDemo() {
 
   return (
     <div ref={s.ref} className="space-y-4">
-      <AppWindow label="Kivo · Your creature" className="h-[34rem]">
+      <AppWindow label="Kio · Your creature" className="h-[34rem]">
         <div className={cn('kivo-dark relative h-full overflow-hidden transition-colors duration-700', night ? 'bg-[#060a18]' : 'bg-[#0b1a22]')} data-creature-demo data-days={days}>
           {/* Sky */}
           <div aria-hidden className={cn('absolute inset-0 transition-opacity duration-700', night ? 'opacity-0' : 'opacity-100')} style={{ background: 'radial-gradient(90% 70% at 50% 10%, rgba(126,245,207,0.18), transparent 70%), linear-gradient(180deg,#123341,#0b1a22 70%)' }} />

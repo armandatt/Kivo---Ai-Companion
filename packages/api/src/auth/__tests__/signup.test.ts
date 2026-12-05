@@ -197,7 +197,7 @@ describe("starting a signup", () => {
       const email = typed.toLowerCase();
       const { signupToken, code } = await begin(ctx, ctx.t0, PASSWORD, typed);
 
-      expect(ctx.auth.sent[0]).toMatchObject({ to: email, subject: "Your Kivo verification code" });
+      expect(ctx.auth.sent[0]).toMatchObject({ to: email, subject: "Your Kio verification code" });
       expect(ctx.auth.users).toHaveLength(0);
 
       const verified = await verifySignup({ email, code, signupToken }, ctx.at(ctx.t0));

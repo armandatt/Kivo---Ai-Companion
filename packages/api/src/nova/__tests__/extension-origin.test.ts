@@ -90,7 +90,7 @@ describe("which routes give those headers", () => {
     }
   };
   walk("apps/api/app/api");
-  // Kivo Connect's public OAuth/MCP routes answer any origin with their own
+  // Kio Connect's public OAuth/MCP routes answer any origin with their own
   // helper (lib/connect/config.ts); they are held by the next block.
   const answering = routes.filter(path => /withCors|preflight|extensionCors/.test(read(path)) && !read(path).includes("lib/connect/config")).sort();
 
@@ -120,7 +120,7 @@ describe("which routes give those headers", () => {
   });
 });
 
-describe("Kivo Connect's open routes (any origin, bearer or no credential)", () => {
+describe("Kio Connect's open routes (any origin, bearer or no credential)", () => {
   const routes: string[] = [];
   const walk = (dir: string) => {
     for (const name of readdirSync(join(repo, dir))) {
@@ -152,7 +152,7 @@ describe("Kivo Connect's open routes (any origin, bearer or no credential)", () 
     expect(read("apps/api/lib/connect/config.ts")).not.toMatch(/allow-credentials/i);
   });
 
-  it("the cookie routes of Kivo Connect answer no other origin", () => {
+  it("the cookie routes of Kio Connect answer no other origin", () => {
     for (const path of routes.filter(p => p.startsWith("apps/api/app/api/connect/"))) {
       const route = read(path);
       expect(route).not.toMatch(/OPEN_CORS|preflight|withCors/);

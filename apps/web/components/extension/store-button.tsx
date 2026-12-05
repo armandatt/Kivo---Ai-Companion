@@ -1,6 +1,6 @@
 'use client'
 
-// "Add Kivo to Chrome": the one install button, used on the Browser Extension
+// "Add Kio to Chrome": the one install button, used on the Browser Extension
 // page, the Guide and the landing page. It opens the Chrome Web Store listing
 // (CHROME_STORE_URL, lib/extension-store.ts) in a new tab. While no listing
 // address is set it is not a link: it says the store link is on its way, so
@@ -14,7 +14,7 @@ import { cn } from '@/lib/utils'
 
 let warned = false
 
-export function StoreButton({ from, className, unsetClassName, label = 'Add Kivo to Chrome', url = CHROME_STORE_URL }: {
+export function StoreButton({ from, className, unsetClassName, label = 'Add Kio to Chrome', url = CHROME_STORE_URL }: {
   from: FunnelPlace
   className: string
   unsetClassName?: string
@@ -25,7 +25,7 @@ export function StoreButton({ from, className, unsetClassName, label = 'Add Kivo
   useEffect(() => {
     if (url || warned || process.env.NODE_ENV === 'production') return
     warned = true
-    console.warn('[kivo] NEXT_PUBLIC_CHROME_STORE_URL is not set (or is not a Chrome Web Store listing address), so "Add Kivo to Chrome" shows the store link as coming soon.')
+    console.warn('[kivo] NEXT_PUBLIC_CHROME_STORE_URL is not set (or is not a Chrome Web Store listing address), so "Add Kio to Chrome" shows the store link as coming soon.')
   }, [url])
 
   if (!url) {

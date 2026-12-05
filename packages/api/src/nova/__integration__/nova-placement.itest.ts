@@ -126,7 +126,7 @@ test("an empty workspace: the capture is kept, unfiled, and no model is asked", 
   assert.equal(placed.suggestion, null);
 });
 
-test("the learner's own choice is kept as theirs, and Kivo never replaces it", async () => {
+test("the learner's own choice is kept as theirs, and Kio never replaces it", async () => {
   const { profileId } = await learner(WORKSPACE);
   const c = await captureToDraft(profileId, { key: key(), url: "https://www.pinecone.io/learn/vector-database/", title: "Vector databases", text: "Vector databases store embeddings for similarity search." });
   assert.ok(c.ok);
@@ -140,7 +140,7 @@ test("the learner's own choice is kept as theirs, and Kivo never replaces it", a
   assert.equal(mine.placedBy, "learner");
   const later = await placeDraftItem(profileId, c.draft.id, c.itemId, { generate: pickFor("Vector Databases") as never });
   assert.ok(later.ok);
-  assert.equal(later.placement?.topicName, "Database Systems", "Kivo did not overwrite the learner's choice");
+  assert.equal(later.placement?.topicName, "Database Systems", "Kio did not overwrite the learner's choice");
   // By name, as the Drafts page sends it.
   const byName = await setDraftItemPlacement(profileId, c.draft.id, c.itemId, { subjectId: dbs.subjectId, topicId: null, topicName: "distributed systems" });
   assert.ok(byName.ok);
@@ -202,7 +202,7 @@ test("agent context: the learner's related notes and places, never the whole wor
   assert.ok(ctx.summary.length <= 2_400);
 });
 
-test("agent workspace: search finds the learner's own notes and places, with what Kivo knows of each topic; another learner's note is out of reach", async () => {
+test("agent workspace: search finds the learner's own notes and places, with what Kio knows of each topic; another learner's note is out of reach", async () => {
   const me = await learner(WORKSPACE);
   const other = await learner(WORKSPACE);
   const { places } = await workspacePlaces(me.profileId);
@@ -216,7 +216,7 @@ test("agent workspace: search finds the learner's own notes and places, with wha
   assert.doesNotMatch(found.text, /HNSW secrets|private HNSW/, "never another learner's");
   assert.ok(found.text.length <= 6_000);
   const searchVdb = await agentWorkspaceSearch({ profileId: me.profileId, platformChatId: me.id }, "vector databases");
-  assert.match(searchVdb.text, /Vector Databases \(not studied in Kivo yet\)/, "a topic with no sessions has no level");
+  assert.match(searchVdb.text, /Vector Databases \(not studied in Kio yet\)/, "a topic with no sessions has no level");
   const read = await agentReadNote(me.profileId, (mine as { note: { id: string } }).note.id);
   assert.match(read!.text, /filed in Artificial Intelligence › Vector Databases/);
   assert.match(read!.text, /descends greedily/);

@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { ALL_SCOPES, hasScopes, parseRegistration, parseScopes, pkceChallengeOk, pkceVerifies, redirectUriOk, resourceOk } from "../oauth-rules";
 
-describe("Kivo Connect OAuth rules", () => {
+describe("Kio Connect OAuth rules", () => {
   test("PKCE S256 verifies the RFC 7636 example and nothing else", () => {
     const verifier = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
     const challenge = "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM";

@@ -159,7 +159,7 @@ test("a platform's own reply (Railway's 'Application not found') is a 502 that p
 
   assert.equal(response.status, 502)
   assert.deepEqual(await response.json(), { error: AUTH_UNAVAILABLE })
-  assert.match(logged.join('\n'), /not Kivo's; check API_URL/)
+  assert.match(logged.join('\n'), /not Kio's; check API_URL/)
 })
 
 test("the API's own refusals reach the browser with their status, message and Retry-After", async () => {

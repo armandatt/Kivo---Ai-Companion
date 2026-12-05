@@ -7,7 +7,7 @@ import type { CaptureItem, DraftDetail, DraftEdit, DraftSummary } from '@repo/ap
 export type { CaptureItem, DraftDetail, DraftEdit, DraftSummary }
 
 type Fail = { ok: false; error: string; message: string; draft?: DraftDetail }
-const OFFLINE: Fail = { ok: false, error: 'failed', message: "Kivo couldn't be reached. Check your connection and try again." }
+const OFFLINE: Fail = { ok: false, error: 'failed', message: "Kio couldn't be reached. Check your connection and try again." }
 
 async function call<T>(url: string, method = 'GET', body?: unknown): Promise<({ ok: true } & T) | Fail> {
   try {
@@ -42,7 +42,7 @@ export const today = () => {
 
 export const newKey = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`)
 
-// Where each passage belongs (knowledge-placement.ts): Kivo's placement,
+// Where each passage belongs (knowledge-placement.ts): Kio's placement,
 // asked once per passage, and the learner's own choice (or "nowhere").
 export type PlaceAnswer = { itemId: string; placement: CaptureItem['placement']; suggestion: CaptureItem['suggestion']; placedBy: CaptureItem['placedBy']; draft: DraftDetail }
 export const placeItem = (draftId: string, itemId: string) =>

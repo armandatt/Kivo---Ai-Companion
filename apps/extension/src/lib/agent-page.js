@@ -295,7 +295,7 @@ export function observePage(limits) {
   const signIn = [...document.querySelectorAll('input[type=password]')].some(visible)
   const more = window.innerHeight + window.scrollY < doc.scrollHeight - 200
 
-  // Kivo's Knowledge Map: its own description of what is in view (synchronous: the map answers at once).
+  // Kio's Knowledge Map: its own description of what is in view (synchronous: the map answers at once).
   let map = null
   const bridge = document.querySelector('[data-kivo-map-bridge]')
   if (bridge) {
@@ -435,7 +435,7 @@ export function findOnPage(query, max) {
 }
 
 /**
- * Kivo's own Knowledge Map, asked through its bridge ([data-kivo-map-bridge],
+ * Kio's own Knowledge Map, asked through its bridge ([data-kivo-map-bridge],
  * apps/web map-agent.ts): a request by node id, answered by the map's own
  * actions. Text in, text out. The node's own element is numbered so the
  * watch-mode pointer goes to where it really is now. absent: not the map.

@@ -775,7 +775,7 @@ export async function latestSessionNote(profileId: string, subjectId: string, to
   return row ? { text: row.reflectionText, date: row.sessionDate } : null;
 }
 
-// Calibration (MASTERY_V2, 29 Nov): the memory strength Kivo predicted for the
+// Calibration (MASTERY_V2, 29 Nov): the memory strength Kio predicted for the
 // topic just before this session, stored beside the learner's rating in the
 // session's report, so it can later be checked whether low strength really
 // goes with "Struggled". Bookkeeping only: nothing reads it back.

@@ -1,6 +1,6 @@
-# Kivo Connect: authentication
+# Kio Connect: authentication
 
-OAuth 2.1 authorization code with PKCE, as the MCP authorization specification asks of a remote server. Kivo is both the protected resource and the authorization server, on one origin (`KIVO_CONNECT_ORIGIN`, production `https://www.thekivo.in`).
+OAuth 2.1 authorization code with PKCE, as the MCP authorization specification asks of a remote server. Kio is both the protected resource and the authorization server, on one origin (`KIVO_CONNECT_ORIGIN`, production `https://www.thekivo.in`).
 
 ## Endpoints
 
@@ -18,7 +18,7 @@ OAuth 2.1 authorization code with PKCE, as the MCP authorization specification a
 
 1. The client calls `/api/mcp` without a token and gets **401** with `WWW-Authenticate: Bearer resource_metadata="…/.well-known/oauth-protected-resource/api/mcp"`.
 2. It reads both metadata documents, registers itself (public client, `token_endpoint_auth_method: none`, or with a secret), and opens `/connect/authorize?response_type=code&client_id&redirect_uri&scope&state&code_challenge&code_challenge_method=S256&resource`.
-3. The page needs the learner's Kivo session (signed-out visitors are sent to sign in and back). It shows the assistant's self-declared name, the scopes in words and the return host. **Allow** issues a code bound to the account, client, exact redirect address, PKCE challenge, scopes and resource, valid 5 minutes. **Don't allow** returns `access_denied`. Both carry `state` and `iss`.
+3. The page needs the learner's Kio session (signed-out visitors are sent to sign in and back). It shows the assistant's self-declared name, the scopes in words and the return host. **Allow** issues a code bound to the account, client, exact redirect address, PKCE challenge, scopes and resource, valid 5 minutes. **Don't allow** returns `access_denied`. Both carry `state` and `iss`.
 4. The client exchanges the code with the `code_verifier`: access token (1 hour) and refresh token (30 days).
 5. Refresh rotates both tokens. Presenting a refresh token that was already rotated revokes the whole grant (a leaked or replayed copy).
 

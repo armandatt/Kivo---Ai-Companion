@@ -1,7 +1,7 @@
 // ─── One name for one timezone ────────────────────────────────────────────────
 // No imports, so the web app imports it directly. Browsers still report some
 // zones under the name they had before a rename (Chrome: "Asia/Calcutta"),
-// and Kivo stores the current name ("Asia/Kolkata"). Two names for the same
+// and Kio stores the current name ("Asia/Kolkata"). Two names for the same
 // zone are the same zone: comparing them with === told learners in India
 // their device was in a different timezone (K-09). Every comparison of a
 // stored zone with a device's goes through sameZone; every write stores

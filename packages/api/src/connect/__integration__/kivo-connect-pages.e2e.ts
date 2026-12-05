@@ -1,5 +1,5 @@
 /**
- * Kivo Connect Saved Pages over HTTP, end to end, with the official MCP SDK
+ * Kio Connect Saved Pages over HTTP, end to end, with the official MCP SDK
  * client: what ChatGPT or Claude does through /api/mcp, and what the web app
  * then shows through its own routes.
  *
@@ -54,7 +54,7 @@ async function learner(name: string) {
   return { cookie: `kevo_session=${jwt}` };
 }
 
-// Discovery, registration, the learner's consent with their Kivo session, PKCE exchange, then the SDK client.
+// Discovery, registration, the learner's consent with their Kio session, PKCE exchange, then the SDK client.
 async function mcpClient(cookie: string, scope: string) {
   const bare = await fetch(`${API}/api/mcp`, { method: "POST", headers: { "content-type": "application/json", accept: "application/json, text/event-stream" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: {} }) });
   assert.equal(bare.status, 401, "no token, no tools");

@@ -1,9 +1,9 @@
 // MCP-03 (21 Nov): notes an assistant made where the learner asked for Saved
-// Pages, before Kivo Connect had save_page. READ ONLY: every query is a find;
+// Pages, before Kio Connect had save_page. READ ONLY: every query is a find;
 // nothing is written, converted or deleted. scripts/reviewAccidentalPageNotes.ts
 // runs it for one learner; a conversion is a separate step they approve.
 //
-// Evidence, strongest first: (1) Kivo Connect's own audit of create_note /
+// Evidence, strongest first: (1) Kio Connect's own audit of create_note /
 // capture_knowledge calls by a connected client (by name, e.g. ChatGPT), with
 // the ids of the notes each created: only those are candidates, never a note
 // the learner wrote; (2) the note is essentially a link (one to four http(s)

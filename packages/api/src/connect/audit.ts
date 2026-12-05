@@ -1,4 +1,4 @@
-// ─── Kivo Connect: the record of what assistants did ──────────────────────────
+// ─── Kio Connect: the record of what assistants did ──────────────────────────
 // The only writer of NovaConnectAudit. One row per write (and per refusal),
 // naming the tool, the outcome and the ids touched: never note text, a
 // prompt or a token. A write that carries an idempotency key runs once: a
@@ -51,13 +51,13 @@ export const planExecuted = async (userId: string, planId: string) => (await pri
 // ── Plans waiting for the learner's approval (plans.ts) ──────────────────────
 // A previewed plan is one row (key "pending:<planId>"): what it will do, in
 // sentences, and until when. Approval is a guarded write by the learner (on
-// Kivo, or through their assistant's own confirmation prompt); executing
+// Kio, or through their assistant's own confirmation prompt); executing
 // is recorded under "plan:<planId>", so a plan runs once.
 
 // items: the same changes as structured lines for the approval page.
 // changes: kept only while the plan waits, and only when no change carries
 // note text (no create_note / append_to_note), so the learner's approval on
-// Kivo can apply it at once; removed when it runs or is declined.
+// Kio can apply it at once; removed when it runs or is declined.
 export interface PendingPlan {
   planId: string; summary: string[]; expiresAt: string; client: string; approvedAt: string | null;
   items?: unknown[]; changes?: unknown[]; declinedAt?: string | null; appliedAt?: string | null;

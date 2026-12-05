@@ -1,5 +1,5 @@
-// ─── The learner's Kivo as one graph, for Nova in the browser ─────────────────
-// Retrieval across every kind of thing Kivo keeps, through the graph the
+// ─── The learner's Kio as one graph, for Nova in the browser ─────────────────
+// Retrieval across every kind of thing Kio keeps, through the graph the
 // Knowledge Map already builds (knowledge-map.ts buildKnowledgeMap): subjects
 // (inside subjects), topics (inside topics), tasks and their steps, notes,
 // saved pages, and the edges between them (contains, has_topic, subtopic,
@@ -62,7 +62,7 @@ export function neighbours(map: Pick<NovaKnowledgeMapReady, "nodes" | "edges">, 
 
 const describe = (n: MapNode): string => {
   const bits: string[] = [];
-  if (n.type === "topic") { if (n.sessions > 0 && n.masteryPercent !== null) bits.push(`Kivo's estimate ${n.masteryPercent}% from ${n.sessions} session${n.sessions === 1 ? "" : "s"}`); else bits.push("not studied yet"); if (n.reviewDue) bits.push("review due"); }
+  if (n.type === "topic") { if (n.sessions > 0 && n.masteryPercent !== null) bits.push(`Kio's estimate ${n.masteryPercent}% from ${n.sessions} session${n.sessions === 1 ? "" : "s"}`); else bits.push("not studied yet"); if (n.reviewDue) bits.push("review due"); }
   if (n.type === "task") { bits.push(n.status.replace("_", " ")); if (n.dueDay) bits.push(`due ${n.dueDay}`); }
   if (n.type === "resource") bits.push(n.domain);
   return `${TYPE_WORD[n.type]} "${n.label}" (id ${n.id}${bits.length ? `; ${bits.join(", ")}` : ""})`;

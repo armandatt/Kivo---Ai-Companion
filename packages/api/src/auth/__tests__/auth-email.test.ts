@@ -50,7 +50,7 @@ describe("sending an auth email", () => {
     expect(calls).toHaveLength(1);
     expect(calls[0]!.url).toBe("https://api.resend.com/emails");
     expect((calls[0]!.init.headers as Record<string, string>).Authorization).toBe("Bearer re_test_key");
-    expect(JSON.parse(String(calls[0]!.init.body))).toMatchObject({ from: "Kivo <no-reply@thekivo.in>", to: TO, subject: "Your Kivo verification code" });
+    expect(JSON.parse(String(calls[0]!.init.body))).toMatchObject({ from: "Kio <no-reply@thekivo.in>", to: TO, subject: "Your Kio verification code" });
     expect(calls[0]!.init.signal).toBeDefined();
     expect(logged).toEqual([]);
   });
@@ -111,7 +111,7 @@ describe("sending an auth email", () => {
     stubFetch(() => new Response("{}", { status: 200 }));
 
     expect(await sendAuthEmail(message)).toBe(true);
-    expect(JSON.parse(String(calls[0]!.init.body)).from).toBe("Kivo <onboarding@resend.dev>");
+    expect(JSON.parse(String(calls[0]!.init.body)).from).toBe("Kio <onboarding@resend.dev>");
     expect(logged.join("\n")).toContain("RESEND_FROM_EMAIL is not set");
   });
 });

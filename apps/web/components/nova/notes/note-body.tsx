@@ -35,7 +35,7 @@ export function linkHref(ref: NoteLinkRef | undefined, title: string): { href: s
 
 // Each kind of callout: its mark and its role (globals.css .sem-*), one
 // palette for both themes: definitions cool, takeaways and summaries in
-// Kivo's teal, examples a soft orange, questions violet, warnings amber,
+// Kio's teal, examples a soft orange, questions violet, warnings amber,
 // words from a source in the source blue. The icon and the title say the
 // role too, so nothing rests on colour alone.
 const CALLOUT: Record<CalloutType, { icon: typeof Quote; role: string }> = {
@@ -253,7 +253,7 @@ function render(blocks: Block[], key: string, resolve: Resolve, nested = false):
       )
       case 'heading': {
         const content = line(b.text, k, resolve)
-        // Three steps, set by size and weight: the first with Kivo's one accent
+        // Three steps, set by size and weight: the first with Kio's one accent
         // rule under it, the third in the sans face, a little quieter.
         if (b.level === 1) return <h2 key={k} id={b.id} {...span} className={`note-h1 mb-4 mt-11 scroll-mt-24 font-serif text-[1.7em] font-semibold leading-[1.2] tracking-[-0.01em] ${edge}`}>{content}</h2>
         if (b.level === 2) return <h3 key={k} id={b.id} {...span} className={`note-h2 mb-2.5 mt-9 scroll-mt-24 font-serif text-[1.3em] font-semibold leading-snug ${edge}`}>{content}</h3>

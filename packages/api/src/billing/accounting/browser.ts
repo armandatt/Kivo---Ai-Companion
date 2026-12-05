@@ -7,9 +7,9 @@
 //     before a ticket is issued reserves nothing);
 //   - committed by the first step that completes (nova.ts settleBrowser):
 //     meaningful work has begun, so a later cancellation keeps the charge;
-//   - refunded at once when the start fails on Kivo's side after reserving,
+//   - refunded at once when the start fails on Kio's side after reserving,
 //     and by reconciliation when the ticket expires with no completed step
-//     (Kivo or the provider failed before any work, or the learner left
+//     (Kio or the provider failed before any work, or the learner left
 //     before any). A task that did work keeps its charge, however it ended;
 //   - the same start sent again with the same client key returns the first
 //     task's reservation and its task id, so a retry is never charged twice.
@@ -78,7 +78,7 @@ export async function reserveBrowserTask(input: { platformChatId: string; taskId
   return a.task;
 }
 
-// Kivo could not start the task after reserving (the start failed on Kivo's
+// Kio could not start the task after reserving (the start failed on Kio's
 // side before the ticket was sent): the task goes back.
 export async function refundBrowserTask(reservationId: string, reason: string): Promise<void> {
   try { await refund(reservationId, { reason }); } catch (err) { accountingFault("browser.refund", err); }

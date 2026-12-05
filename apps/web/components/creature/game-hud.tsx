@@ -3,7 +3,7 @@
 import { motion } from 'framer-motion'
 
 interface GameHUDProps {
-  // The companion's own name (Settings), not a fixed "Kivo".
+  // The companion's own name (Settings), not a fixed "Kio".
   name?: string
   playerLevel: number
   currentStreak: number
@@ -28,14 +28,14 @@ function StreakFlame({ streak }: { streak: number }) {
   )
 }
 
-export function GameHUD({ name = 'Kivo', playerLevel, currentStreak, worldHealth, currentTime }: GameHUDProps) {
+export function GameHUD({ name = 'Kio', playerLevel, currentStreak, worldHealth, currentTime }: GameHUDProps) {
   const worldTier  = playerLevel >= 20 ? 'Ancient' : playerLevel >= 10 ? 'Elder' : playerLevel >= 5 ? 'Growing' : 'Newborn'
   const worldColor = playerLevel >= 20 ? 'text-yellow-300' : playerLevel >= 10 ? 'text-purple-300' : playerLevel >= 5 ? 'text-cyan-300' : 'text-green-300'
   const isDay      = currentTime >= 6 && currentTime < 20
 
   return (
     <>
-      {/* ── Top-left: Kivo identity card ─────────────────────────────────────── */}
+      {/* ── Top-left: Kio identity card ─────────────────────────────────────── */}
       <motion.div
         initial={{ opacity: 0, x: -20 }}
         animate={{ opacity: 1, x: 0 }}

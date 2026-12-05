@@ -78,7 +78,7 @@ export default function JourneyPage() {
         loading={loading}
       />
 
-      {/* S10 — Kivo Story (high up — narrative hook) */}
+      {/* S10 — Kio Story (high up — narrative hook) */}
       <KivoStory story={data?.story ?? { lines: [] }} loading={loading} />
 
       {/* S4 — Biggest Wins */}

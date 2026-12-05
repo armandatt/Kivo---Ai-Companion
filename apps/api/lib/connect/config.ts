@@ -1,6 +1,6 @@
-// Kivo Connect's public addresses. The MCP endpoint and the OAuth endpoints
+// Kio Connect's public addresses. The MCP endpoint and the OAuth endpoints
 // are served by this API but reached through the web app's origin (its
-// rewrites), because approving a connection needs the learner's Kivo session,
+// rewrites), because approving a connection needs the learner's Kio session,
 // whose cookie lives on that origin. One origin is the issuer, the resource
 // and the consent page's home.
 //

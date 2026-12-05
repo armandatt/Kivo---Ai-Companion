@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { KivoTile, KivoWordmark } from '@/components/brand/kivo-brand'
 
-// Sign-in, sign-up and password recovery share one look: Kivo ink, the dot
+// Sign-in, sign-up and password recovery share one look: Kio ink, the dot
 // grid the knowledge canvas uses, the lockup above the card, and the landing page's
 // teal for the one action that moves the person forward.
 
@@ -34,7 +34,7 @@ export function AuthShell({
       <div aria-hidden className="kivo-dot-grid pointer-events-none absolute inset-0" />
 
       <div className="relative z-10 w-full max-w-md">
-        <Link href="/" aria-label="Kivo home page" className="mb-8 inline-flex items-center gap-2.5 text-paper-100">
+        <Link href="/" aria-label="Kio home page" className="mb-8 inline-flex items-center gap-2.5 text-paper-100">
           <KivoTile size={32} />
           <KivoWordmark height={18} />
         </Link>

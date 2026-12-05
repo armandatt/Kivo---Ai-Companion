@@ -47,7 +47,7 @@ export function BuildDemo() {
 
   return (
     <div ref={s.ref} className="space-y-4">
-      <AppWindow label="Kivo · Build with Nova" className="h-[42rem] md:h-[34rem]">
+      <AppWindow label="Kio · Build with Nova" className="h-[42rem] md:h-[34rem]">
         <div className="grid h-full md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
           {/* The conversation */}
           <section aria-label="The conversation" className="flex min-h-0 flex-col border-white/6 max-md:h-[17rem] md:border-r">

@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic"
 
 export async function GET() {
   const user = await sessionUser()
-  if (!user) return fail(401, "unauthenticated", "Sign in to Kivo first.")
+  if (!user) return fail(401, "unauthenticated", "Sign in to Kio first.")
   return NextResponse.json({ ok: true, connections: await listConnections(user.userId) })
 }
 
@@ -19,7 +19,7 @@ export async function DELETE(req: Request) {
   const bad = sameSiteProblem(req)
   if (bad) return bad
   const user = await sessionUser()
-  if (!user) return fail(401, "unauthenticated", "Sign in to Kivo first.")
+  if (!user) return fail(401, "unauthenticated", "Sign in to Kio first.")
   const body = await readSmallJson(req, 2_000)
   const id = body.ok ? (body.body as { id?: unknown })?.id : null
   if (typeof id !== "string") return fail(400, "invalid", "Say which connection.")

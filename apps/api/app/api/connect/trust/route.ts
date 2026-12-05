@@ -1,4 +1,4 @@
-// GET  → the learner's Kivo Connect trust settings (per assistant) and the
+// GET  → the learner's Kio Connect trust settings (per assistant) and the
 //        Activity list (changes made without asking, with Undo)
 // POST { scope, action, allow: true | false | null } → change one setting
 import { NextResponse } from "next/server"
@@ -19,7 +19,7 @@ async function view(userId: string) {
 
 export async function GET() {
   const user = await sessionUser()
-  if (!user) return fail(401, "unauthenticated", "Sign in to Kivo first.")
+  if (!user) return fail(401, "unauthenticated", "Sign in to Kio first.")
   return view(user.userId)
 }
 
@@ -27,10 +27,10 @@ export async function POST(req: Request) {
   const bad = sameSiteProblem(req)
   if (bad) return bad
   const user = await sessionUser()
-  if (!user) return fail(401, "unauthenticated", "Sign in to Kivo first.")
+  if (!user) return fail(401, "unauthenticated", "Sign in to Kio first.")
   const body = await readSmallJson(req, 2_000)
   const b = (body.ok ? body.body : {}) as { scope?: unknown; action?: unknown; allow?: unknown }
   const allow = b.allow === true ? true : b.allow === false ? false : b.allow === null ? null : undefined
-  if (allow === undefined || !(await setTrust(user.userId, b.scope, b.action, allow))) return fail(400, "invalid", "That setting isn't one Kivo has.")
+  if (allow === undefined || !(await setTrust(user.userId, b.scope, b.action, allow))) return fail(400, "invalid", "That setting isn't one Kio has.")
   return view(user.userId)
 }

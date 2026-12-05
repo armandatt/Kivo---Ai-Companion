@@ -7,7 +7,7 @@
 
 import type { PlanKey } from "./plans";
 
-// The fields of the provider's subscription record that Kivo uses.
+// The fields of the provider's subscription record that Kio uses.
 export interface ProviderSubscription {
   id:                   string;
   status:               string;
@@ -61,8 +61,8 @@ export type SyncDecision =
 
 const date = (s: string | null | undefined) => (s ? new Date(s) : null);
 
-// The Kivo account a record belongs to: the external id Kivo gave the
-// customer at checkout, else the account id Kivo put in the metadata.
+// The Kio account a record belongs to: the external id Kio gave the
+// customer at checkout, else the account id Kio put in the metadata.
 export function accountOf(sub: Pick<ProviderSubscription, "customer" | "metadata">): string | null {
   const external = sub.customer?.external_id;
   if (typeof external === "string" && external) return external;
@@ -73,7 +73,7 @@ export function accountOf(sub: Pick<ProviderSubscription, "customer" | "metadata
 export function decideSync(input: {
   incoming:  ProviderSubscription;
   eventType: string;
-  planKey:   PlanKey | null;            // the plan its product is, from config; null: not Kivo's
+  planKey:   PlanKey | null;            // the plan its product is, from config; null: not Kio's
   stored:    StoredSubscription | null; // the account's row as it stands
   now:       Date;
 }): SyncDecision {

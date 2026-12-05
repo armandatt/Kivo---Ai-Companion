@@ -414,7 +414,7 @@ test('hand_over (a sign-in, a human check) waits for the learner and reads the p
   assert.equal(state.status, 'completed')
 })
 
-test('the workspace is read through Kivo, and what it returned is kept as the learner\'s private material', async () => {
+test('the workspace is read through Kio, and what it returned is kept as the learner\'s private material', async () => {
   const workspace = { kind: 'search', text: 'Notes:\n- "HNSW" (id n1): layered graph search starts at the top layer with few nodes and descends greedily.', found: 1 }
   const { state, client } = await run([{ tool: 'workspace_search', args: { query: 'HNSW' } }, { tool: 'read_note', args: { id: 'n1' } }, A.finish()], { workspace })
   assert.deepEqual(client.sent[1].workspace, { ticket: 'tk', op: 'search', query: 'HNSW' })
@@ -423,7 +423,7 @@ test('the workspace is read through Kivo, and what it returned is kept as the le
   assert.ok(state.privateTexts.some(t => t.includes('layered graph search')), 'so it cannot be typed into a site without the learner\'s OK')
 })
 
-test('save_to_drafts captures through Kivo, the same path as a selected passage', async () => {
+test('save_to_drafts captures through Kio, the same path as a selected passage', async () => {
   const { state, client } = await run([{ tool: 'save_to_drafts', args: { title: 'HNSW in one paragraph', text: 'HNSW builds a layered proximity graph.', note: '' } }, A.finish()])
   assert.equal(client.captured.length, 1)
   assert.equal(client.captured[0].title, 'HNSW in one paragraph')

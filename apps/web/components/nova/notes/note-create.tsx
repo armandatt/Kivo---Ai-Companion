@@ -36,7 +36,7 @@ async function propose(body: object): Promise<NoteProposalResponse> {
     if (data && 'ok' in data && data.ok) return data
     return { ok: false, error: 'unavailable', message: (data as { message?: string } | null)?.message ?? 'Nova couldn’t draft that. Try again, or start writing.' }
   } catch {
-    return { ok: false, error: 'unavailable', message: 'Kivo couldn’t be reached. Try again, or start writing.' }
+    return { ok: false, error: 'unavailable', message: 'Kio couldn’t be reached. Try again, or start writing.' }
   }
 }
 

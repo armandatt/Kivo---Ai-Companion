@@ -3,7 +3,7 @@
 // product/note-tutor.ts when NOVA_TUTOR_V2 is on (the default; "off" is the
 // v1 tutor, unchanged). Students learn in ChatGPT every day and expect that
 // shape of answer: the answer first, then a breakdown chosen by the kind of
-// question, formatted for reading. What makes Kivo's tutor better is what
+// question, formatted for reading. What makes Kio's tutor better is what
 // code gives it: their own notes (cited, checked) and where they stand.
 //
 // Everything here is wording for the model. Code still decides what
@@ -71,7 +71,7 @@ export const STYLE_GUIDE = [
 // The extension's Ask Nova (page-question.ts): the same rules, for a narrow
 // panel that draws no diagrams, honest about the page instead of the notes.
 export const PAGE_STYLE_GUIDE = [
-  "HOW TO ANSWER (Nova's style guide, as in Kivo's Tutor):",
+  "HOW TO ANSWER (Nova's style guide, as in Kio's Tutor):",
   ...styleRules({ diagrams: false }),
   "6. Honesty: when the page's text is given, say what comes from it; if the page does not cover the question, say so first (\"This page doesn't cover that. From general knowledge:\"). Never invent a quote or a source.",
 ].join("\n");

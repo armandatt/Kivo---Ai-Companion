@@ -1,6 +1,6 @@
 'use client'
 
-// Kivo Connect's consent screen. An assistant (ChatGPT, Claude, …) sent the
+// Kio Connect's consent screen. An assistant (ChatGPT, Claude, …) sent the
 // learner here to ask for access. The page shows who is asking and for what,
 // and sends the learner's answer to the API, which issues a one-time code
 // bound to this account and the assistant's registered return address.
@@ -29,7 +29,7 @@ function Consent() {
         return (await r.json()) as Info
       })
       .then(i => { if (live && i) setInfo(i) })
-      .catch(() => live && setError("Couldn't reach Kivo. Reload to try again."))
+      .catch(() => live && setError("Couldn't reach Kio. Reload to try again."))
     return () => { live = false }
   }, [query])
 
@@ -44,7 +44,7 @@ function Consent() {
       if (body.redirect) { window.location.href = body.redirect; return }
       setError(body.show ?? body.message ?? 'Nothing was shared. Start again from your assistant.')
     } catch {
-      setError("Couldn't reach Kivo. Nothing was shared; try again.")
+      setError("Couldn't reach Kio. Nothing was shared; try again.")
     }
     setBusy(false)
   }
@@ -59,7 +59,7 @@ function Consent() {
     )
   }
   return (
-    <AuthShell title={`Allow ${info.client} to use your Kivo?`} subtitle={info.account ? `Signed in as ${info.account}` : undefined}>
+    <AuthShell title={`Allow ${info.client} to use your Kio?`} subtitle={info.account ? `Signed in as ${info.account}` : undefined}>
       <div className="space-y-5 text-sm text-ink-200">
         <p>{info.client} is asking to:</p>
         <ul className="space-y-2">
@@ -72,7 +72,7 @@ function Consent() {
           You can disconnect it at any time from Settings. It will return you to <span className="font-medium text-ink-100">{info.redirectHost}</span>.
         </p>
         <p className="text-ink-300">The name &ldquo;{info.client}&rdquo; is how the assistant describes itself. Only allow it if you started this from your assistant just now.</p>
-        {info.setupNeeded && <AuthError>Your Kivo isn&rsquo;t set up yet, so {info.client} will connect but find nothing. <a href="/home" className="underline">Finish setting up Kivo</a> first, or allow now and finish it afterwards.</AuthError>}
+        {info.setupNeeded && <AuthError>Your Kio isn&rsquo;t set up yet, so {info.client} will connect but find nothing. <a href="/home" className="underline">Finish setting up Kio</a> first, or allow now and finish it afterwards.</AuthError>}
         {error && <AuthError>{error}</AuthError>}
         <div className="flex flex-col gap-2 sm:flex-row-reverse">
           <button type="button" disabled={busy} onClick={() => answer(true)} className={authPrimaryButtonClass}>Allow</button>

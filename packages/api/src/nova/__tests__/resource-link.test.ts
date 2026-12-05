@@ -117,10 +117,10 @@ describe("what the bookmark brings", () => {
   });
 });
 
-describe("the Save to Kivo bookmark", () => {
+describe("the Save to Kio bookmark", () => {
   const code = bookmarkletCode("https://kivo.example")!;
 
-  it("opens this Kivo's Saved page with the page's address and title in the fragment", () => {
+  it("opens this Kio's Saved page with the page's address and title in the fragment", () => {
     expect(code.startsWith("javascript:")).toBe(true);
     expect(code).toContain('"https://kivo.example/saved#save="');
     expect(code).toContain("encodeURIComponent(location.href)");

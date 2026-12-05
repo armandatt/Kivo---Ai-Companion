@@ -51,7 +51,7 @@ export function FocusDemo() {
 
   return (
     <div ref={s.ref} className="space-y-4">
-      <AppWindow label="Kivo · Focus room" className="h-[36rem] md:h-[34rem]">
+      <AppWindow label="Kio · Focus room" className="h-[36rem] md:h-[34rem]">
         <div className="kivo-dark relative h-full overflow-hidden bg-black text-white" data-focus-demo data-scene={now.scene}>
           {/* The scene, crossfading from one to the next */}
           <AnimatePresence initial={false}>

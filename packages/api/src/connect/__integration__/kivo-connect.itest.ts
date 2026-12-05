@@ -1,5 +1,5 @@
 /**
- * Kivo Connect: real Postgres.
+ * Kio Connect: real Postgres.
  *
  * Proves, through the same functions the MCP route calls:
  *   OAuth: registration, consent → code, PKCE exchange, single-use codes,
@@ -162,7 +162,7 @@ test("OAuth: a long state (OpenAI's platform sends a signed relay token, ~900 ch
   assert.equal(back.searchParams.get("state"), state, "returned unchanged");
   assert.ok(back.searchParams.get("code"));
   const tooLong = await checkAuthorize({ response_type: "code", client_id: reg.client_id, redirect_uri: REDIRECT, scope, state: "s".repeat(STATE_MAX + 1), code_challenge: challengeOf(v), code_challenge_method: "S256", resource: MCP }, MCP, ISSUER);
-  assert.ok(!tooLong.ok && "show" in tooLong, "refused on Kivo's page, not sent back without its state");
+  assert.ok(!tooLong.ok && "show" in tooLong, "refused on Kio's page, not sent back without its state");
 });
 
 test("scopes: a read-only connection gets no write tools' access", async () => {
@@ -345,7 +345,7 @@ test("analysis: links to notes not written, unfiled notes with a topic's name, c
   assert.ok(conn.data!.connections.length >= 1);
 });
 
-test("Phase 2: a rename waits for approval (K-10); Approve on Kivo applies it at once; the assistant reads the result; Decline stops a plan for good", async () => {
+test("Phase 2: a rename waits for approval (K-10); Approve on Kio applies it at once; the assistant reads the result; Decline stops a plan for good", async () => {
   const c = await connect(await account());
   const made = await createNote(c.learner.profileId, { title: "Raft notes", body: "leader election", subjectId: (await loadStudyStructure(c.learner.profileId)).subjects[0]!.id, topicName: "Consensus" });
   assert.ok(made.ok); if (!made.ok) return;
@@ -364,7 +364,7 @@ test("Phase 2: a rename waits for approval (K-10); Approve on Kivo applies it at
   const waiting = await call("check_approval", { planId: asked.data!.planId }, c.ctx);
   assert.equal(waiting.data!.approval, "waiting");
 
-  // One click on Kivo: approved and applied, read back.
+  // One click on Kio: approved and applied, read back.
   const t0 = Date.now();
   const clicked = await approveAndApply(web, asked.data!.planId);
   const approveMs = Date.now() - t0;
@@ -380,7 +380,7 @@ test("Phase 2: a rename waits for approval (K-10); Approve on Kivo applies it at
   assert.equal(replay.data!.replayed, true);
   assert.equal((await approveAndApply(web, asked.data!.planId)).status, "applied", "a second click applies nothing new");
 
-  // Decline: recorded; neither Kivo nor the assistant can run it afterwards.
+  // Decline: recorded; neither Kio nor the assistant can run it afterwards.
   const del = await call("delete_note", { noteId: made.note.id }, c.ctx);
   assert.equal(del.error, "approval_required");
   assert.equal(del.data!.summary[0], "Delete note “Raft: leader election” (filed under Distributed Systems › Consensus)");
@@ -626,7 +626,7 @@ test("REGRESSION item 6: update_note edits, replaces, keeps versions, and undoes
   assert.match(JSON.stringify(asked.data!.summary), /Replace the text of note/);
   assert.equal((await getNote(c.learner.profileId, long.note.id))!.body.length, 2_500, "nothing replaced before approval");
   // A plan holding note text is not stored (no content in the audit): the
-  // learner approves on Kivo, then the assistant sends the same change again.
+  // learner approves on Kio, then the assistant sends the same change again.
   const clicked = await approveAndApply({ userId: c.learner.userId, profileId: c.learner.profileId, origin: ISSUER }, asked.data!.planId);
   assert.equal(clicked.status, "approved", JSON.stringify(clicked));
   assert.equal((await getNote(c.learner.profileId, long.note.id))!.body.length, 2_500, "approval alone writes nothing");

@@ -116,7 +116,7 @@ export function SavedLibrary({ refreshKey, onItems, saveLink }: { refreshKey: nu
   useEffect(() => { onItems?.(items) }, [items, onItems])
 
   // Back on this tab: what was saved or filed meanwhile elsewhere (the browser
-  // extension, or an assistant through Kivo Connect) comes in at the top and
+  // extension, or an assistant through Kio Connect) comes in at the top and
   // what changed is updated, without losing the pages already loaded below.
   useEffect(() => {
     const onVisible = () => {

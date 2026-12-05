@@ -72,7 +72,7 @@ export function DashboardShell({ children, companion: fromServer }: Props) {
     } catch { /* no storage or no Intl: the next visit tries again */ }
   }, [companion])
 
-  // A page the Save to Kivo bookmark brought, held while they signed in:
+  // A page the Save to Kio bookmark brought, held while they signed in:
   // whichever page sign-in landed on, take them to Saved to review it.
   useEffect(() => {
     if (companion === 'nova' && pathname !== '/saved' && hasParkedCapture()) router.replace('/saved')
@@ -114,7 +114,7 @@ export function DashboardShell({ children, companion: fromServer }: Props) {
             The server didn&apos;t answer. Nothing is lost.
           </PageNotice>
         ) : (
-          <LoadingMark label="Opening Kivo" />
+          <LoadingMark label="Opening Kio" />
         )}
       </div>
     )

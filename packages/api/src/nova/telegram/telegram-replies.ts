@@ -215,7 +215,7 @@ export function settingsReply(state: SettingsState, now: Date): TelegramReply {
   const lines = [
     ...(allPaused ? ["Paused: everything until midnight. Your plan and buttons still work when you ask."] : planPaused ? ["Paused: plan prompts and nudges until midnight. Your own reminders still come."] : []),
     ...(state.planFeature ? [state.planNotifications
-      ? "Plan notifications: on. When you've applied a plan on Kivo, I message at each block's time, and at your check-in for blocks without one."
+      ? "Plan notifications: on. When you've applied a plan on Kio, I message at each block's time, and at your check-in for blocks without one."
       : "Plan notifications: off. Turn them on and I'll message when a block of your applied plan is due."] : []),
     `Nudges: ${state.proactiveEnabled ? (paused ? "paused for today" : "on") : "off"}. At most two a day, never between 11pm and 7am unless that is the time you chose.`,
     // What the time they picked actually does, and where it is changed.
@@ -600,7 +600,7 @@ export const TEXT = {
   // what they wrote, and the commands do not need it.
   notUnderstood:   "I can't read messages right now, so I didn't take that in. /today, /focus and /done still work. Try me again in a minute.",
   budget:          "I've done a lot of reading for you today, so I'm on buttons until tomorrow. /today, /focus and /done all still work.",
-  creditsUsed:     "You've used this month's Nova credits, so I'm on buttons until they renew. /today, /focus and /done all still work, and your plan is on the Kivo site under Plan and billing.",
+  creditsUsed:     "You've used this month's Nova credits, so I'm on buttons until they renew. /today, /focus and /done all still work, and your plan is on the Kio site under Plan and billing.",
   selfReport:      "Noted. There was no timer running, so I can only count that as something you told me.",
   converseFallback: "Got that. Ask me what to study whenever you're ready.",
   explainFallback: "I can't explain that properly right now. Ask me again in a moment.",
@@ -654,7 +654,7 @@ export const TEXT_HINGLISH: typeof TEXT = {
   failed:          "Meri taraf se ye ho nahi paya. Dobara try karo.",
   notUnderstood:   "Abhi messages padhe nahi ja rahe, to ye wala reh gaya. /today, /focus aur /done abhi bhi chalte hain. Ek minute mein dobara try karo.",
   budget:          "Aaj tumhare liye kaafi padhna ho gaya, to kal tak sirf buttons. /today, /focus aur /done abhi bhi chalte hain.",
-  creditsUsed:     "Is mahine ke Nova credits khatam ho gaye, to renew hone tak sirf buttons. /today, /focus aur /done abhi bhi chalte hain, aur tumhara plan Kivo site par Plan and billing mein hai.",
+  creditsUsed:     "Is mahine ke Nova credits khatam ho gaye, to renew hone tak sirf buttons. /today, /focus aur /done abhi bhi chalte hain, aur tumhara plan Kio site par Plan and billing mein hai.",
   selfReport:      "Note kar liya. Timer nahi chal raha tha, to ye sirf tumhari batayi hui baat ke taur pe gina jayega.",
   converseFallback: "Theek hai. Jab ready ho, pooch lena kya padhna hai.",
   explainFallback: "Abhi ye theek se explain nahi ho payega. Thodi der mein dobara poochho.",
@@ -815,8 +815,8 @@ export function afterEndReply(base: TelegramReply, follow: { file?: { sessionId:
 export function firstUseExtras(language: ReplyLanguage, timezone: string | null, offerPlan: boolean): { text: string; option: { label: string; action: OptionAction } | null } {
   const hi = language !== "english";
   const zone = timezone
-    ? (hi ? `Timezone: ${timezone}. Galat hai to is device pe Kivo ek baar khol lo.` : `I'll use your timezone, ${timezone}. If that's wrong, open Kivo once on this device.`)
-    : (hi ? "Timezone abhi set nahi hai, isliye main pehle message nahi karunga. Is device pe Kivo ek baar khol lo." : "I don't have your timezone yet, so I won't message first. Open Kivo once on this device and it's set.");
+    ? (hi ? `Timezone: ${timezone}. Galat hai to is device pe Kio ek baar khol lo.` : `I'll use your timezone, ${timezone}. If that's wrong, open Kio once on this device.`)
+    : (hi ? "Timezone abhi set nahi hai, isliye main pehle message nahi karunga. Is device pe Kio ek baar khol lo." : "I don't have your timezone yet, so I won't message first. Open Kio once on this device and it's set.");
   return {
     text: [hi ? FIRST_SENDS_HI : FIRST_SENDS_EN, zone].join("\n"),
     option: offerPlan ? { label: "Turn on plan notifications", action: { type: "set_plan_notifications", enabled: true } } : null,

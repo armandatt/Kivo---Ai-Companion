@@ -6,7 +6,7 @@ import { FAQ } from "@/components/faq"
 import { FinalCTA } from "@/components/final-cta"
 import { Footer } from "@/components/footer"
 
-// The landing page tells one story: Kivo is a learning OS with an AI-powered
+// The landing page tells one story: Kio is a learning OS with an AI-powered
 // second brain. Nova builds it with you, the map is the second brain itself, then
 // one topic seen whole (mapped, understood and planned), learning from notes and
 // papers, saving what you read (Nova for Chrome), then the loop that keeps it going (Nova writes first on Telegram,

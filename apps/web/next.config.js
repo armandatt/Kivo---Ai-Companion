@@ -151,9 +151,9 @@ const nextConfig = {
         source: "/api/billing/:path(trial|checkout|portal)",
         destination: `${apiUrl}/api/billing/:path`,
       },
-      // Kivo Connect (MCP for ChatGPT, Claude): the endpoint, OAuth and its
+      // Kio Connect (MCP for ChatGPT, Claude): the endpoint, OAuth and its
       // metadata live on the API and are reached through this origin, the
-      // issuer, so the consent page can use the Kivo session.
+      // issuer, so the consent page can use the Kio session.
       { source: "/api/mcp", destination: `${apiUrl}/api/mcp` },
       { source: "/api/oauth/:path*", destination: `${apiUrl}/api/oauth/:path*` },
       { source: "/api/connect/:path*", destination: `${apiUrl}/api/connect/:path*` },

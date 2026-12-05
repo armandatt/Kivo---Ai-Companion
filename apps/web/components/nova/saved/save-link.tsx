@@ -151,7 +151,7 @@ export function SaveLink({ subjects, resources, capture, onSaved }: {
             <label htmlFor={`${id}-title`} className={LABEL}>Title</label>
             <input id={`${id}-title`} ref={titleRef} value={draft.title} maxLength={EVENT_TITLE_MAX} onChange={e => setDraft({ ...draft, title: e.target.value })} className={FIELD} data-link-title />
             {draft.titleFrom === 'address' && (
-              <p className="mt-1.5 text-xs leading-relaxed text-foreground/45">Kivo doesn’t open the page, so this title comes from the link. Change it to anything that helps you find it.</p>
+              <p className="mt-1.5 text-xs leading-relaxed text-foreground/45">Kio doesn’t open the page, so this title comes from the link. Change it to anything that helps you find it.</p>
             )}
           </div>
 
@@ -171,7 +171,7 @@ export function SaveLink({ subjects, resources, capture, onSaved }: {
 
           <div className="flex flex-wrap items-center gap-2">
             <button type="submit" disabled={saving} className="inline-flex h-11 items-center justify-center rounded-xl bg-action px-5 text-sm font-semibold text-action-foreground transition-colors hover:bg-action-hover disabled:opacity-60" data-link-save>
-              {saving ? 'Saving…' : error ? 'Try again' : already ? 'Update saved page' : 'Save to Kivo'}
+              {saving ? 'Saving…' : error ? 'Try again' : already ? 'Update saved page' : 'Save to Kio'}
             </button>
             <button type="button" disabled={saving} onClick={() => { setDraft(null); setError(null) }} className="inline-flex h-11 items-center justify-center rounded-xl border border-white/12 px-5 text-sm text-foreground/75 transition-colors hover:bg-white/5 disabled:opacity-60">
               Cancel
