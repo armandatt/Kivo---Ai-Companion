@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { ArrowLeft, CreditCard, ExternalLink, Loader2, Sparkles } from 'lucide-react'
-import { PLANS, formatPrice, intervalLabel, type PlanKey } from '@repo/api/billing/plans'
+import { LOCAL_PRICE_NOTE, PLANS, formatPrice, intervalLabel, multiCurrencyEnabled, planPrice, type PlanKey } from '@repo/api/billing/plans'
 import { cn } from '@/lib/utils'
 import { BUTTON_PRIMARY, BUTTON_QUIET } from '@/components/nova/workspace/ui'
 import { compareLines, planMatrix, upgradeHint, usageRows, type Allowances, type PlanColumn, type TierAllowance, type UsageRow } from './usage-model'
@@ -61,7 +61,9 @@ function standing(v: View): { title: string; detail: string; tone: 'good' | 'war
   return { title: 'Free', detail: v.allowances?.mode === 'enforce' ? 'Plan, study, keep notes and talk to Nova, within a monthly allowance.' : 'Plan, study, keep notes and talk to Nova, within a daily allowance.', tone: 'plain' }
 }
 
-export function BillingPage() {
+// `country`: the buyer's country (x-vercel-ip-country), read by the server page
+// only while multi-currency is on; null otherwise.
+export function BillingPage({ country = null }: { country?: string | null }) {
   const params = useSearchParams()
   const returned = params.get('checkout') === 'success'
   const wanted = params.get('plan') as PlanKey | null
@@ -187,9 +189,9 @@ export function BillingPage() {
 
 
       {view.catalog && (view.nextOffer || view.tier !== 'pro') && (
-        <Upgrade view={view} wanted={wanted} busy={busy} onCheckout={key => void go(`checkout:${key}`, '/api/billing/checkout', { plan: key })} />
+        <Upgrade view={view} country={country} wanted={wanted} busy={busy} onCheckout={key => void go(`checkout:${key}`, '/api/billing/checkout', { plan: key })} />
       )}
-      {view.catalog && <ComparePlans view={view} />}
+      {view.catalog && <ComparePlans view={view} country={country} />}
     </>,
   )
 }
@@ -266,12 +268,12 @@ function UsageTable({ a, readAt, onRefresh, offer, now }: { a: Allowances; readA
 
 // Free, Plus and Pro side by side, from the server's table. A plan not on
 // sale says so; this account's plan is marked. Prices come from plans.ts.
-function ComparePlans({ view }: { view: View }) {
+function ComparePlans({ view, country }: { view: View; country: string | null }) {
   const tier = view.tier ?? (view.plan === 'pro' ? 'pro' : 'free')
   const cols: PlanColumn[] = [
     { tier: 'free', name: 'Free', price: 'Free', onSale: true, current: tier === 'free' },
-    { tier: 'plus', name: 'Plus', price: `${formatPrice(PLANS.plus_monthly)}${intervalLabel(PLANS.plus_monthly)}`, onSale: view.purchasable.includes('plus_monthly'), current: tier === 'plus' },
-    { tier: 'pro', name: 'Pro', price: `${formatPrice(PLANS.pro_monthly)}${intervalLabel(PLANS.pro_monthly)}`, onSale: view.purchasable.includes('pro_monthly'), current: tier === 'pro' },
+    { tier: 'plus', name: 'Plus', price: `${formatPrice(planPrice(PLANS.plus_monthly, country))}${intervalLabel(PLANS.plus_monthly)}`, onSale: view.purchasable.includes('plus_monthly'), current: tier === 'plus' },
+    { tier: 'pro', name: 'Pro', price: `${formatPrice(planPrice(PLANS.pro_monthly, country))}${intervalLabel(PLANS.pro_monthly)}`, onSale: view.purchasable.includes('pro_monthly'), current: tier === 'pro' },
   ]
   const rows = planMatrix(view.catalog!, cols)
   return (
@@ -308,7 +310,7 @@ function ComparePlans({ view }: { view: View }) {
 // What the next plan on sale changes, side by side with what this account has
 // now (both from the server's table). Only a plan that can be bought now has a
 // button; Plus shows as coming while it is not on sale.
-function Upgrade({ view, wanted, busy, onCheckout }: { view: View; wanted: PlanKey | null; busy: string | null; onCheckout: (key: PlanKey) => void }) {
+function Upgrade({ view, country, wanted, busy, onCheckout }: { view: View; country: string | null; wanted: PlanKey | null; busy: string | null; onCheckout: (key: PlanKey) => void }) {
   const tier = view.tier ?? (view.plan === 'pro' ? 'pro' : 'free')
   const offer = view.nextOffer ?? null
   const catalog = view.catalog!
@@ -320,7 +322,7 @@ function Upgrade({ view, wanted, busy, onCheckout }: { view: View; wanted: PlanK
       <h2 id="upgrade" className="text-base font-semibold text-foreground">{offer ? `What ${offer.name} changes` : 'More plans'}</h2>
       {offer ? (
         <>
-          <p className="mt-1 text-sm text-foreground/60">{PLANS[offer.plan].tagline} {offer.price}{intervalLabel(PLANS[offer.plan])}.</p>
+          <p className="mt-1 text-sm text-foreground/60">{PLANS[offer.plan].tagline} {formatPrice(planPrice(PLANS[offer.plan], country))}{intervalLabel(PLANS[offer.plan])}.{multiCurrencyEnabled() ? ` ${LOCAL_PRICE_NOTE}` : ''}</p>
           <table className="mt-4 w-full text-sm">
             <thead>
               <tr className="text-left text-[11px] uppercase tracking-[0.12em] text-foreground/45">
@@ -351,7 +353,7 @@ function Upgrade({ view, wanted, busy, onCheckout }: { view: View; wanted: PlanK
       ) : null}
       {plusSoon && (
         <p className={cn('text-sm text-foreground/60', offer && 'mt-4 border-t border-white/6 pt-4')}>
-          <span className="font-medium text-foreground/80">Plus</span> ({formatPrice(PLANS.plus_monthly)} a month, {catalog.plus.novaCredits.toLocaleString('en-US')} Nova credits) is coming soon. It isn&apos;t on sale yet{wanted === 'plus_monthly' ? ', so there is nothing to pay for now' : ''}.
+          <span className="font-medium text-foreground/80">Plus</span> ({formatPrice(planPrice(PLANS.plus_monthly, country))} a month, {catalog.plus.novaCredits.toLocaleString('en-US')} Nova credits) is coming soon. It isn&apos;t on sale yet{wanted === 'plus_monthly' ? ', so there is nothing to pay for now' : ''}.
         </p>
       )}
       <p className="mt-4 text-xs leading-relaxed text-foreground/45">Progress and Learning DNA are included in full on every plan: your learning history is never behind a paid plan. Payments are handled by Polar, Kivo&apos;s merchant of record; Kivo never sees your card. Plus is charged in Indian rupees and Pro in US dollars. A paid plan starts only when Polar confirms the payment. Cancel any time; nothing you made is ever deleted when a plan ends.</p>

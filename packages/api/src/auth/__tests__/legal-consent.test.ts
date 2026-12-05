@@ -123,7 +123,10 @@ describe("a signed-in learner's own reset link", () => {
 describe("the previous versions, during a deploy", () => {
   it("are accepted only as the earlier pair together, and recorded as what was agreed", () => {
     expect(checkLegalConsent({ terms: PREVIOUS_TERMS_VERSION, privacy: PREVIOUS_PRIVACY_VERSION })).toEqual({ ok: true, consent: { terms: PREVIOUS_TERMS_VERSION, privacy: PREVIOUS_PRIVACY_VERSION } });
-    expect(checkLegalConsent({ terms: TERMS_VERSION, privacy: PREVIOUS_PRIVACY_VERSION }).ok).toBe(false);
+    // A mixed pair is no agreement, unless one document did not change (then the
+    // mixed pair is the current pair: 6 Dec 2026 changed the Terms only).
+    if ((PRIVACY_VERSION as string) !== PREVIOUS_PRIVACY_VERSION) expect(checkLegalConsent({ terms: TERMS_VERSION, privacy: PREVIOUS_PRIVACY_VERSION }).ok).toBe(false);
+    if ((TERMS_VERSION as string) !== PREVIOUS_TERMS_VERSION) expect(checkLegalConsent({ terms: PREVIOUS_TERMS_VERSION, privacy: PRIVACY_VERSION }).ok).toBe((PRIVACY_VERSION as string) === PREVIOUS_PRIVACY_VERSION);
     expect(checkLegalConsent({ terms: "2020-01-01", privacy: "2020-01-01" }).ok).toBe(false);
   });
 });

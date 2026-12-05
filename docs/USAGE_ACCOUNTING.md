@@ -12,7 +12,7 @@ Variables are read at call time; Render needs a restart, not a deploy, after cha
 
 ## Configuration (owner-approved)
 
-| | Free (₹0) | Plus (₹299/month) | Pro ($10/month) |
+| | Free (₹0) | Plus (₹299/month) | Pro (₹1,000/month) |
 |---|---|---|---|
 | Nova credits / month | 150 | 1,000 | 3,500 |
 | Browser-agent tasks / month | 10 | 40 | 120 |
@@ -270,7 +270,7 @@ The report only reads; it shows accounts as hashed labels.
 
 ### L. Polar: Pro check and Plus (you; Polar dashboard; sandbox first; production **changes billing**)
 
-**Pro (exists today).** Polar → Products: the $10/month Pro product's id must equal Render's `POLAR_PRODUCT_PRO_MONTHLY`.
+**Pro (exists today).** Polar → Products: the Pro product's id (₹1,000/month; $15 outside India once multi-currency is on, `docs/BILLING.md`) must equal Render's `POLAR_PRODUCT_PRO_MONTHLY`.
 - The webhook endpoint is `https://<api>/api/billing/webhook` (the API's own host, not the web app's), format **Raw**, subscribed to all `subscription.*`, `order.refunded`, `refund.*` and `order.paid` events (as `docs/BILLING.md` sets it up).
 - Its secret must equal `POLAR_WEBHOOK_SECRET`.
 
