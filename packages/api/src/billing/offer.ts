@@ -7,7 +7,7 @@
 
 import { allowances, type TierAllowance } from "./accounting/rules";
 import { providerConfig, purchasable } from "./config";
-import { PAID_PLANS, PLANS, formatPrice, type PlanKey, type Tier } from "./plans";
+import { PAID_PLANS, PLANS, priceEverywhere, type PlanKey, type Tier } from "./plans";
 
 type Env = Record<string, string | undefined>;
 
@@ -31,7 +31,7 @@ export function nextOffer(tier: Tier, env: Env = process.env, sellable: PlanKey[
     const key = MONTHLY[t];
     if (key && sellable.includes(key)) {
       const plan = PLANS[key];
-      return { plan: key, tier: t, name: plan.name, price: formatPrice(plan), interval: plan.interval, allowance: table[t] };
+      return { plan: key, tier: t, name: plan.name, price: priceEverywhere(plan), interval: plan.interval, allowance: table[t] };
     }
   }
   return null;

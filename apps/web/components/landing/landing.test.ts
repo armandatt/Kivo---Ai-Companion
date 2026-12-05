@@ -177,5 +177,5 @@ test('REGRESSION item 9: the value block is removed, and pricing still follows t
   const page = readFileSync(new URL('../../app/page.tsx', import.meta.url), 'utf8')
   assert.doesNotMatch(sections, /ValueSection|VALUE_ITEMS|One place for a whole semester|Everything you study with/)
   assert.doesNotMatch(page, /ValueSection/)
-  assert.ok(page.indexOf('<Journey />') < page.indexOf('<Pricing />'), 'Pricing is still on the page, after the journey')
+  assert.ok(page.indexOf('<Journey />') < page.indexOf('<Pricing '), 'Pricing is still on the page, after the journey')
 })

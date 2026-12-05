@@ -6,7 +6,7 @@
 // event, never by a visit to a success page, and never by a trial.
 
 import { prisma } from "@repo/db/client";
-import { PLANS, PAID_PLANS, type PlanKey } from "./plans";
+import { PLANS, PAID_PLANS, planPrice, type PlanKey } from "./plans";
 import { appUrl, planForProduct, providerConfig, purchasable, trialDays, type ProviderConfig } from "./config";
 import { entitlementForUser } from "./entitlements";
 import { usageToday } from "./usage";
@@ -89,7 +89,7 @@ export async function startTrial(_userId: string, _now = new Date(), _env = proc
 // Only Kio's own plans, by key: the product id comes from the server's
 // config, never from the browser, and so does the price.
 export async function startCheckout(input: {
-  userId: string; plan: unknown; ip: string | null; now?: Date
+  userId: string; plan: unknown; ip: string | null; country?: string | null; now?: Date
   provider?: { provider: BillingProvider; config: ProviderConfig } | null
 }): Promise<Result<{ url: string }>> {
   if (typeof input.plan !== "string" || !PAID_PLANS.includes(input.plan as PlanKey)) return fail("invalid_plan", "That isn't one of Kio's plans.");
@@ -110,6 +110,7 @@ export async function startCheckout(input: {
   try {
     const { url } = await p.provider.createCheckout({
       plan, productId: p.config.products[plan]!, user, ip: input.ip,
+      currency: planPrice(PLANS[plan], input.country ?? null).currency,
       successUrl: `${base}/settings/billing?checkout=success`,
       returnUrl:  `${base}/settings/billing`,
     });
