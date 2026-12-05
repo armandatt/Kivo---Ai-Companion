@@ -2,6 +2,8 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+**Name.** The product is **Kio** (and **Kio Connect**); it was called Kivo until December 2026. Use Kio in anything a person sees. Older identifiers that keep files, records and installed clients working still say `kivo` (formats, Polar metadata, env flags, storage keys, CSS classes, file names): `docs/rebrand/COMPATIBILITY.md` lists them, and `packages/api/src/brand/__tests__/brand-name.test.ts` fails on the old name anywhere else. "Kivo" elsewhere in this file is historical.
+
 ## Commands
 
 Run from the repo root (`my-turborepo/`) unless noted.
