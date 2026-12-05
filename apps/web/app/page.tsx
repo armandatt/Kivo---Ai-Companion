@@ -1,3 +1,5 @@
+import { headers } from "next/headers"
+import { multiCurrencyEnabled } from "@repo/api/billing/plans"
 import { Header } from "@/components/header"
 import { LandingHero } from "@/components/landing/hero"
 import { BuildSection, Capabilities, CreatureSection, ExtensionSection, FocusSection, Journey, MapSection, MentorSection, NotesSection, UseCases, WorkspaceSection } from "@/components/landing/sections"
@@ -12,7 +14,10 @@ import { Footer } from "@/components/footer"
 // papers, saving what you read (Nova for Chrome), then the loop that keeps it going (Nova writes first on Telegram,
 // the focus room, the creature's world), then the rest. The sections share one background, lit down the page. Each product section has a working sample
 // preview (components/landing); they run in the browser and save nothing.
-export default function Home() {
+// The visitor's country picks the currency shown in Pricing once multi-currency
+// is on; until then nothing is read and the page stays static.
+export default async function Home() {
+  const country = multiCurrencyEnabled() ? (await headers()).get("x-vercel-ip-country") : null
   return (
     <div className="min-h-screen bg-background">
       <Header />
@@ -34,7 +39,7 @@ export default function Home() {
         <Capabilities />
         <UseCases />
         <Journey />
-        <Pricing />
+        <Pricing country={country} />
         <FAQ />
         <FinalCTA />
       </main>

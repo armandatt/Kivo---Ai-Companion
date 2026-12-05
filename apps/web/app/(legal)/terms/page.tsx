@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 import Link from "next/link"
-import { PLANS, formatPrice } from "@repo/api/billing/plans"
+import { PLANS, priceEverywhere } from "@repo/api/billing/plans"
 import { TERMS_VERSION } from "@repo/api/auth/legal"
 import { LegalPage, Section } from "@/components/legal/legal-page"
 import { COURTS, EFFECTIVE_DATE, GOVERNING_LAW, LEGAL_CONTACT, LEGAL_ENTITY, MIN_AGE } from "@/components/legal/to-confirm"
@@ -74,7 +74,7 @@ export default function TermsPage() {
       </Section>
 
       <Section id="plans" title="Plans and payment">
-        <p>Kivo has three plans. Free costs nothing. Plus costs {formatPrice(PLANS.plus_monthly)} a month and Pro {formatPrice(PLANS.pro_monthly)} a month. Every account starts on Free; there is no free trial of Plus or Pro, and a paid plan starts only once its payment has been confirmed. Payment is taken by Polar. Whatever plan you are on, what you have written and recorded stays yours, and nothing is deleted when a subscription ends.</p>
+        <p>Kivo has three plans. Free costs nothing. Plus costs {priceEverywhere(PLANS.plus_monthly, " a month")}, and Pro {priceEverywhere(PLANS.pro_monthly, " a month")}. Every account starts on Free; there is no free trial of Plus or Pro, and a paid plan starts only once its payment has been confirmed. Payment is taken by Polar. Whatever plan you are on, what you have written and recorded stays yours, and nothing is deleted when a subscription ends.</p>
         <ul>
           <li><strong>What each plan includes.</strong> Each plan includes monthly allowances, shown on the pricing page and in Settings › Plan and billing: Nova credits (Free 150, Plus 1,000, Pro 3,500 a month); browser-agent tasks (Free 10, Plus 40, Pro 120 a month); space for images and attachments (Free 500 MB, Plus 2 GB, Pro 15 GB); and use of Kivo from ChatGPT and Claude (on Free, 2,000 calls in total and then 100 read-only calls a month; on Plus and Pro, no fixed number, subject to fair use).</li>
           <li><strong>Nova credits.</strong> A usual request to Nova uses about one credit; longer documents and larger jobs use more, in proportion to the work they take. A request that fails because of Kivo or its AI provider uses no credits.</li>
@@ -124,7 +124,7 @@ export default function TermsPage() {
       </Section>
 
       <Section id="changes" title="Changes and contact">
-        <p>When we change these terms, the date at the top of this page changes. If a change matters to how you use Kivo, we will tell you by email or in Kivo before it takes effect. Questions about these terms: <a href={`mailto:${LEGAL_CONTACT}`}>{LEGAL_CONTACT}</a>.</p>
+        <p>When we change these terms, the date at the top of this page changes. The version before this one is at <Link href="/terms/2026-11-23">/terms/2026-11-23</Link>. If a change matters to how you use Kivo, we will tell you by email or in Kivo before it takes effect. Questions about these terms: <a href={`mailto:${LEGAL_CONTACT}`}>{LEGAL_CONTACT}</a>.</p>
       </Section>
     </LegalPage>
   )

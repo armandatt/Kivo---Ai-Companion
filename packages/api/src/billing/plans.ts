@@ -18,10 +18,15 @@ export interface PlanDefinition {
   key:         PlanKey;
   name:        string;
   tier:        Tier;
-  // In the currency's smallest unit (cents, paise). 0 for Free.
+  // In the currency's smallest unit (cents, paise). 0 for Free. The price
+  // everyone sees and pays while multi-currency is off (multiCurrencyEnabled):
+  // how the production Polar products are priced until both currencies are set.
   priceMinor:  number;
-  // Each plan is sold in one currency only; no conversion is shown anywhere.
   currency:    Currency;
+  // The price in each currency, once multi-currency is on: INR for India,
+  // USD for every other country (currencyForCountry). Allowances are the
+  // same in both. Never a conversion: each is a price set on its own.
+  prices:      Partial<Record<Currency, number>>;
   interval:    BillingInterval | null;
   // Free days before paying. 0 on every plan: Kivo offers no free trial.
   trialDays:   number;
@@ -46,7 +51,7 @@ const FREE_FEATURES = [
 
 export const PLANS: Record<PlanKey, PlanDefinition> = {
   free: {
-    key: "free", name: "Free", tier: "free", priceMinor: 0, currency: "USD", interval: null, trialDays: 0, enabled: true,
+    key: "free", name: "Free", tier: "free", priceMinor: 0, currency: "USD", prices: { INR: 0, USD: 0 }, interval: null, trialDays: 0, enabled: true,
     tagline: "For getting your learning organised: plans, notes, maps and focus.",
     features: FREE_FEATURES,
   },
@@ -56,7 +61,7 @@ export const PLANS: Record<PlanKey, PlanDefinition> = {
   // it as on sale only with NEXT_PUBLIC_BILLING_PLUS_ENABLED=true; until then
   // it is shown as coming.
   plus_monthly: {
-    key: "plus_monthly", name: "Plus", tier: "plus", priceMinor: 29_900, currency: "INR", interval: "month", trialDays: 0,
+    key: "plus_monthly", name: "Plus", tier: "plus", priceMinor: 29_900, currency: "INR", prices: { INR: 29_900, USD: 500 }, interval: "month", trialDays: 0,
     get enabled() { return process.env.NEXT_PUBLIC_BILLING_PLUS_ENABLED === "true" || process.env.BILLING_PLUS_ENABLED === "true"; },
     tagline: "For using Kivo regularly, with more Nova and browser-agent capacity.",
     features: [
@@ -70,7 +75,7 @@ export const PLANS: Record<PlanKey, PlanDefinition> = {
   // ₹1,000 a month, as its Polar product is priced (6 Dec 2026): the page shows
   // what checkout charges, for everyone, until multi-currency prices ship.
   pro_monthly: {
-    key: "pro_monthly", name: "Pro", tier: "pro", priceMinor: 100_000, currency: "INR", interval: "month", trialDays: 0, enabled: true,
+    key: "pro_monthly", name: "Pro", tier: "pro", priceMinor: 100_000, currency: "INR", prices: { INR: 100_000, USD: 1_500 }, interval: "month", trialDays: 0, enabled: true,
     tagline: "For intensive learning and heavier AI workflows.",
     features: [
       "Everything in Plus",
@@ -82,7 +87,7 @@ export const PLANS: Record<PlanKey, PlanDefinition> = {
   // Not on sale, and its price is not shown while it is not (components/pricing.tsx).
   // When sold, it grants Pro's monthly allowances month by month, never a year at once.
   pro_annual: {
-    key: "pro_annual", name: "Pro yearly", tier: "pro", priceMinor: 7_500, currency: "USD", interval: "year", trialDays: 0, enabled: false,
+    key: "pro_annual", name: "Pro yearly", tier: "pro", priceMinor: 7_500, currency: "USD", prices: { USD: 7_500 }, interval: "year", trialDays: 0, enabled: false,
     tagline: "Pro for the whole year, for less.",
     features: [
       "Everything in Pro",
@@ -102,6 +107,40 @@ export function formatPrice(plan: Pick<PlanDefinition, "priceMinor" | "currency"
   const locale = plan.currency === "INR" ? "en-IN" : "en-US";
   return `${symbol}${units.toLocaleString(locale, units % 1 === 0 ? { maximumFractionDigits: 0 } : { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
+
+// ── Which currency a buyer sees and pays ──
+// On (BILLING_MULTI_CURRENCY=true on the API, NEXT_PUBLIC_BILLING_MULTI_CURRENCY
+// =true on the web) only once every paid plan's Polar product holds both
+// prices. Read literally, so the web app's bundle sees the public setting.
+export function multiCurrencyEnabled(): boolean {
+  return process.env.NEXT_PUBLIC_BILLING_MULTI_CURRENCY === "true" || process.env.BILLING_MULTI_CURRENCY === "true";
+}
+
+// Polar's rule, written once: rupees for India, US dollars for everyone else.
+// `country` is an ISO 3166 code (Vercel's x-vercel-ip-country); none = not India.
+export function currencyForCountry(country: string | null | undefined): Currency {
+  return (country ?? "").trim().toUpperCase() === "IN" ? "INR" : "USD";
+}
+
+/** The price this buyer sees and pays: by country when multi-currency is on, else the plan's one price. */
+export function planPrice(plan: Pick<PlanDefinition, "priceMinor" | "currency" | "prices">, country: string | null | undefined): { priceMinor: number; currency: Currency } {
+  if (!multiCurrencyEnabled()) return { priceMinor: plan.priceMinor, currency: plan.currency };
+  const currency = currencyForCountry(country);
+  const minor = plan.prices[currency];
+  return minor === undefined ? { priceMinor: plan.priceMinor, currency: plan.currency } : { priceMinor: minor, currency };
+}
+
+/**
+ * A plan's price where the reader's country isn't known (Terms, Nova, Telegram):
+ * `per` follows each price (" a month", "/month"): "₹299 a month" while
+ * multi-currency is off; "₹299 a month in India and $5 a month elsewhere" once on.
+ */
+export function priceEverywhere(plan: Pick<PlanDefinition, "priceMinor" | "currency" | "prices">, per = ""): string {
+  if (!multiCurrencyEnabled() || plan.prices.INR === undefined || plan.prices.USD === undefined) return `${formatPrice(plan)}${per}`;
+  return `${formatPrice({ priceMinor: plan.prices.INR, currency: "INR" })}${per} in India and ${formatPrice({ priceMinor: plan.prices.USD, currency: "USD" })}${per} elsewhere`;
+}
+
+export const LOCAL_PRICE_NOTE = "Price shown in your local currency; final currency confirmed at checkout.";
 
 export function intervalLabel(plan: Pick<PlanDefinition, "interval">): string {
   return plan.interval === "month" ? "/month" : plan.interval === "year" ? "/year" : "forever";
