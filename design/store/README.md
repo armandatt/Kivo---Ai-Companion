@@ -32,4 +32,4 @@ Every pixel of the product shown is a capture. Only the headline, the background
   2. Open `compose.html?shot=1` to `5`, `?shot=promo` or `?shot=marquee`, with the browser window at the image's exact size.
   3. Screenshot the page.
 
-The people and workspace shown are Kivo's demo personas, not a user's data. Screenshot 4 shows the Nova panel before a question is asked, so no answer is invented.
+The people and workspace shown are Kio's demo personas, not a user's data. Screenshot 4 shows the Nova panel before a question is asked, so no answer is invented.
