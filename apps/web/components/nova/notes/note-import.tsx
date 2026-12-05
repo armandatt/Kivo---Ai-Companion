@@ -92,7 +92,7 @@ export function NoteImport() {
   const check = async (f: File) => {
     setFile(f); setPreview(null); setResult(null); setMessage(null); setWrongKind(false); setPdfText(null); setReading('no'); setAddText(false); setTextNote(null)
     const isPdf = /\.pdf$/i.test(f.name)
-    if (!isPdf && !/\.kivo$/i.test(f.name)) { setState('error'); setMessage('Choose a .kivo note or a PDF.'); return }
+    if (!isPdf && !/\.(kio|kivo)$/i.test(f.name)) { setState('error'); setMessage('Choose a .kivo note or a PDF.'); return }
     if (f.size > (isPdf ? PDF_MAX : KIVO_MAX)) { setState('error'); setMessage(isPdf ? 'That PDF is larger than 10 MB.' : 'That file is too large (50 MB at most).'); return }
     setState('checking')
     try {
@@ -149,7 +149,7 @@ export function NoteImport() {
       <section aria-labelledby="note-import-h" className={CARD}>
         <h2 id="note-import-h" className="flex items-center gap-2 text-base font-semibold text-foreground"><FileUp aria-hidden className="size-4" /> Choose the file</h2>
         <p className="mt-1 text-sm text-foreground/60">You’ll see what’s inside before anything is added.</p>
-        <input ref={input} type="file" accept=".kivo,.pdf,application/pdf" className="sr-only" aria-label="Choose a .kivo note or a PDF" onChange={e => { const f = e.target.files?.[0]; if (f) void check(f); e.target.value = '' }} />
+        <input ref={input} type="file" accept=".kio,.kivo,.pdf,application/pdf" className="sr-only" aria-label="Choose a .kivo note or a PDF" onChange={e => { const f = e.target.files?.[0]; if (f) void check(f); e.target.value = '' }} />
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <button type="button" onClick={() => input.current?.click()} disabled={state === 'checking' || state === 'importing'} className={BUTTON_QUIET} data-note-import-choose>
             <Upload className="size-3.5" /> {file ? 'Choose a different file' : 'Choose a .kivo or PDF'}

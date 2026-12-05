@@ -157,7 +157,7 @@ export function kivoFileName(title: string): string {
   const base = title.normalize("NFC")
     .replace(/[\\/:*?"<>|\u0000-\u001f\u007f]/g, " ")
     .replace(/\s+/g, " ").trim()
-    .replace(/(\.kivo)+$/i, "").replace(/^\.+/, "").trim()
+    .replace(/(\.kio|\.kivo)+$/i, "").replace(/^\.+/, "").trim()
     .slice(0, 80).trim();
   return `${base || "map"}.kivo`;
 }

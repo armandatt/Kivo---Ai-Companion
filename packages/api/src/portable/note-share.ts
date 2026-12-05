@@ -42,7 +42,7 @@ const text = (v: unknown, max: number): string | null => typeof v === "string" &
 /** A download name: the note's title as written, without what a file system can't hold. */
 export function noteFileName(title: string, ext: ".kivo" | ".pdf"): string {
   const base = title.normalize("NFC").replace(/[\\/:*?"<>|\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim()
-    .replace(/(\.kivo|\.pdf)+$/i, "").replace(/^\.+/, "").trim().slice(0, 80).trim();
+    .replace(/(\.kio|\.kivo|\.pdf)+$/i, "").replace(/^\.+/, "").trim().slice(0, 80).trim();
   return `${base || "note"}${ext}`;
 }
 

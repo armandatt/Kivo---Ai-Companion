@@ -131,7 +131,7 @@ export function ImportSection() {
 
   const check = async (f: File) => {
     setFile(f); setPreview(null); setResult(null); setMessage(null); setWrongKind(false)
-    if (!/\.kivo$/i.test(f.name)) { setState('error'); setMessage(/\.pdf$/i.test(f.name) ? 'That’s a PDF. Import it as a note from Notes → More → Import a note or PDF.' : 'Choose a .kivo file.'); return }
+    if (!/\.(kio|kivo)$/i.test(f.name)) { setState('error'); setMessage(/\.pdf$/i.test(f.name) ? 'That’s a PDF. Import it as a note from Notes → More → Import a note or PDF.' : 'Choose a .kivo file.'); return }
     if (f.size > 50_000_000) { setState('error'); setMessage('That file is too large for a Kivo map (50 MB at most).'); return }
     setState('checking')
     try {
@@ -217,7 +217,7 @@ export function ImportSection() {
     <section aria-labelledby="import-h" className={CARD}>
       <h2 id="import-h" className="flex items-center gap-2 text-base font-semibold text-foreground"><FileUp aria-hidden className="size-4" /> Choose the file</h2>
       <p className="mt-1 text-sm text-foreground/60">You’ll see what’s inside before anything is added.</p>
-      <input ref={input} type="file" accept=".kivo" className="sr-only" aria-label="Choose a .kivo file" onChange={e => { const f = e.target.files?.[0]; if (f) void check(f); e.target.value = '' }} />
+      <input ref={input} type="file" accept=".kio,.kivo" className="sr-only" aria-label="Choose a .kivo file" onChange={e => { const f = e.target.files?.[0]; if (f) void check(f); e.target.value = '' }} />
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <button type="button" onClick={() => input.current?.click()} disabled={state === 'checking' || state === 'importing'} className={BUTTON_QUIET}>
           <Upload className="size-3.5" /> {file ? 'Choose a different file' : 'Choose a .kivo file'}

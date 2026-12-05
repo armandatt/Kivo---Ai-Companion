@@ -23,7 +23,7 @@ import { PLAN_URL } from "../billing/metered"
 // a PDF on its own is 10 MB at most (note-files NOTE_FILE_BYTES_MAX).
 export const UPLOAD_MAX_BYTES = 50_000_000
 // Types a cross-site HTML form cannot send.
-const UPLOAD_TYPES = new Set(["application/vnd.kivo.map+zip", "application/vnd.kivo.note+zip", "application/pdf", "application/octet-stream", "application/zip"])
+const UPLOAD_TYPES = new Set(["application/vnd.kio.map+zip", "application/vnd.kio.note+zip", "application/vnd.kivo.map+zip", "application/vnd.kivo.note+zip", "application/pdf", "application/octet-stream", "application/zip"])
 
 const POLICY = { "export": "portable.export", "import-preview": "portable.import-preview", "import": "portable.import" } as const
 export type PortableAction = keyof typeof POLICY

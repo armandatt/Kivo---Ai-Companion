@@ -29,9 +29,10 @@ import { strFromU8, strToU8, unzipSync, zipSync, type Unzipped } from "fflate";
 import { createHash, randomUUID } from "node:crypto";
 import { IMAGE_MIME_EXT, MAP_FORMAT_V1, MAP_FORMAT_V2, MAP_FORMATS, PACKAGE_LIMITS, validatePackage, type MapFormat, type MapPackage, type PackageAsset } from "./map-package";
 import { imageInfo } from "../nova/product/image-info";
+import { WRITE, writtenName } from "./format-names";
 import { fileInfo } from "../nova/product/note-files";
 
-export const ARCHIVE_FORMAT = "kivo.archive/1";
+export const ARCHIVE_FORMAT = WRITE.archive;   // the other spelling is read too (format-names.ts)
 export const KIVO_EXTENSION = ".kivo";
 export const KIVO_MIME = "application/vnd.kivo.map+zip";
 export const KIVO_NOTE_MIME = "application/vnd.kivo.note+zip";
@@ -120,7 +121,7 @@ function identity(m: Record<string, unknown>): { packageType: PackageType; conte
   if (m.packageType === "map" || m.packageType === "note") return typeof m.contentFormat === "string" ? { packageType: m.packageType, contentFormat: m.contentFormat } : null;
   if (m.packageType !== undefined) return null;
   if (typeof m.mapFormat === "string") return { packageType: "map", contentFormat: m.mapFormat };
-  if (m.format === "kivo.note/1") return { packageType: "note", contentFormat: "kivo.note/1" };
+  if (m.format === WRITE.note) return { packageType: "note", contentFormat: WRITE.note };
   return null;
 }
 
@@ -169,11 +170,13 @@ export function unpackEnvelope(bytes: Uint8Array, expect: PackageType, contentFo
   let manifest: Record<string, unknown> | null = null;
   try { manifest = JSON.parse(strFromU8(raw)) as Record<string, unknown>; } catch { manifest = null; }
   if (!manifest || typeof manifest !== "object" || Array.isArray(manifest) || !Array.isArray(manifest.files)) return { ok: false, reason: "bad_manifest" };
+  // Kivo and Kio files name the same formats two ways; from here on, one way.
+  manifest = { ...manifest, format: writtenName(manifest.format), ...("contentFormat" in manifest ? { contentFormat: writtenName(manifest.contentFormat) } : {}), ...("mapFormat" in manifest ? { mapFormat: writtenName(manifest.mapFormat) } : {}) };
   const id = identity(manifest);
   if (!id) return { ok: false, reason: "unsupported_version", detail: `${String(manifest.format)} / ${String(manifest.packageType ?? manifest.mapFormat)}` };
   // The other kind of .kivo: said before anything else about it is trusted.
   if (id.packageType !== expect) return { ok: false, reason: "wrong_package_type", found: id.packageType };
-  const envelopeOk = manifest.format === ARCHIVE_FORMAT || (id.packageType === "note" && manifest.format === "kivo.note/1");
+  const envelopeOk = manifest.format === ARCHIVE_FORMAT || (id.packageType === "note" && manifest.format === WRITE.note);
   if (!envelopeOk || !contentFormats.includes(id.contentFormat)) return { ok: false, reason: "unsupported_version", detail: `${String(manifest.format)} / ${id.contentFormat}` };
   if (typeof manifest.packageId !== "string" || !/^[0-9a-f-]{36}$/i.test(manifest.packageId)) return { ok: false, reason: "bad_manifest", detail: "packageId" };
 
@@ -292,7 +295,7 @@ export function unpackArchive(bytes: Uint8Array): UnpackResult {
     const ext = r.kind === "image" ? IMAGE_MIME_EXT[r.mimeType as string] : "pdf";
     if (typeof r.ref !== "string" || !ext || a.path !== (r.kind === "image" ? `assets/images/${r.ref}.${ext}` : `assets/documents/${r.ref}.pdf`)) return { ok: false, reason: "bad_asset", detail: String(r.ref ?? "") };
   }
-  const checked = validatePackage({ ...graph, notes, ...(assets ? { assets: assets.map(a => a.rest) } : {}) });
+  const checked = validatePackage({ ...graph, format: writtenName(graph.format), notes, ...(assets ? { assets: assets.map(a => a.rest) } : {}) });
   if (!checked.ok) return { ok: false, reason: "bad_graph", detail: checked.reason };
   // The graph and the manifest name the same format: a file can't say one and be the other.
   if (checked.pkg.format !== manifest.mapFormat || checked.pkg.format !== manifest.contentFormat) return { ok: false, reason: "bad_manifest", detail: "mapFormat" };
