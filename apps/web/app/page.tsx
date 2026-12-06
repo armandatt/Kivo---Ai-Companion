@@ -1,3 +1,4 @@
+import type { Metadata } from "next"
 import { headers } from "next/headers"
 import { multiCurrencyEnabled } from "@repo/api/billing/plans"
 import { Header } from "@/components/header"
@@ -16,10 +17,28 @@ import { Footer } from "@/components/footer"
 // preview (components/landing); they run in the browser and save nothing.
 // The visitor's country picks the currency shown in Pricing once multi-currency
 // is on; until then nothing is read and the page stays static.
+export const metadata: Metadata = { alternates: { canonical: "/" } }
+
+// Who and what Kio is, for search engines (schema.org): the product, its maker
+// and the site, so a search for "Kio" finds thekio.in.
+const SITE = (process.env.NEXT_PUBLIC_APP_URL || "https://www.thekio.in").replace(/\/$/, "")
+const STRUCTURED = {
+  "@context": "https://schema.org",
+  "@graph": [
+    { "@type": "Organization", "@id": `${SITE}/#org`, name: "Kio", legalName: "KIO LABS PRIVATE LIMITED", url: `${SITE}/`, logo: `${SITE}/apple-icon.png`, email: "contact@thekio.in",
+      address: { "@type": "PostalAddress", streetAddress: "K-1137, Sector K, Ashiyana, LDA Colony", addressLocality: "Lucknow", postalCode: "226012", addressRegion: "Uttar Pradesh", addressCountry: "IN" } },
+    { "@type": "WebSite", "@id": `${SITE}/#site`, name: "Kio", alternateName: ["Kio app", "Kio AI"], url: `${SITE}/`, publisher: { "@id": `${SITE}/#org` } },
+    { "@type": "SoftwareApplication", name: "Kio", applicationCategory: "EducationalApplication", operatingSystem: "Web, Chrome", url: `${SITE}/`, publisher: { "@id": `${SITE}/#org` },
+      description: "Kio is an AI second brain for learners: a Knowledge Map of everything you study, an AI tutor grounded in your notes, and Nova, who plans your day. Works in ChatGPT and Claude.",
+      offers: { "@type": "Offer", price: "0", priceCurrency: "USD" } },
+  ],
+}
+
 export default async function Home() {
   const country = multiCurrencyEnabled() ? (await headers()).get("x-vercel-ip-country") : null
   return (
     <div className="min-h-screen bg-background">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(STRUCTURED) }} />
       <Header />
       <main className="relative" style={{ background: '#060810' }}>
         <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">

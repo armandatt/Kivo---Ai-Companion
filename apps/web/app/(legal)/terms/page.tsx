@@ -10,6 +10,7 @@ import { COURTS, EFFECTIVE_DATE, FORMER_NAME, GOVERNING_LAW, LEGAL_ADDRESS, LEGA
 // one still missing would be a <Confirm> placeholder, never a guess.
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/terms" },
   title: "Terms of Service",
   description: "The terms for using Kio and Nova.",
 }

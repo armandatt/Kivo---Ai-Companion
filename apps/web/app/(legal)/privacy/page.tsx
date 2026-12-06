@@ -10,6 +10,7 @@ import { EFFECTIVE_DATE, FORMER_NAME, LEGAL_ADDRESS, LEGAL_CIN, LEGAL_CONTACT, L
 // <Confirm> placeholder, never a guess.
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/privacy" },
   title: "Privacy Policy",
   description: "What Kio collects, why, who processes it, and the controls you have.",
 }

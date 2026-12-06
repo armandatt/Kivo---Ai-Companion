@@ -123,7 +123,7 @@ async function deliver(o: Occurrence, now: Date, client: TelegramClient): Promis
 }
 
 function webUrl(path: string): string {
-  const base = (process.env.NEXT_PUBLIC_APP_URL ?? "https://www.thekivo.in").replace(/\/$/, "");
+  const base = (process.env.NEXT_PUBLIC_APP_URL ?? "https://www.thekio.in").replace(/\/$/, "");
   return `${base}${path}`;
 }
 

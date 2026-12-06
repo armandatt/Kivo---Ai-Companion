@@ -18,7 +18,7 @@ import { DEFAULT_ALLOWANCES } from "@repo/api/billing/accounting/rules"
 // components/connect/mcp-clients.ts, which mcp-clients.test.ts holds to the
 // server's tool registry and scopes (packages/api/src/connect).
 
-const PAGE_URL = "https://www.thekivo.in/integrations/kivo-connect"
+const PAGE_URL = "https://www.thekio.in/integrations/kivo-connect"
 const TITLE = "Kio Connect: your Kio knowledge in Claude and ChatGPT"
 const DESCRIPTION = "Connect Claude or ChatGPT to Kio and bring your notes, Knowledge Map and saved pages into the conversations where you already think. You choose what it may do, and approve the big changes."
 
