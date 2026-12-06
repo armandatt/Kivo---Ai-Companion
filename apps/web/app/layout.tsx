@@ -13,7 +13,7 @@ const geistMono = localFont({
   variable: "--font-geist-mono",
 })
 
-const SITE_URL = process.env.NEXT_PUBLIC_APP_URL || "https://www.thekivo.in"
+const SITE_URL = process.env.NEXT_PUBLIC_APP_URL || "https://www.thekio.in"
 const DESCRIPTION =
   "Kio is an AI-powered learning OS. Build your learning system with Nova, connect subjects and topics on a Knowledge Map, study your notes and research papers with a Tutor, and shape each day on your terms."
 

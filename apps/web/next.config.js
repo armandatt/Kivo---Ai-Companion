@@ -18,6 +18,19 @@ const nextConfig = {
   // Sent with every page and response from this app. The app is never meant
   // to be shown inside another site's frame, and nothing it serves should be
   // read as a different content type than it declares.
+  // thekio.in is the site (Release 2, 6 Dec 2026). Pages asked for on the old
+  // domain move there for good (308), so search engines and bookmarks follow.
+  // What installed clients and sign-in still call on the old domain is not
+  // redirected: the API, OAuth and Connect (consent) pages, .well-known, and
+  // Next's own assets.
+  async redirects() {
+    return [{
+      source: "/:path((?!api/|api$|\\.well-known/|connect/|connect$|oauth/|_next/|favicon\\.ico|icon\\.svg|apple-icon\\.png).*)",
+      has: [{ type: "host", value: "(www\\.)?thekivo\\.in" }],
+      destination: "https://www.thekio.in/:path",
+      permanent: true,
+    }]
+  },
   async headers() {
     return [{
       source: "/:path*",

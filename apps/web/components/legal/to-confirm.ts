@@ -9,9 +9,9 @@
 export const LEGAL_ENTITY = 'KIO LABS PRIVATE LIMITED'
 export const LEGAL_CIN = 'U63119UP2026PTC255474'
 export const LEGAL_ADDRESS = 'K-1137, Sector K, Ashiyana, near Vishal Mega Mart, LDA Colony, Lucknow 226012, Uttar Pradesh, India'
-// Stays the thekivo.in address until mail to contact@thekio.in is confirmed
-// to arrive (rebrand Release 1); the old address keeps working after that.
-export const LEGAL_CONTACT = 'Contact@thekivo.in'
+// The support address on thekio.in (owner, 6 Dec 2026); mail to the old
+// Contact@thekivo.in is forwarded.
+export const LEGAL_CONTACT = 'contact@thekio.in'
 // The product's name before December 2026, said once on each legal page.
 export const FORMER_NAME = 'Kivo'
 

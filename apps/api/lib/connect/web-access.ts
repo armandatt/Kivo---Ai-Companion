@@ -16,6 +16,8 @@ export async function sessionUser(): Promise<{ userId: string; name: string | nu
 }
 
 export function sameSiteProblem(req: Request): NextResponse | null {
-  const problem = crossSiteProblem(req.headers, [connectOrigin()])
+  // Kio's own pages, on the site's address or Connect's (they differ while
+  // Connect stays on thekivo.in for connections made there).
+  const problem = crossSiteProblem(req.headers, [connectOrigin(), process.env.NEXT_PUBLIC_APP_URL ?? null])
   return problem ? fail(problem.status, "cross_site", problem.error) : null
 }
