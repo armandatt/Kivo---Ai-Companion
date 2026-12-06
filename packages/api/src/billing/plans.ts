@@ -140,6 +140,13 @@ export function priceEverywhere(plan: Pick<PlanDefinition, "priceMinor" | "curre
   return `${formatPrice({ priceMinor: plan.prices.INR, currency: "INR" })}${per} in India and ${formatPrice({ priceMinor: plan.prices.USD, currency: "USD" })}${per} elsewhere`;
 }
 
+/** Which currency a paid plan is charged in, as one sentence for the Terms and the Plan page. */
+export function chargeCurrencySentence(): string {
+  return multiCurrencyEnabled()
+    ? "Plus and Pro are charged in Indian rupees if you buy from India and in US dollars elsewhere; checkout shows which."
+    : "Plus and Pro are charged in Indian rupees.";
+}
+
 export const LOCAL_PRICE_NOTE = "Price shown in your local currency; final currency confirmed at checkout.";
 
 export function intervalLabel(plan: Pick<PlanDefinition, "interval">): string {
