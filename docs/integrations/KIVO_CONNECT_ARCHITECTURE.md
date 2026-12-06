@@ -1,6 +1,6 @@
-# Kivo Connect: architecture
+# Kio Connect: architecture
 
-Kivo Connect lets an AI assistant (ChatGPT, Claude, any remote MCP client) work in a learner's Kivo: search and read notes, save knowledge from a conversation, build and connect the Knowledge Map, and analyse what is there. Kivo stays the only copy of the data.
+Kio Connect lets an AI assistant (ChatGPT, Claude, any remote MCP client) work in a learner's Kio: search and read notes, save knowledge from a conversation, build and connect the Knowledge Map, and analyse what is there. Kio stays the only copy of the data.
 
 ## Shape
 
@@ -17,7 +17,7 @@ www.thekivo.in  (Vercel, apps/web)  ── rewrites ──►  Render, apps/api
         ▼
 packages/api/src/connect            no HTTP, no model
    tools.ts        the 30 tools: schema, scopes, class, handler; runTool
-   changes.ts      the change vocabulary → Kivo's own writers; read-back verification
+   changes.ts      the change vocabulary → Kio's own writers; read-back verification
    plans.ts        preview → approve → execute (HMAC plan id, single run)
    curation.ts     capture_knowledge and build_knowledge_map planners (pure)
    knowledge.ts    workspaces, search, map, analysis (reads through owners)
@@ -37,10 +37,10 @@ Prisma → Neon Postgres
 ## Rules it keeps
 
 - **Thin layer.** No tool writes a learning table. Notes go through `notes.ts`, subjects and topics through Subject Studio's batch (`applyStudyEdits`), so every validation, guard and limit the web app has applies. `registry.test.ts` fails if a `connect/` file touches `prisma.novaNote`, `novaSubject`, `novaTopicMastery`, `novaLearningEvent`, `novaTask` or `novaWorkspace`, or runs raw SQL.
-- **No second model.** The assistant is the language model: it extracts, summarises and words. Kivo compares, decides by explicit rules, writes and verifies. Nothing in `connect/` calls an LLM (held by `registry.test.ts`), so Kivo Connect costs no AI spend.
-- **No second graph.** Kivo's map has stored relationships only: subject inside subject, topic inside topic or subject, a note filed under a subject/topic, a note's `[[link]]` to a note or topic, task steps and waits. Tools offer those and no others. There is no "prerequisite of" or "similar to" type; such relations belong in note text.
-- **Keyword, not semantic.** Kivo has no embeddings and no full-text index; search is case-insensitive substring matching (`ILIKE`) ranked by word overlap. Every search and recommendation says `basis: "keyword"`.
-- **Workspaces** are Kivo's own: a `NovaWorkspace` (made from a template or by Build with Nova) and each top-level subject. Ids: `workspace:<id>`, `subject:<id>`. Map node ids are the map's: `subject:`, `topic:`, `note:`, `resource:`, `task:`.
+- **No second model.** The assistant is the language model: it extracts, summarises and words. Kio compares, decides by explicit rules, writes and verifies. Nothing in `connect/` calls an LLM (held by `registry.test.ts`), so Kio Connect costs no AI spend.
+- **No second graph.** Kio's map has stored relationships only: subject inside subject, topic inside topic or subject, a note filed under a subject/topic, a note's `[[link]]` to a note or topic, task steps and waits. Tools offer those and no others. There is no "prerequisite of" or "similar to" type; such relations belong in note text.
+- **Keyword, not semantic.** Kio has no embeddings and no full-text index; search is case-insensitive substring matching (`ILIKE`) ranked by word overlap. Every search and recommendation says `basis: "keyword"`.
+- **Workspaces** are Kio's own: a `NovaWorkspace` (made from a template or by Build with Nova) and each top-level subject. Ids: `workspace:<id>`, `subject:<id>`. Map node ids are the map's: `subject:`, `topic:`, `note:`, `resource:`, `task:`.
 - **Stateless transport.** Each POST builds an MCP server holding only the tools the token's scopes allow, for the token's learner, and discards it. Nothing is kept in process, so reconnects and restarts need nothing.
 
 ## Schema (additive)

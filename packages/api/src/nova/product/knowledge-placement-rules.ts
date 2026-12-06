@@ -1,6 +1,6 @@
 // ─── Where a passage belongs: the rules, with no database ─────────────────────
 // Shared by every capture path (the extension's Capture, the research agent's
-// findings, Drafts in Kivo): one way to decide which of the learner's own
+// findings, Drafts in Kio): one way to decide which of the learner's own
 // subjects and topics a passage is about (knowledge-placement.ts runs it).
 //
 //   places     every existing subject and (unarchived, non-milestone) topic,

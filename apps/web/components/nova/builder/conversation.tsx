@@ -100,7 +100,7 @@ function RevealText({ text }: { text: string }) {
 }
 
 // What was sent with a message. A message on its way shows its images; a
-// stored one names its files (Kivo keeps no copy to show).
+// stored one names its files (Kio keeps no copy to show).
 type Shared = NonNullable<BuilderMessage['files']>[number] & { preview?: string }
 function Files({ files }: { files: Shared[] }) {
   return (
@@ -152,7 +152,7 @@ function Working({ draft }: { draft: DraftView }) {
   const p = draft.pending
   const words = wordsFor(draft.brief.kind)
   const steps: Array<{ label: string; done: boolean }> =
-    draft.status === 'building' ? [{ label: 'Creating your workspace in Kivo', done: false }]
+    draft.status === 'building' ? [{ label: 'Creating your workspace in Kio', done: false }]
     : !p ? []
     : p.stage === 'reading' ? [{ label: draft.files.length ? 'Reading your message and files' : 'Reading your message', done: false }]
     : [{ label: 'Read your message', done: true }, { label: p.kind === 'revise' ? words.revising : words.writing, done: false }]

@@ -3,7 +3,7 @@
 // request. Uploads are raw bytes, so the JSON-only crossSiteProblem check does
 // not apply; the same rules are applied here instead:
 //   - the content type is one a cross-site HTML form cannot send;
-//   - an Origin header, when present, must be Kivo's own;
+//   - an Origin header, when present, must be Kio's own;
 //   - Sec-Fetch-Site must not name another site.
 // Each action is rate-limited per account and at once (rate-limits policies
 // portable.export, portable.import-preview, portable.import), and uploads
@@ -30,12 +30,12 @@ export type PortableAction = keyof typeof POLICY
 
 export function crossSiteUpload(req: Request): NextResponse | null {
   const type = (req.headers.get("content-type") ?? "").split(";")[0]!.trim().toLowerCase()
-  if (!UPLOAD_TYPES.has(type)) return noteFail(415, "invalid", "Send the .kivo or PDF file itself.")
+  if (!UPLOAD_TYPES.has(type)) return noteFail(415, "invalid", "Send the .kio (or .kivo) or PDF file itself.")
   const origin = req.headers.get("origin")
   const allowed = [connectOrigin(), process.env.NEXT_PUBLIC_APP_URL ?? null].filter(Boolean)
-  if (origin !== null && !allowed.includes(origin)) return noteFail(403, "forbidden", "This request did not come from Kivo.")
+  if (origin !== null && !allowed.includes(origin)) return noteFail(403, "forbidden", "This request did not come from Kio.")
   const site = req.headers.get("sec-fetch-site")
-  if (site !== null && site !== "same-origin" && site !== "none") return noteFail(403, "forbidden", "This request did not come from Kivo.")
+  if (site !== null && site !== "same-origin" && site !== "none") return noteFail(403, "forbidden", "This request did not come from Kio.")
   return null
 }
 

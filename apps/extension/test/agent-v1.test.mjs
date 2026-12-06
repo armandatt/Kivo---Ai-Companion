@@ -230,7 +230,7 @@ test('each task\'s model calls, tokens, actions and tabs are measured, and kept 
 
 // ── Routing a request ─────────────────────────────────────────────────────────
 
-test('a request goes the way Kivo read it; a picture is always a question; without Kivo, the surface decides', () => {
+test('a request goes the way Kio read it; a picture is always a question; without Kio, the surface decides', () => {
   assert.equal(routeOf({ route: 'chat', kind: 'summarise_page', scope: { short: true } }).route, 'chat')
   assert.equal(routeOf({ route: 'research', kind: 'compare' }).route, 'research')
   assert.equal(routeOf({ route: 'task', kind: 'quiz', scope: { limit: 3 } }).scope.limit, 3)
@@ -338,7 +338,7 @@ test('a list row or long label is content: a risky word inside it does not ask; 
   assert.match(needsConfirmation({ exists: true, tag: 'button', role: '', label: 'Send', isSubmit: false, form: null }, 'click'), /could change/)
 })
 
-// ── Kivo's Knowledge Map: by id, through the map's own bridge ─────────────────
+// ── Kio's Knowledge Map: by id, through the map's own bridge ─────────────────
 test('the map tool talks to the map by node id through its bridge, points at the real node, and asks before connecting', async () => {
   const page = readFileSync(new URL('../src/lib/agent-page.js', import.meta.url), 'utf8')
   const fn = page.match(/export async function mapRequest\([\s\S]*?\n\}/)[0]

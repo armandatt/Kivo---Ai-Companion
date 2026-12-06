@@ -1,9 +1,9 @@
 'use client'
 
-// Kivo Connect: the AI assistants (ChatGPT, Claude, …) this account allowed
-// to reach its Kivo, and Disconnect, which stops their access at once.
+// Kio Connect: the AI assistants (ChatGPT, Claude, …) this account allowed
+// to reach its Kio, and Disconnect, which stops their access at once.
 // How to connect one: the MCP address below, added in the assistant's own
-// connector settings; the assistant then sends you to Kivo to allow it.
+// connector settings; the assistant then sends you to Kio to allow it.
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'

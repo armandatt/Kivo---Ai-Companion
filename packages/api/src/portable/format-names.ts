@@ -11,9 +11,9 @@ const KIO = { archive: "kio.archive/1", mapV2: "kio.map/2", note: "kio.note/1" }
 const KIVO = { archive: "kivo.archive/1", mapV2: "kivo.map/2", note: "kivo.note/1" } as const;
 
 /** The names new files carry. */
-export const WRITE = KIVO;
+export const WRITE = KIO;
 /** The other spelling of the same formats: read, never written. */
-const OTHER = KIO;
+const OTHER = KIVO;
 
 export const MAP_FORMAT_V1_NAME = "kivo.map/1";
 

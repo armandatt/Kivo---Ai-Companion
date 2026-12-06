@@ -273,11 +273,11 @@ function block(b, doc, katex) {
     case 'hr': return doc.createElement('hr')
     case 'math': return math(b.tex, true, doc, katex)
     case 'code': {
-      // A diagram is drawn on Kivo, not in the panel: a line says so.
+      // A diagram is drawn on Kio, not in the panel: a line says so.
       if (b.lang === 'mermaid') {
         const p = doc.createElement('p')
         p.className = 'md-diagram'
-        p.textContent = 'A diagram goes with this answer. Open it in Kivo to see it.'
+        p.textContent = 'A diagram goes with this answer. Open it in Kio to see it.'
         return p
       }
       // The code, with its language and Copy (Nova's answers, as on the web).

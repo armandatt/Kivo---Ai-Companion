@@ -69,7 +69,7 @@ export async function uploadImage(input: { noteId: string; blob: Blob; clientKey
     if (res.ok && data?.ok && data.image) return { ok: true, id: data.image.id }
     return { ok: false, message: data?.message ?? 'The image didn’t save. Try again.' }
   } catch {
-    return { ok: false, message: 'The image didn’t save: Kivo couldn’t be reached. Try again.' }
+    return { ok: false, message: 'The image didn’t save: Kio couldn’t be reached. Try again.' }
   }
 }
 

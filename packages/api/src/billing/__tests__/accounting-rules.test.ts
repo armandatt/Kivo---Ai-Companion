@@ -34,7 +34,7 @@ describe("allowances", () => {
     expect(fairUse({})).toEqual(DEFAULT_FAIR_USE);
     expect(fairUse({ USAGE_FAIR_USE: JSON.stringify({ mcpCallsPerMinute: 30, mcpCallsPerDay: 0 }) })).toMatchObject({ mcpCallsPerMinute: 30, mcpCallsPerDay: DEFAULT_FAIR_USE.mcpCallsPerDay });
   });
-  it("give no allowance to Kivo-funded or system cost", () => {
+  it("give no allowance to Kio-funded or system cost", () => {
     for (const tier of ["free", "plus", "pro"] as const) {
       expect(limitFor(tier, "kivo_funded")).toBeNull();
       expect(limitFor(tier, "system")).toBeNull();
@@ -133,7 +133,7 @@ describe("Nova credits from measured cost", () => {
 describe("feature classes", () => {
   it("class every usage feature, and only the named ones are not the learner's", () => {
     const notNova = USAGE_FEATURES.filter(f => featureClass(f) !== "nova");
-    // prepared_plan (PR #113 B.3): the day plan Nova prepares at check-in is Kivo's, never the learner's allowance.
+    // prepared_plan (PR #113 B.3): the day plan Nova prepares at check-in is Kio's, never the learner's allowance.
     expect(notNova.sort()).toEqual(["capture_placement", "extension_agent", "extension_intent", "other", "prepared_plan", "rex", "telegram_first_use", "saved_page_processing", "saved_page_retry", "scheduled_nova_message"].sort());
     expect(featureClass("prepared_plan")).toBe("kivo");
     expect(featureClass("extension_agent")).toBe("browser");
@@ -144,8 +144,8 @@ describe("feature classes", () => {
     for (const f of ["telegram_understanding", "telegram_reply", "telegram_rewording", "telegram_onboarding"]) expect(featureClass(f)).toBe("nova");
   });
   // Telegram launch (28 Nov, M6): the first message in a linked chat is Nova
-  // speaking first, not the learner asking, so it is Kivo's.
-  it("count the first message in a linked chat as Kivo's", () => {
+  // speaking first, not the learner asking, so it is Kio's.
+  it("count the first message in a linked chat as Kio's", () => {
     expect(featureClass("telegram_first_use")).toBe("kivo");
   });
   it("charge a Telegram turn one flat credit, unless NOVA_CREDIT_MODE=cost", () => {

@@ -1,8 +1,8 @@
 // The popup: what the extension does when the learner clicks it. There is no
 // content script. Two things, each one press:
 //   Capture   the selected passage goes into the learner's current draft in
-//             Kivo (one per reading session, each passage with its page), with
-//             nothing to choose. Kivo then files it under the learner's own
+//             Kio (one per reading session, each passage with its page), with
+//             nothing to choose. Kio then files it under the learner's own
 //             subject and topic and says where, with Change (lib/places.js).
 //   Chat with Nova   a conversation about this page, here in the popup
 //             (sidepanel.html in chat mode): questions answered from the page,
@@ -64,7 +64,7 @@ const privacyText = () => [
   el('ul', {},
     el('li', {}, 'The address and title of the page you are on, and only when you open this popup on it.'),
     el('li', {}, 'The text you have selected on that page, shown here so you can capture it. It is sent only if you press Capture, or with a question you ask.'),
-    el('li', {}, 'A passage you capture goes to your Drafts in Kivo with the page it came from, until you put it in a note or discard it. Kivo files it under one of your own subjects and topics (an AI model may read the passage, its title and site, and the names of a few of your subjects and topics to choose), and you can change where.'),
+    el('li', {}, 'A passage you capture goes to your Drafts in Kio with the page it came from, until you put it in a note or discard it. Kio files it under one of your own subjects and topics (an AI model may read the passage, its title and site, and the names of a few of your subjects and topics to choose), and you can change where.'),
     el('li', {}, 'The text of the page you are on, when you ask Nova about it, to answer from it. Only on a page you opened Nova on or a site you allowed.'),
     el('li', {}, 'Do it for me, only when you ask: Nova reads and acts on the page in your tab, and opens other pages in tabs of its own when the task needs them (they stay open when it ends, so nothing you did in them is lost; you can close them from the panel). It asks before anything with consequences (submitting, sending, buying, deleting), never types passwords, payment details or codes, and never signs in or answers a human check for you.'),
     el('li', {}, 'Sites: a site you allow stays allowed until you remove it under Sites. "Any site, this task" is removed when the task ends.'),
@@ -113,13 +113,13 @@ function renderConnect(note, followUp) {
     el('div', { class: 'stack' },
       el('div', {},
         el('h1', {}, 'Connect Nova'),
-        el('p', { class: 'lede' }, 'Save what you read to Kivo, and study it there.')),
+        el('p', { class: 'lede' }, 'Save what you read to Kio, and study it there.')),
       note ? el('p', { class: 'note', role: 'status', dataset: { note: '' } }, note) : null,
       followUp ? el('button', { class: 'link ext', type: 'button', dataset: { followUp: '' }, onclick: () => openNova(followUp.path) }, followUp.label) : null,
       el('div', { class: 'field' },
         el('span', { class: 'label' }, 'Step 1'),
         el('button', { class: 'wide ext', type: 'button', dataset: { getCode: '' }, onclick: () => openNova('/saved?connect=1') }, 'Get a code from Nova'),
-        el('p', { class: 'small' }, 'Opens Kivo. The code works once, for ten minutes.')),
+        el('p', { class: 'small' }, 'Opens Kio. The code works once, for ten minutes.')),
       el('div', { class: 'section' }, form),
       (() => { const { toggle, panel } = privacy(); return [el('div', { class: 'foot' }, toggle), panel] })(),
     ),
@@ -221,7 +221,7 @@ function renderReady(page, context, probe = NO_PROBE, flash = null, draft = null
   const save  = el('button', { type: 'button', dataset: { save: '' }, title: 'Keep the page in Saved pages, to read later' }, 'Save page')
   const study = running
     ? el('button', { type: 'button', dataset: { resume: '' }, onclick: () => openNova('/focus') }, 'Resume session')
-    : el('button', { type: 'button', dataset: { study: '' }, title: 'Start a focus session on this page in Kivo' }, 'Study this')
+    : el('button', { type: 'button', dataset: { study: '' }, title: 'Start a focus session on this page in Kio' }, 'Study this')
   const buttons = () => [capture, save, study]
 
   const draftLine = el('div', { class: 'draft-line', dataset: { draft: draft?.current ? 'current' : 'none' } })
@@ -233,7 +233,7 @@ function renderReady(page, context, probe = NO_PROBE, flash = null, draft = null
         : fresh ? 'Your next capture starts a new draft.' : 'Captures from this sitting collect in one draft.'),
       el('div', { class: 'draft-tools' },
         current && !fresh ? el('button', { class: 'link', type: 'button', dataset: { newDraft: '' }, title: 'Your next capture starts a new draft', onclick: () => { fresh = true; showDraft(null) } }, 'New draft') : null,
-        el('button', { class: 'link ext', type: 'button', dataset: { openDrafts: '' }, onclick: () => openNova(current ? `/notes/drafts?d=${encodeURIComponent(current.id)}` : '/notes/drafts') }, 'Review in Kivo')))
+        el('button', { class: 'link ext', type: 'button', dataset: { openDrafts: '' }, onclick: () => openNova(current ? `/notes/drafts?d=${encodeURIComponent(current.id)}` : '/notes/drafts') }, 'Review in Kio')))
   }
   showDraft(draft?.current ?? null)
 
@@ -352,7 +352,7 @@ function renderSaved(result, page, context, probe) {
             already ? (passage ? 'That passage is already saved.' : 'Already on your list.') : (passage ? 'Passage saved.' : 'Saved.')),
           el('p', { class: 'lede' }, already
             ? "Saving it twice doesn't count as studying it. Nova re-filed it for you."
-            : 'It is in Saved pages in Kivo.'))),
+            : 'It is in Saved pages in Kio.'))),
       el('div', { class: 'note' },
         el('div', { style: 'color: var(--text); font-weight: 500' }, result.resource.title),
         el('div', { class: 'small', dataset: { filed: '' } }, filed || 'Not filed under a subject')),

@@ -1,5 +1,5 @@
 // One running focus session, many places showing it (30 Nov): Home, the
-// Focus room, the floating timer, the pop-out window and other Kivo tabs.
+// Focus room, the floating timer, the pop-out window and other Kio tabs.
 // After any session command succeeds, the response is announced here: this
 // tab's listeners take it as it is; other tabs are told to read the server
 // again (BroadcastChannel; Safari 15.4+, Chrome 54+). Nothing is decided here.

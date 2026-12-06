@@ -60,7 +60,7 @@ function atLimit(enforced: boolean, mode: Allowances['mode'], rule: string): str
   if (enforced) return rule
   return mode === 'off'
     ? `${rule} These monthly limits aren't applied yet.`
-    : `${rule} Not applied yet: Kivo is measuring use while these limits are introduced, and nothing pauses because of them.`
+    : `${rule} Not applied yet: Kio is measuring use while these limits are introduced, and nothing pauses because of them.`
 }
 
 // Reads and writes, said apart (connect/usage-class.ts decides which a tool is).
@@ -80,7 +80,7 @@ export function usageRows(a: Allowances, o: DateOpts = {}): UsageRow[] {
       pct: limit === null ? null : pctOf(used, lim),
       state: limit === null ? 'fair_use' : stateOf(used, lim),
       renews: renewsOn(a.nova.resetsAt, o),
-      what: 'Nova on the web, Telegram and the extension. Each Tutor answer (and each Simpler, Go deeper, Example, Exam answer or Quiz me) and each Telegram message uses 1 credit. Other requests use about one credit; long documents, files and bigger jobs use more, in proportion to the work. A request that fails because of Kivo uses none.',
+      what: 'Nova on the web, Telegram and the extension. Each Tutor answer (and each Simpler, Go deeper, Example, Exam answer or Quiz me) and each Telegram message uses 1 credit. Other requests use about one credit; long documents, files and bigger jobs use more, in proportion to the work. A request that fails because of Kio uses none.',
       atLimit: atLimit(a.enforced.nova, a.mode, 'When they run out, asking Nova pauses until they renew. Notes, maps, plans and focus sessions keep working.'),
     })
   }
@@ -123,8 +123,8 @@ export function usageRows(a: Allowances, o: DateOpts = {}): UsageRow[] {
       key: 'mcp', name: 'ChatGPT and Claude', used: m.lifetimeUsed, limit: null,
       figure: `${n(m.lifetimeUsed)} calls so far`, left: null, pct: null, state: 'fair_use',
       renews: 'No fixed number · fair use',
-      what: `Each time an assistant reads or changes your Kivo through the connector. ${READS_AND_WRITES}`,
-      atLimit: 'There is no monthly number on your plan. Limits on very heavy or automated use, such as many calls a minute, still apply to protect Kivo.',
+      what: `Each time an assistant reads or changes your Kio through the connector. ${READS_AND_WRITES}`,
+      atLimit: 'There is no monthly number on your plan. Limits on very heavy or automated use, such as many calls a minute, still apply to protect Kio.',
     })
   } else {
     const readFigure = `${n(m.readOnlyUsed ?? 0)} of ${n(m.readOnlyLimit ?? 0)} reads`
@@ -136,7 +136,7 @@ export function usageRows(a: Allowances, o: DateOpts = {}): UsageRow[] {
       pct: pctOf(m.lifetimeUsed, m.lifetimeLimit),
       state: m.readOnly ? 'read_only' : stateOf(m.lifetimeUsed, m.lifetimeLimit),
       renews: 'Lifetime: these calls don’t reset',
-      what: `Each time an assistant reads or changes your Kivo through the connector. Free includes ${n(m.lifetimeLimit)} calls in total; after them, assistants can still read your Kivo, ${n(m.readOnlyLimit ?? 0)} times a month. ${READS_AND_WRITES}`,
+      what: `Each time an assistant reads or changes your Kio through the connector. Free includes ${n(m.lifetimeLimit)} calls in total; after them, assistants can still read your Kio, ${n(m.readOnlyLimit ?? 0)} times a month. ${READS_AND_WRITES}`,
       atLimit: atLimit(a.enforced.mcp, a.mode, m.readOnly
         ? 'Changes from ChatGPT and Claude are paused. Reading still works, up to the monthly reads, and starts again each month.'
         : 'After them, changes from ChatGPT and Claude pause, and reading continues within the monthly reads.'),

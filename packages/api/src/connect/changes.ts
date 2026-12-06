@@ -1,11 +1,11 @@
-// ─── Kivo Connect: changes an assistant may make, and how they are applied ────
-// A closed vocabulary over Kivo's own records. Nothing here writes a table:
+// ─── Kio Connect: changes an assistant may make, and how they are applied ────
+// A closed vocabulary over Kio's own records. Nothing here writes a table:
 //   subjects and topics   → Subject Studio's versioned batch (setup-edit.ts
 //                           applyStudyEdits: all or nothing, against the
 //                           structure version read)
 //   notes                 → notes.ts createNote / updateNote (guarded on the
 //                           version read) / deleteNote
-// Kivo's map has no free-form relationship types: an item is inside another
+// Kio's map has no free-form relationship types: an item is inside another
 // (subject in subject, topic in topic or subject), a note is filed under a
 // subject and topic, or a note links to a note or topic by writing [[its
 // name]]. Those are the only connections offered here.
@@ -69,7 +69,7 @@ export const ChangeSchema = z.discriminatedUnion("op", [
   z.object({ op: z.literal("restore_note_version"), noteId: id, versionId: id.optional() }),
   z.object({ op: z.literal("delete_note"), noteId: id }),
   // A whole map (1 Dec): one subject with everything inside it, or a
-  // workspace's map; always approved on Kivo, where the learner chooses what
+  // workspace's map; always approved on Kio, where the learner chooses what
   // happens to its notes (notes: "ask"). map-deletion.ts.
   z.object({ op: z.literal("delete_map"), subjectId: id.optional(), workspaceId: id.optional(), notes: z.enum(["keep", "delete", "ask"]).optional() }),
   // Everything inside a map goes; the map itself stays, empty (the web's Clear map).
@@ -134,7 +134,7 @@ export function topicById(st: StudyStructure, tid: string) {
 // ── Outcome ──────────────────────────────────────────────────────────────────
 
 export type ItemStatus = "created" | "updated" | "deleted" | "skipped" | "failed" | "planned";
-// How a change is undone on Kivo (connect/activity.ts): the note's earlier
+// How a change is undone on Kio (connect/activity.ts): the note's earlier
 // version, its copy in Recently deleted, or the title or filing it had.
 export type Undo =
   | { kind: "version"; noteId: string; versionId: string }
@@ -504,13 +504,13 @@ export async function applyChanges(profileId: string, changes: Change[], options
         const name = r.ok ? r.scope.tree?.[0]?.name ?? r.scope.title : "";
         const extra = r.ok ? [r.scope.counts?.tasks ? `${r.scope.counts.tasks} task${r.scope.counts.tasks === 1 ? "" : "s"} unfiled` : null, (() => { const gone = r.unlinkedBlocks.filter(b => b.removed), kept = r.unlinkedBlocks.filter(b => !b.removed); return [gone.length ? `${gone.length} plan block${gone.length === 1 ? "" : "s"} removed from today or later (${gone.slice(0, 3).map(b => `${b.title}, ${b.day}`).join("; ")})` : null, kept.length ? `${kept.length} past or started block${kept.length === 1 ? "" : "s"} kept as plain focus items` : null].filter(Boolean).join("; ") || null; })()].filter(Boolean).join("; ") : "";
         items.push(r.ok
-          ? { index, op: c.op, status: "deleted", message: `${m.op === "clear_map" ? "Cleared" : "Deleted"} the map “${name}” (${r.scope.counts?.topics ?? r.scope.removes.topics.length} topics${r.scope.notesChoice === "delete" ? `, ${r.scope.counts?.notes ?? 0} notes` : ", notes kept and unfiled"}${extra ? `; ${extra}` : ""}). Sessions and progress history are kept. It is in Recently deleted on Kivo for 30 days.`, resource: { type: "subject", id: m.subjectId ?? r.scope.subjectIds[0] ?? m.workspaceId!, title: name }, ...(r.trashId ? { undo: { kind: "trash" as const, trashId: r.trashId } } : {}) }
+          ? { index, op: c.op, status: "deleted", message: `${m.op === "clear_map" ? "Cleared" : "Deleted"} the map “${name}” (${r.scope.counts?.topics ?? r.scope.removes.topics.length} topics${r.scope.notesChoice === "delete" ? `, ${r.scope.counts?.notes ?? 0} notes` : ", notes kept and unfiled"}${extra ? `; ${extra}` : ""}). Sessions and progress history are kept. It is in Recently deleted on Kio for 30 days.`, resource: { type: "subject", id: m.subjectId ?? r.scope.subjectIds[0] ?? m.workspaceId!, title: name }, ...(r.trashId ? { undo: { kind: "trash" as const, trashId: r.trashId } } : {}) }
           : { index, op: c.op, status: r.gone ? "skipped" : "failed", message: r.message });
-      } catch (err) { items.push({ index, op: c.op, status: "failed", message: "Kivo could not delete this map." }); console.error(JSON.stringify({ layer: "kivo_connect", event: "map_delete_failed", error: err instanceof Error ? err.name : "unknown" })); }
+      } catch (err) { items.push({ index, op: c.op, status: "failed", message: "Kio could not delete this map." }); console.error(JSON.stringify({ layer: "kivo_connect", event: "map_delete_failed", error: err instanceof Error ? err.name : "unknown" })); }
       continue;
     }
     try { items.push(await applyNoteChange(profileId, index, c, st)); }
-    catch (err) { items.push({ index, op: c.op, status: "failed", message: "Kivo could not save this change." }); console.error(JSON.stringify({ layer: "kivo_connect", event: "note_change_failed", op: c.op, error: err instanceof Error ? err.name : "unknown" })); }
+    catch (err) { items.push({ index, op: c.op, status: "failed", message: "Kio could not save this change." }); console.error(JSON.stringify({ layer: "kivo_connect", event: "note_change_failed", op: c.op, error: err instanceof Error ? err.name : "unknown" })); }
   }
   items.sort((a, b) => a.index - b.index);
 
@@ -549,7 +549,7 @@ async function applyNoteChange(profileId: string, index: number, c: Change, st: 
     case "create_note": {
       const sub = subjectFor(st, c);
       if (!sub.ok) return fail("That subject is not one of the learner's.");
-      // Kivo resolves [[links]] by title, so one title is one note: an
+      // Kio resolves [[links]] by title, so one title is one note: an
       // existing note of this title is enriched (append_to_note), not doubled.
       const same = (await searchNoteBodies(profileId, [c.title], { take: 20, bodyMax: NOTE_BODY_MAX })).find(n => key(n.title) === key(c.title));
       if (same) {
@@ -611,7 +611,7 @@ async function applyNoteChange(profileId: string, index: number, c: Change, st: 
       const versionId = await saveNoteVersion(profileId, note, c.op === "replace_note_body" ? "replace" : "edit");
       const res = await updateNote(profileId, note.id, { body, baseUpdatedAt: note.updatedAt });
       if (!res.ok) return { index, op: c.op, status: "failed", message: res.error === "conflict" ? "The note changed while this was being saved. Nothing was overwritten." : res.message, resource: at };
-      return { index, op: c.op, status: "updated", message: `${c.op === "replace_note_body" ? "Replaced the text of" : "Edited"} "${res.note.title}" (version saved, undo on Kivo; restore_note_version also undoes it).`, resource: { type: "note", id: res.note.id, title: res.note.title }, undo: { kind: "version", noteId: note.id, versionId } };
+      return { index, op: c.op, status: "updated", message: `${c.op === "replace_note_body" ? "Replaced the text of" : "Edited"} "${res.note.title}" (version saved, undo on Kio; restore_note_version also undoes it).`, resource: { type: "note", id: res.note.id, title: res.note.title }, undo: { kind: "version", noteId: note.id, versionId } };
     }
     case "restore_note_version": {
       const note = await getNote(profileId, c.noteId);
@@ -635,7 +635,7 @@ async function applyNoteChange(profileId: string, index: number, c: Change, st: 
       const base = c.baseUpdatedAt ?? note.updatedAt;
       const res = await updateNote(profileId, note.id, { ...(sub.id !== undefined ? { subjectId: sub.id } : {}), ...(c.topicName !== undefined ? { topicName: c.topicName } : {}), baseUpdatedAt: base });
       if (!res.ok) return fail(res.error === "conflict" ? "The note changed since it was read. Nothing was overwritten." : res.message);
-      return { index, op: c.op, status: "updated", message: `Filed "${res.note.title}" under ${res.note.subjectName ?? "nothing"}${res.note.topicName ? ` › ${res.note.topicName}` : ""} (undo on Kivo).`, resource: { type: "note", id: res.note.id, title: res.note.title }, undo: { kind: "file_note", noteId: note.id, subjectId: note.subjectId ?? null, topicName: note.topicName ?? null } };
+      return { index, op: c.op, status: "updated", message: `Filed "${res.note.title}" under ${res.note.subjectName ?? "nothing"}${res.note.topicName ? ` › ${res.note.topicName}` : ""} (undo on Kio).`, resource: { type: "note", id: res.note.id, title: res.note.title }, undo: { kind: "file_note", noteId: note.id, subjectId: note.subjectId ?? null, topicName: note.topicName ?? null } };
     }
     case "link_notes": {
       const note = await getNote(profileId, c.fromNoteId);
@@ -660,7 +660,7 @@ async function applyNoteChange(profileId: string, index: number, c: Change, st: 
       if (note.title === c.title.trim().replace(/\s+/g, " ")) return { index, op: c.op, status: "skipped", message: `The note is already called “${note.title}”.`, resource: { type: "note", id: note.id, title: note.title } };
       const res = await updateNote(profileId, note.id, { title: c.title, baseUpdatedAt: c.baseUpdatedAt ?? note.updatedAt });
       if (!res.ok) return fail(res.error === "conflict" ? "The note changed since it was read. Nothing was overwritten." : res.message);
-      return { index, op: c.op, status: "updated", message: `Renamed “${note.title}” to “${res.note.title}” (undo on Kivo).`, resource: { type: "note", id: res.note.id, title: res.note.title }, undo: { kind: "rename_note", noteId: note.id, title: note.title } };
+      return { index, op: c.op, status: "updated", message: `Renamed “${note.title}” to “${res.note.title}” (undo on Kio).`, resource: { type: "note", id: res.note.id, title: res.note.title }, undo: { kind: "rename_note", noteId: note.id, title: note.title } };
     }
     case "delete_note": {
       const note = await getNote(profileId, c.noteId);
@@ -668,7 +668,7 @@ async function applyNoteChange(profileId: string, index: number, c: Change, st: 
       // Never for good (29 Nov): to Recently deleted, restorable for 30 days.
       const gone = await deleteNoteToTrash(profileId, c.noteId);
       return gone
-        ? { index, op: c.op, status: "deleted", message: `Deleted note "${note.title}". It is in Recently deleted on Kivo for 30 days (Undo on Kivo).`, resource: { type: "note", id: note.id, title: note.title }, undo: { kind: "trash", trashId: gone.trashId } }
+        ? { index, op: c.op, status: "deleted", message: `Deleted note "${note.title}". It is in Recently deleted on Kio for 30 days (Undo on Kio).`, resource: { type: "note", id: note.id, title: note.title }, undo: { kind: "trash", trashId: gone.trashId } }
         : fail("The note could not be deleted.");
     }
     default: return fail("Not a note change.");

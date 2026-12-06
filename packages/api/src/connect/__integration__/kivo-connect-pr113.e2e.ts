@@ -13,8 +13,8 @@
  *
  * What a remote MCP client (ChatGPT, Claude) does, step by step: 401 with the
  * resource metadata address, discovery, dynamic registration, the learner's
- * consent (with their Kivo session), PKCE token exchange, initialize,
- * tools/list, tools/call, approval on Kivo, refresh, revocation.
+ * consent (with their Kio session), PKCE token exchange, initialize,
+ * tools/list, tools/call, approval on Kio, refresh, revocation.
  */
 
 import "../../nova/__integration__/test-database.js";

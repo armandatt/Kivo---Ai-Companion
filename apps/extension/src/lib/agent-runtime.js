@@ -1,7 +1,7 @@
 // Where Nova's browser agent runs: the extension's background worker, so a
 // task goes on while the user switches tabs or closes the side panel. The
 // panel (sidepanel.js) starts a task and shows it; everything it does to the
-// task goes through these messages, from Kivo's own pages only:
+// task goes through these messages, from Kio's own pages only:
 //
 //   agent:begin   { objective, history, tab: {id, url, title}, windowId, watch, mode, scope, closeTabs }
 //   agent:pause | agent:resume | agent:stop            { task }
@@ -182,11 +182,11 @@ const HANDLERS = {
   },
 }
 
-/** Handles a message from one of Kivo's own pages; false when it is not the agent's. */
+/** Handles a message from one of Kio's own pages; false when it is not the agent's. */
 export function handleAgentMessage(message, sender, reply) {
   const handler = HANDLERS[message?.type]
   if (!handler) return false
-  // Only Kivo's own pages (the side panel), never a web page or the overlay a page holds.
+  // Only Kio's own pages (the side panel), never a web page or the overlay a page holds.
   if (sender.id !== chrome.runtime.id || !String(sender.url ?? '').startsWith(chrome.runtime.getURL(''))) return false
   void handler(message).then(reply, err => { console.error('[kivo agent]', err); reply({ ok: false, message: 'Nova had a problem. Try again.' }) })
   return true

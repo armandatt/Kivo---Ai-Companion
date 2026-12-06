@@ -4,7 +4,7 @@
 //   research  the browser agent, with tabs of its own for other sites
 //   clarify   a question back first
 // A screenshot question is always chat (the picture is what is read), and
-// when Kivo cannot be reached the surface's own way is used: chat in the
+// when Kio cannot be reached the surface's own way is used: chat in the
 // popup, a task in the side panel. Nothing here guesses from the words.
 
 export function routeOf(intent, { surface = 'panel', hasScreenshot = false } = {}) {
@@ -13,7 +13,7 @@ export function routeOf(intent, { surface = 'panel', hasScreenshot = false } = {
   return { route: intent.route, kind: intent.kind ?? null, scope: intent.scope ?? null, question: intent.question ?? null, choices: intent.choices ?? [], workspace: intent.workspace === true, fallback: intent.fallback === true }
 }
 
-/** Asks Kivo; never throws. */
+/** Asks Kio; never throws. */
 export async function classify(client, { request, page, hasSelection, hasScreenshot, lastAnswer, surface }) {
   if (hasScreenshot) return routeOf(null, { surface, hasScreenshot })
   const res = await client.intent({ request, pageTitle: page?.title ?? '', site: page?.domain ?? '', hasSelection: Boolean(hasSelection), hasScreenshot: false, lastAnswer: String(lastAnswer ?? '').slice(0, 600), surface })

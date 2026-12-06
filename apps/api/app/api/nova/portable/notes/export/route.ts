@@ -24,7 +24,7 @@ export async function POST(req: Request) {
     if (access.denied) return access.denied
     const read = await readSmallJson(req, 8 * 1024)
     const body = read.ok && read.body && typeof read.body === "object" ? read.body as Record<string, unknown> : null
-    if (!body || (body.format !== "kivo" && body.format !== "pdf")) return noteFail(400, "invalid", "Choose .kivo or PDF.")
+    if (!body || (body.format !== "kivo" && body.format !== "pdf")) return noteFail(400, "invalid", "Choose .kio or PDF.")
     const limited = await portableLimit("export", access.platformChatId)
     if (limited) return limited
     const slot = await portableSlot("export", access.platformChatId)
@@ -34,7 +34,7 @@ export async function POST(req: Request) {
     return new NextResponse(Buffer.from(out.bytes), {
       status: 200,
       headers: {
-        "content-type": body.format === "pdf" ? "application/pdf" : "application/vnd.kivo.note+zip",
+        "content-type": body.format === "pdf" ? "application/pdf" : "application/vnd.kio.note+zip",
         "content-disposition": attachmentHeader(out.filename),
         "cache-control": "no-store",
         "x-content-type-options": "nosniff",

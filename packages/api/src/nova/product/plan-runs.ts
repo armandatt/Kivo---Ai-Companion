@@ -153,7 +153,7 @@ export async function clearAutoBlocks(profileId: string, range: unknown, preview
 
 export async function unscheduleBlock(profileId: string, eventId: string, now = new Date()): Promise<RemovalResult> {
   const r = await removeAutoBlocks(profileId, { ids: [eventId] }, now);
-  if (r.removed.length === 0 && r.kept === 0 && r.started === 0) return { ok: false, error: "not_found", message: "That block isn't one Kivo placed." };
+  if (r.removed.length === 0 && r.kept === 0 && r.started === 0) return { ok: false, error: "not_found", message: "That block isn't one Kio placed." };
   return { ok: true, ...r };
 }
 

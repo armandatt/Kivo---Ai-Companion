@@ -1,5 +1,5 @@
 /**
- * Kivo Connect over HTTP, end to end, with the official MCP SDK client.
+ * Kio Connect over HTTP, end to end, with the official MCP SDK client.
  *
  * Needs a running API on the test database, with KIVO_CONNECT_ORIGIN set to
  * its own address and a known JWT_SECRET:
@@ -11,8 +11,8 @@
  *
  * What a remote MCP client (ChatGPT, Claude) does, step by step: 401 with the
  * resource metadata address, discovery, dynamic registration, the learner's
- * consent (with their Kivo session), PKCE token exchange, initialize,
- * tools/list, tools/call, approval on Kivo, refresh, revocation.
+ * consent (with their Kio session), PKCE token exchange, initialize,
+ * tools/list, tools/call, approval on Kio, refresh, revocation.
  */
 
 import "../../nova/__integration__/test-database.js";
@@ -78,13 +78,13 @@ test("a remote MCP client connects, works and is cut off, over HTTP", async () =
   const reg = await (await fetch(asm.registration_endpoint, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ client_name: `e2e ${STAMP}`, redirect_uris: [REDIRECT], token_endpoint_auth_method: "none", grant_types: ["authorization_code", "refresh_token"], response_types: ["code"] }) })).json();
   assert.ok(reg.client_id, JSON.stringify(reg));
 
-  // 4. The learner sees the consent page (signed in to Kivo) and allows it.
+  // 4. The learner sees the consent page (signed in to Kio) and allows it.
   const verifier = randomBytes(32).toString("base64url");
   const params = { response_type: "code", client_id: reg.client_id, redirect_uri: REDIRECT, scope: "profile:read workspace:read notes:read notes:write knowledge:read knowledge:write", state: "xyz", code_challenge: createHash("sha256").update(verifier).digest("base64url"), code_challenge_method: "S256", resource: prm.resource };
   const info = await (await fetch(`${API}/api/connect/authorize?${new URLSearchParams(params)}`, { headers: { cookie } })).json();
   assert.equal(info.ok, true, JSON.stringify(info));
   assert.equal(info.client, `e2e ${STAMP}`);
-  assert.equal((await fetch(`${API}/api/connect/authorize?${new URLSearchParams(params)}`)).status, 401, "consent needs the Kivo session");
+  assert.equal((await fetch(`${API}/api/connect/authorize?${new URLSearchParams(params)}`)).status, 401, "consent needs the Kio session");
   const forged = await fetch(`${API}/api/connect/authorize`, { method: "POST", headers: { cookie, "content-type": "application/json", origin: "https://evil.example" }, body: JSON.stringify({ params, approve: true }) });
   assert.equal(forged.status, 403, "another site cannot approve for the learner");
   const allowed = await (await fetch(`${API}/api/connect/authorize`, { method: "POST", headers: { cookie, "content-type": "application/json", origin: API }, body: JSON.stringify({ params, approve: true }) })).json();
@@ -157,7 +157,7 @@ test("a remote MCP client connects, works and is cut off, over HTTP", async () =
   const invalid = await client.callTool({ name: "create_note", arguments: { title: "" } }).catch(e => ({ isError: true, error: String(e) }));
   assert.equal((invalid as { isError?: boolean }).isError, true, "input is validated against the schema");
 
-  // 7. Deleting needs the learner's approval, on Kivo.
+  // 7. Deleting needs the learner's approval, on Kio.
   const asked = parse(await client.callTool({ name: "delete_note", arguments: { noteId } }));
   assert.equal(asked.error, "approval_required");
   const args = { planId: asked.planId, expiresAt: asked.expiresAt, changes: asked.changes };
@@ -166,7 +166,7 @@ test("a remote MCP client connects, works and is cut off, over HTTP", async () =
   assert.match(plan.plan.summary[0], /^Delete note “Raft over MCP” \(filed under Distributed Systems\)/);
   assert.equal(plan.plan.items[0].name, "Raft over MCP");
   assert.equal(plan.plan.appliesOnApproval, true);
-  // One click on Kivo approves and applies; the assistant reads the result.
+  // One click on Kio approves and applies; the assistant reads the result.
   const t0 = Date.now();
   const click = await (await fetch(`${API}/api/connect/plans/${asked.planId}`, { method: "POST", headers: { cookie, "content-type": "application/json", origin: API }, body: JSON.stringify({ action: "approve" }) })).json();
   console.log(JSON.stringify({ measure: "approve_click_http_ms", ms: Date.now() - t0 }));
@@ -193,7 +193,7 @@ test("a remote MCP client connects, works and is cut off, over HTTP", async () =
 // Found 17 Nov: a friend's new account connected ("connected") and then
 // every request, the tool list included, was refused, so ChatGPT and Claude
 // showed a broken connector. Now: told on the consent page; connects; lists
-// tools; each call says to finish setting up Kivo.
+// tools; each call says to finish setting up Kio.
 test("an account not set up yet connects, lists the tools, and is told what to do", async () => {
   const user = await prisma.user.create({ data: { email: `e2e-new${STAMP}@connect-e2e.local`, name: "New Friend" } });
   try {

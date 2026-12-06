@@ -1,5 +1,5 @@
 /**
- * Kivo Connect trust settings (29 Nov): what an assistant may change without
+ * Kio Connect trust settings (29 Nov): what an assistant may change without
  * asking, the Activity list and its Undo. Real OAuth flow, real Postgres.
  *
  *   NOVA_TEST_DATABASE_URL=postgresql://... npx tsx --test src/connect/__integration__/kivo-connect-trust.itest.ts
@@ -84,8 +84,8 @@ test("edit allowed by default: a long whole-text replace applies with no approva
   const r = await call("update_note", { noteId, replaceBody: "Short.", baseUpdatedAt: await stamp(noteId) }, ctx);
   assert.equal(r.ok, true, JSON.stringify(r));
   assert.equal((await prisma.novaNote.findUnique({ where: { id: noteId } }))!.body, "Short.");
-  assert.match(JSON.stringify(r), /version saved, undo on Kivo/);
-  assert.doesNotMatch(JSON.stringify(r), /"undo"/, "undo details stay on Kivo");
+  assert.match(JSON.stringify(r), /version saved, undo on Kio/);
+  assert.doesNotMatch(JSON.stringify(r), /"undo"/, "undo details stay on Kio");
   const act = await listActivity(userId);
   assert.equal(act.length, 1); assert.equal(act[0]!.op, "replace_note_body"); assert.equal(act[0]!.undoable, true);
   const u = await undoActivity(userId, profileId, act[0]!.id);

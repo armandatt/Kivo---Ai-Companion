@@ -14,7 +14,7 @@
 //     of the successful calls, rounded up to credits (at least one); a call
 //     the provider could not price (cost unknown) settles at no less than
 //     what was reserved;
-//   - the work failed (Kivo's fault or the provider's), or no call succeeded,
+//   - the work failed (Kio's fault or the provider's), or no call succeeded,
 //     or no call was made (refused before execution): refund. The provider's
 //     cost of any failed call is still recorded on the refund;
 //   - automatic retries inside one call are one call: charged once;

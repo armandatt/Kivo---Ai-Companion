@@ -33,6 +33,10 @@ import { WRITE, writtenName } from "./format-names";
 import { fileInfo } from "../nova/product/note-files";
 
 export const ARCHIVE_FORMAT = WRITE.archive;   // the other spelling is read too (format-names.ts)
+// New files are .kio (Kio, Dec 2026); .kivo files and their MIME types are still accepted for ever.
+export const KIO_EXTENSION = ".kio";
+export const KIO_MIME = "application/vnd.kio.map+zip";
+export const KIO_NOTE_MIME = "application/vnd.kio.note+zip";
 export const KIVO_EXTENSION = ".kivo";
 export const KIVO_MIME = "application/vnd.kivo.map+zip";
 export const KIVO_NOTE_MIME = "application/vnd.kivo.note+zip";
@@ -238,7 +242,7 @@ export function packArchive(pkg: MapPackage, opts: { packageId?: string; now?: D
   const graph = {
     ...rest, attribution: { ...attribution, packageId },
     notes: notes.map(n => ({ ref: n.ref, title: n.title, subjectRef: n.subjectRef, topicName: n.topicName, path: `content/notes/${n.ref}.md` })),
-    // Format 1 files never had these keys; older Kivo reads them as they were.
+    // Format 1 files never had these keys; older Kio reads them as they were.
     ...(v2 ? { assets: assets.map(a => ({ ...a, path: assetPath(a) })), tasks } : {}),
   };
   const provenance = { creator: attribution.creator, source: attribution.source, license: pkg.license, exportedAt: createdAt, packageId, importedFrom: attribution.importedFrom ?? null };

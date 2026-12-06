@@ -1,5 +1,5 @@
 // A note's earlier text, kept before a change rewrites it (bug batch 28 Nov,
-// item 6). Used by Kivo Connect (connect/changes.ts) so an assistant's
+// item 6). Used by Kio Connect (connect/changes.ts) so an assistant's
 // replace or edit can be undone: restore_note_version puts a version back,
 // after saving the current text as a version of its own.
 

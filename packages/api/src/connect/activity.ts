@@ -1,4 +1,4 @@
-// ─── Kivo Connect: what an assistant changed without asking (29 Nov) ─────────
+// ─── Kio Connect: what an assistant changed without asking (29 Nov) ─────────
 // One row per note edit, note delete or restructure an assistant applied with
 // no approval (trust.ts), with how to undo it. No note text. Only this file
 // reads or writes NovaConnectActivity.

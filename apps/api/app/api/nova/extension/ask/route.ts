@@ -48,7 +48,7 @@ async function handlePOST(req: Request): Promise<NextResponse> {
     }
     // The answer's own tokens, returned so the extension can measure a question against a task.
     const usage = { inputTokens: 0, outputTokens: 0, calls: 0 }
-    // The user's own Kivo, when the question is about it (routed so by …/intent): read from the
+    // The user's own Kio, when the question is about it (routed so by …/intent): read from the
     // database through the same search the agent uses, inside this one request. No extra model call.
     const wants = (read.body as { workspace?: unknown; question?: unknown; title?: unknown } | null)
     let workspace: string | null = null

@@ -251,7 +251,7 @@ async function handleUpdate(req: Request) {
     }
 
     // A connected chat with no row yet gets one with its account's companion
-    // (Nova for every Kivo account), before the profile update below could
+    // (Nova for every Kio account), before the profile update below could
     // make it with the schema default, "rex". Existing rows are not touched.
     await ensureLinkedChatRow(chatId.toString());
 
@@ -296,7 +296,7 @@ async function handleUpdate(req: Request) {
         return Response.json({ ok: true });
       }
 
-      // ── Everything below is Rex, which is not part of Kivo ────────────────
+      // ── Everything below is Rex, which is not part of Kio ────────────────
       // Its writes are not counted by the scheduler (Nova only): a Rex chat
       // never makes the five-minute tick read the database. Rex's code below
       // is unchanged and kept only until Rex is removed.

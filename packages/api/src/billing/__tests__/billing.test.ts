@@ -64,7 +64,7 @@ describe("who has Pro", () => {
     expect(access(sub({ planKey: "enterprise" })).plan).toBe("free");
   });
 
-  it("Kivo's trial grants nothing: a running, an ended or a future trial is Free", () => {
+  it("Kio's trial grants nothing: a running, an ended or a future trial is Free", () => {
     expect(access(null, { startedAt: at(-2), endsAt: at(5) })).toEqual({ plan: "free", tier: "free", source: "free", planKey: null, until: null });
     expect(access(null, { startedAt: at(-8), endsAt: at(-1) }).tier).toBe("free");
     expect(access(null, { startedAt: at(1), endsAt: at(8) }).tier).toBe("free");
@@ -93,7 +93,7 @@ const decide = (incoming: ProviderSubscription, stored: { providerSubscriptionId
   decideSync({ incoming, eventType, planKey, stored, now: NOW });
 
 describe("a provider event and the account's row", () => {
-  it("applies a Kivo subscription to the account named as the external customer", () => {
+  it("applies a Kio subscription to the account named as the external customer", () => {
     const d = decide(record());
     expect(d.action).toBe("apply");
     if (d.action === "apply") {
@@ -151,7 +151,7 @@ describe("which plans can be bought", () => {
     if (!bad.ok) expect(bad.missing).toEqual(expect.arrayContaining(["POLAR_SERVER (sandbox or production)", "POLAR_ACCESS_TOKEN", "POLAR_WEBHOOK_SECRET", "POLAR_PRODUCT_PRO_MONTHLY"]));
   });
 
-  it("only Kivo's paid plans with a product; the yearly plan only when switched on", () => {
+  it("only Kio's paid plans with a product; the yearly plan only when switched on", () => {
     const cfg = { products: { pro_monthly: "prod_monthly", pro_annual: "prod_annual" } };
     expect(purchasable("pro_monthly", cfg, env)).toBe(true);
     expect(purchasable("pro_annual", cfg, env)).toBe(false);

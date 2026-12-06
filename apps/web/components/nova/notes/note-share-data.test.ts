@@ -5,7 +5,7 @@ import { test } from 'node:test'
 import { fileLine, parseBlocks } from './note-blocks'
 import { downloadName, extractedSection } from './note-share-data'
 
-test('a file kept with a note is a block of its own; only Kivo file ids, never another address', () => {
+test('a file kept with a note is a block of its own; only Kio file ids, never another address', () => {
   assert.deepEqual(fileLine('[Lecture 4.pdf](kivo-file:cmabc12345xyz)'), { name: 'Lecture 4.pdf', id: 'cmabc12345xyz' })
   assert.equal(fileLine('[x](https://evil.example/a.pdf)'), null)
   assert.equal(fileLine('[x](kivo-file:../../etc)'), null)

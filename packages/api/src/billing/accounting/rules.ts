@@ -174,7 +174,7 @@ export function creditRateVersion(micros = creditMicros()): string {
 // calls cost (the reading, the wording, a Hinglish rewording all settle
 // together under the update's one interaction). The provider cost is still
 // recorded on the entry. Buttons, commands, time pickers and automatic
-// messages call no learner-paid model (first-use wording is Kivo's).
+// messages call no learner-paid model (first-use wording is Kio's).
 // NOVA_CREDIT_MODE=cost puts these back on measured cost.
 // Since 1 Dec the Tutor too (owner): every Tutor answer and every follow-up
 // chip (Simpler, Go deeper, Example, Exam answer, Quiz me) is one credit,

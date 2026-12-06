@@ -53,7 +53,7 @@ test('the paper sources the page names are the ones the importer recognises', ()
   }
 })
 
-test('the hero says Kivo is a learning OS with a second brain, and the extension is no longer called unlisted', () => {
+test('the hero says Kio is a learning OS with a second brain, and the extension is no longer called unlisted', () => {
   const hero = web('components/landing/hero.tsx')
   assert.match(hero, /AI-powered second brain/)
   assert.match(hero, /Your learning OS, <\/span><span[^>]*>with a second brain\./)

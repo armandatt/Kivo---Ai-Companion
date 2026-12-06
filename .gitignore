@@ -44,3 +44,7 @@ yarn-error.log*
 
 # The extension's release ZIP (npm run package --workspace nova-extension)
 apps/extension/release
+
+# Provider dashboard screenshots: they show account details; the repo is public.
+docs/rebrand/evidence/polar-production/
+docs/rebrand/evidence/providers/

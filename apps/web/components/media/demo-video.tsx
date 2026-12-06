@@ -2,7 +2,7 @@
 
 // A product demonstration: a poster that opens a player. Nothing loads until
 // it is opened (preload none, the poster lazy), it never plays by itself, and
-// it carries captions. Shared by pages that show a real recording of Kivo.
+// it carries captions. Shared by pages that show a real recording of Kio.
 // Only ever given a recording of the thing the page is about (founder review
 // #04): a page with no such recording passes none and shows nothing.
 

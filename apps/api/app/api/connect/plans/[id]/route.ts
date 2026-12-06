@@ -1,4 +1,4 @@
-// A change plan an assistant previewed, for the learner to review on Kivo
+// A change plan an assistant previewed, for the learner to review on Kio
 // (/connect/approve?plan=<id>). Only the account it was made for can see,
 // approve or decline it. Approving applies it at once when the plan's
 // changes are kept (approveAndApply, plans.ts), through the same checks as
@@ -27,7 +27,7 @@ const counts = (r: unknown) => (r && typeof r === "object" && "counts" in r ? (r
 
 export async function GET(_req: Request, { params }: Ctx) {
   const user = await sessionUser()
-  if (!user) return fail(401, "unauthenticated", "Sign in to Kivo first.")
+  if (!user) return fail(401, "unauthenticated", "Sign in to Kio first.")
   const id = (await params).id
   const plan = await pendingPlan(user.userId, id)
   if (!plan) return fail(404, "not_found", "There is no such plan for this account.")
@@ -54,7 +54,7 @@ export async function POST(req: Request, { params }: Ctx) {
   const bad = sameSiteProblem(req)
   if (bad) return bad
   const user = await sessionUser()
-  if (!user) return fail(401, "unauthenticated", "Sign in to Kivo first.")
+  if (!user) return fail(401, "unauthenticated", "Sign in to Kio first.")
   const id = (await params).id
   const body = await req.json().catch(() => ({})) as { action?: unknown; notes?: unknown }
   // A whole map's notes (delete_map, 1 Dec): kept and unfiled, or deleted too.
@@ -70,7 +70,7 @@ export async function POST(req: Request, { params }: Ctx) {
   }
 
   const profileId = await profileForAccount(user.userId)
-  if (!profileId) return fail(403, "not_ready", "Finish setting up Kivo first.")
+  if (!profileId) return fail(403, "not_ready", "Finish setting up Kio first.")
   // "Approve and always allow this kind of change" (29 Nov): the kinds this
   // plan holds that trust settings cover, allowed for this assistant from now on.
   if (body.action === "approve_always") {

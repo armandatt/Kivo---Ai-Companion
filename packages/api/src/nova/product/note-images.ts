@@ -51,7 +51,7 @@ export type SavedImage = { id: string; ref: string; width: number; height: numbe
 
 // An image from bytes onto one of the learner's notes. Once per clientKey: the
 // same key again (a retry) gives the image already stored, and `created` says
-// whether this call made it. Used by the web route above and Kivo Connect.
+// whether this call made it. Used by the web route above and Kio Connect.
 export async function saveNoteImageBytes(
   profileId: string,
   input: { noteId: string; bytes: Buffer; clientKey: string; sourceUrl?: string | null; sourceTitle?: string | null; page?: number | null },

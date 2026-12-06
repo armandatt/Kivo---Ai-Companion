@@ -1,4 +1,4 @@
-// The five-minute scheduler is Nova's only. Rex is not part of Kivo: none of
+// The five-minute scheduler is Nova's only. Rex is not part of Kio: none of
 // its jobs (dynamic check-ins, custom reminders, the gym and web-gym jobs)
 // may run in the tick or be predicted by the skip decision. Read from the
 // source, like the other boundary tests, so adding one back fails here.

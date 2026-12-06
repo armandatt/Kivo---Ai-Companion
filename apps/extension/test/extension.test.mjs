@@ -57,7 +57,7 @@ test('no content script, and one worker with two jobs: the picture of an area th
   assert.match(worker, /if \(handleAgentMessage\(message, sender, reply\)\) return true/, 'agent messages go to the agent runtime')
   assert.ok(!worker.match(/executeScript|tabs\.query|tabs\.get|onUpdated|onActivated|alarms|fetch\(/), 'the worker file itself reads no tab and calls no server')
   const runtime = code(src('lib/agent-runtime.js'))
-  assert.match(runtime, /String\(sender\.url \?\? ''\)\.startsWith\(chrome\.runtime\.getURL\(''\)\)/, 'the agent takes messages only from Kivo\'s own pages, never a web page or the overlay')
+  assert.match(runtime, /String\(sender\.url \?\? ''\)\.startsWith\(chrome\.runtime\.getURL\(''\)\)/, 'the agent takes messages only from Kio\'s own pages, never a web page or the overlay')
   assert.ok(!runtime.match(/onUpdated|onActivated|alarms|webNavigation|addListener/), 'it listens for no navigation and no site')
 })
 
@@ -89,7 +89,7 @@ test('a captured area is handed only to its own tab, and not for long', () => {
   assert.equal(freshShot(null, 7, 2000), null)
 })
 
-test('a capture carries the page and the passage, and nothing to file it under: organising happens in Kivo', () => {
+test('a capture carries the page and the passage, and nothing to file it under: organising happens in Kio', () => {
   const capture = buildCapture({ key: 'k-123456789', page, title: ' A page ', text: 'A passage.' })
   assert.deepEqual(capture, { key: 'k-123456789', url: 'https://example.com/a', title: 'A page', text: 'A passage.' })
   assert.equal(buildCapture({ key: 'k', page, fresh: true }).newDraft, true, 'New draft is asked for, never assumed')
@@ -213,7 +213,7 @@ test('every permission is explained in the popup', () => {
   assert.match(popup, /Optional "tabs" \(asked for only if you choose to let Nova follow your tabs\)/)
   assert.match(popup, /Not your other tabs, and not your history/)
   assert.match(popup, /Optional website access is asked for, site by site, when Nova needs a site; you can remove any site under Sites/)
-  assert.match(popup, /Kivo files it under one of your own subjects and topics/)
+  assert.match(popup, /Kio files it under one of your own subjects and topics/)
 })
 
 test('the build refuses an insecure Nova address and writes exactly one', () => {

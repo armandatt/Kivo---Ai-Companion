@@ -68,9 +68,9 @@ test("export reads only, takes only the ticked notes, and the file carries no id
   assert.ok(preview.ok);
   assert.deepEqual(preview.subjects.map(s => [s.name, s.depth]), [["B.Tech CSE", 1], ["Year 3", 2], ["Compiler Design", 3]]);
   assert.equal(preview.topics, 4);
-  const out = await exportMap(A.profileId, { rootSubjectId: root.id, noteIds: [sharedNoteId], license: "cc-by-4.0", credit: "Kivo" });
+  const out = await exportMap(A.profileId, { rootSubjectId: root.id, noteIds: [sharedNoteId], license: "cc-by-4.0", credit: "Kio" });
   assert.ok(out.ok);
-  assert.equal(out.filename, "B.Tech CSE.kivo");
+  assert.equal(out.filename, "B.Tech CSE.kio");
   assert.equal((await loadStudyStructure(A.profileId)).version, before.version, "export changed nothing");
   const files = unzipSync(out.bytes);
   const all = Object.values(files).map(f => new TextDecoder().decode(f)).join("\n");
@@ -82,7 +82,7 @@ test("export reads only, takes only the ticked notes, and the file carries no id
 
 test("import makes an independent copy: new ids, the same nesting, notes filed, provenance kept; the source is untouched", async () => {
   const { A, root, sharedNoteId } = await sourceMap();
-  const file = await exportMap(A.profileId, { rootSubjectId: root.id, noteIds: [sharedNoteId], license: "cc-by-4.0", credit: "Kivo", source: "Kivo curated maps" });
+  const file = await exportMap(A.profileId, { rootSubjectId: root.id, noteIds: [sharedNoteId], license: "cc-by-4.0", credit: "Kio", source: "Kio curated maps" });
   assert.ok(file.ok);
   const B = await learner();
   await edit(B.profileId, [{ op: "add_subject", name: "B.Tech CSE", topics: ["Something of mine"] }]);   // a clash
@@ -114,7 +114,7 @@ test("import makes an independent copy: new ids, the same nesting, notes filed, 
   const about = notes.find(x => x.title.startsWith("About this map"))!;
   assert.equal(about.subjectId, top.id);
   const aboutRow = await prisma.novaNote.findUnique({ where: { id: about.id }, select: { body: true } });
-  assert.match(aboutRow!.body, /Made by: Kivo/); assert.match(aboutRow!.body, /CC BY 4\.0/); assert.match(aboutRow!.body, /1 image the creator's notes named but that could not be carried/);
+  assert.match(aboutRow!.body, /Made by: Kio/); assert.match(aboutRow!.body, /CC BY 4\.0/); assert.match(aboutRow!.body, /1 image the creator's notes named but that could not be carried/);
   assert.equal((await loadStudyStructure(A.profileId)).version, sourceBefore.version, "the source never changes");
   const job = await prisma.novaImportJob.findFirstOrThrow({ where: { profileId: B.profileId } });
   assert.equal(job.status, "complete"); assert.equal(job.pkg, null, "the package is not kept once done");
@@ -341,7 +341,7 @@ test("the whole map exports every top-level subject and imports as independent c
   assert.equal(preview.links, 5);
   const file = await exportMap(A.profileId, { rootSubjectId: "map", title: "2nd year roadmap" });
   assert.ok(file.ok);
-  assert.equal(file.filename, "2nd year roadmap.kivo");
+  assert.equal(file.filename, "2nd year roadmap.kio");
   assert.equal(file.manifest.mapFormat, "kivo.map/2");
 
   const B = await learner();

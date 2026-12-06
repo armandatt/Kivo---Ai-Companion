@@ -1,13 +1,13 @@
-// ─── Kivo Connect: preview, approve, execute ──────────────────────────────────
+// ─── Kio Connect: preview, approve, execute ──────────────────────────────────
 // A bulk, structural or destructive change is never made in one call. The
 // server enforces it, not the assistant's instructions:
 //   1. preview_knowledge_changes checks the changes against the learner's
 //      records, writes nothing, and returns a plan id: an HMAC (server
 //      secret) over the account, the exact changes, the structure version,
 //      the version of every note they touch, and an expiry.
-//   2. A human approves it: on Kivo (/connect/approve?plan=<id>, signed-in
+//   2. A human approves it: on Kio (/connect/approve?plan=<id>, signed-in
 //      learner only), or in the assistant's own confirmation prompt when the
-//      client supports MCP elicitation. Approving on Kivo applies the plan
+//      client supports MCP elicitation. Approving on Kio applies the plan
 //      there and then when the plan carries no note text (approveAndApply),
 //      so the learner never has to go back and say "go ahead"; the assistant
 //      reads the outcome with check_approval. Declining is recorded and the
@@ -79,7 +79,7 @@ export type ExecuteOutcome =
   | { status: "changed"; message: string; preview: PlanPreview };
 
 // confirm: asks the human in the assistant's own UI (MCP elicitation). null
-// when the client cannot ask; then only an approval on Kivo counts.
+// when the client cannot ask; then only an approval on Kio counts.
 export async function execute(
   ctx: { userId: string; grantId: string; profileId: string; clientName: string; origin: string },
   input: { planId: string; expiresAt: string; changes: Change[]; notes?: "keep" | "delete" | null },
@@ -90,7 +90,7 @@ export async function execute(
   if (prior) return { status: "already_executed", report: prior.result };
   const pending = await pendingPlan(ctx.userId, input.planId);
   if (!pending) return { status: "unknown_plan", message: "No preview with that plan id exists for this account. Call preview_knowledge_changes first." };
-  if (pending.declinedAt) return { status: "declined", message: "The learner declined these changes on Kivo. Nothing was done; do not try again unless they ask." };
+  if (pending.declinedAt) return { status: "declined", message: "The learner declined these changes on Kio. Nothing was done; do not try again unless they ask." };
   if (new Date(input.expiresAt).getTime() !== new Date(pending.expiresAt).getTime()) return { status: "unknown_plan", message: "expiresAt does not match the preview. Send exactly what the preview returned." };
   if (new Date(pending.expiresAt) < now) return { status: "expired", message: "That preview has expired. Preview the changes again." };
 
@@ -124,7 +124,7 @@ export async function execute(
   return { status: "executed", report };
 }
 
-// ── The learner's click on Kivo ──────────────────────────────────────────────
+// ── The learner's click on Kio ──────────────────────────────────────────────
 // Approve, and when the plan's changes are kept, apply them now, through the
 // same execute (plan id recomputed from the records as they are now, claimed
 // once). A plan without kept changes is only approved: the assistant runs it.
@@ -159,7 +159,7 @@ export async function approveAndApply(
   switch (out.status) {
     case "executed":         return { status: "applied", report: out.report };
     case "already_executed": return { status: "applied", report: out.report };
-    case "changed":          return { status: "changed", message: "Your Kivo changed after this was proposed, so nothing was done. Ask your assistant to look again." };
+    case "changed":          return { status: "changed", message: "Your Kio changed after this was proposed, so nothing was done. Ask your assistant to look again." };
     default:                 return { status: "failed", message: "message" in out ? out.message : "Nothing was changed." };
   }
 }

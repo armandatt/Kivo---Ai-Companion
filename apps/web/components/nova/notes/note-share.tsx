@@ -1,7 +1,7 @@
 'use client'
 
 // Sharing one note (docs/KIVO_NOTE_FORMAT.md): two choices, said plainly.
-//   Download .kivo  the note itself, editable in Kivo: its text exactly, its
+//   Download .kivo  the note itself, editable in Kio: its text exactly, its
 //                   images and files (packages/api/src/portable/note-package.ts)
 //   Export PDF      to read or print anywhere: links stay clickable, files are
 //                   listed, not inside (portable/note-pdf.ts)
@@ -40,9 +40,9 @@ export function NoteShare({ noteId, title, unsaved }: { noteId: string; title: s
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a'); a.href = url; a.download = saved; a.click()
       window.setTimeout(() => URL.revokeObjectURL(url), 5000)
-      setMessage({ tone: 'ok', text: format === 'pdf' ? `Downloaded ${saved}.` : `Downloaded ${saved}. Whoever opens it in Kivo gets their own editable copy.` })
+      setMessage({ tone: 'ok', text: format === 'pdf' ? `Downloaded ${saved}.` : `Downloaded ${saved}. Whoever opens it in Kio gets their own editable copy.` })
     } catch {
-      setMessage({ tone: 'error', text: 'Could not reach Kivo. Check your connection and try again.' })
+      setMessage({ tone: 'error', text: 'Could not reach Kio. Check your connection and try again.' })
     } finally { setBusy(null) }
   }
 
@@ -57,7 +57,7 @@ export function NoteShare({ noteId, title, unsaved }: { noteId: string; title: s
         <div role="menu" aria-label="Share this note" className="absolute right-0 z-40 mt-1.5 w-[19rem] rounded-xl border border-white/10 bg-background p-1.5 shadow-float">
           <button type="button" role="menuitem" onClick={() => void make('kivo')} disabled={busy !== null} className={item} data-note-share-kivo>
             {busy === 'kivo' ? <Loader2 className="mt-0.5 size-4 shrink-0 animate-spin" /> : <Download className="mt-0.5 size-4 shrink-0 text-keppel-300" />}
-            <span><span className="block text-sm font-medium text-foreground">Download .kivo</span><span className="block text-xs text-foreground/55">Editable in Kivo, with its images and files</span></span>
+            <span><span className="block text-sm font-medium text-foreground">Download .kio</span><span className="block text-xs text-foreground/55">Editable in Kio, with its images and files</span></span>
           </button>
           <button type="button" role="menuitem" onClick={() => void make('pdf')} disabled={busy !== null} className={item} data-note-share-pdf>
             {busy === 'pdf' ? <Loader2 className="mt-0.5 size-4 shrink-0 animate-spin" /> : <FileText className="mt-0.5 size-4 shrink-0 text-sky-300" />}

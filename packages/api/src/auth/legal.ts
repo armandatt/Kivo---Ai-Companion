@@ -12,13 +12,15 @@
 // A version is the date of the text it names. Change the text, change the
 // version, and the date the pages show changes with it.
 
-export const TERMS_VERSION = "2026-12-06";   // prices by country (plans.ts priceEverywhere)
-export const PRIVACY_VERSION = "2026-11-23";
+export const TERMS_VERSION = "2026-12-06";
+export const PRIVACY_VERSION = "2026-12-06";
 // The versions just before these, still accepted while a deploy is under way
 // (the web app and the API deploy separately, so for a few minutes a sign-up
 // page can still show the earlier text). Each is recorded as what was agreed
 // to. Empty this once both are deployed.
-export const PREVIOUS_TERMS_VERSION = "2026-11-23";
+// The pair live before the Kio release (6 Dec 2026): Terms with prices by
+// country, Privacy unchanged since 23 Nov.
+export const PREVIOUS_TERMS_VERSION = "2026-12-06";
 export const PREVIOUS_PRIVACY_VERSION = "2026-11-23";
 
 export interface LegalConsentInput { terms: string; privacy: string }
@@ -53,7 +55,7 @@ export function consentFromToken(token: string | undefined | null): LegalConsent
 // How a consent was given, for the record.
 export type ConsentMethod = "email_signup" | "google_signup";
 
-// The rows Kivo keeps: who, which versions, when, and how. Nothing about the
+// The rows Kio keeps: who, which versions, when, and how. Nothing about the
 // device or the network.
 export function consentRecord(userId: string, consent: LegalConsentInput, at: Date, method: ConsentMethod) {
   return { userId, termsVersion: consent.terms, privacyVersion: consent.privacy, acceptedAt: at, method };

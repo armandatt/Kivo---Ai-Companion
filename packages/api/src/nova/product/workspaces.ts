@@ -651,7 +651,7 @@ export async function deleteResource(platformChatId: string, input: { ref: Pick<
   if (!ensured) return { ok: false, error: "not_found", message: "Finish setting up with Nova first." };
   const { profileId } = ensured;
   const scope = await deletionScope(platformChatId, profileId, input.ref, now, { whole: input.whole, keep: input.keep, notes: input.notes });
-  if (!scope) return { ok: false, error: "not_found", message: "That isn't in your Kivo any more, so there's nothing to delete." };
+  if (!scope) return { ok: false, error: "not_found", message: "That isn't in your Kio any more, so there's nothing to delete." };
   // Unfiled: what is in a subject that goes, and (clearing) in one emptied.
   const unfile = [...scope.removes.subjects.map(s => s.id), ...(scope.clears ?? [])];
   if (scope.fingerprint !== input.fingerprint) return { ok: false, error: "changed", message: "What this would delete changed since it was shown. Nothing was deleted; here is what it would delete now." };
@@ -739,7 +739,7 @@ export async function previewMapDeletion(platformChatId: string, profileId: stri
 // subjects goes too, into the same trash item. All in the delete's one transaction.
 export async function deleteMap(platformChatId: string, profileId: string, target: MapTarget, fingerprint: string, now = new Date(), mode: MapDeleteMode = "delete", notes: NotesChoice = "keep"): Promise<DeleteResult> {
   const ref = await refOfMap(profileId, target);
-  if (!ref) return { ok: false, error: "not_found", message: "That isn't in your Kivo any more, so there's nothing to delete." };
+  if (!ref) return { ok: false, error: "not_found", message: "That isn't in your Kio any more, so there's nothing to delete." };
   let copy: Omit<TrashSnapshot, "workspaces"> | null = null;
   let extra: Pick<TrashSnapshot, "deletedNotes" | "history" | "flowLinks"> = {};
   let unlinked: NonNullable<TrashSnapshot["flowLinks"]> = [];

@@ -1,9 +1,9 @@
 'use client'
 
-// Approving changes an assistant proposed through Kivo Connect. Nothing has
+// Approving changes an assistant proposed through Kio Connect. Nothing has
 // changed yet. Each change is shown by name and place (never an internal
 // id): what it is, where it is now, what it becomes. Approve applies it here
-// and then when Kivo kept the plan's changes (no note text in them); the
+// and then when Kio kept the plan's changes (no note text in them); the
 // learner goes back to the conversation and the assistant reads the result.
 // Decline is recorded and the plan can never run.
 
@@ -93,7 +93,7 @@ function Approve() {
         const b = await r.json()
         if (b.ok) setPlan(b.plan); else setError(b.message ?? 'There is no such plan.')
       })
-      .catch(() => setError("Couldn't reach Kivo. Reload to try again."))
+      .catch(() => setError("Couldn't reach Kio. Reload to try again."))
   }, [id])
 
   async function send(action: 'approve' | 'approve_always' | 'decline') {
@@ -116,7 +116,7 @@ function Approve() {
   const n = items.length
 
   return (
-    <AuthShell title={`${plan.client} wants to change your Kivo`} subtitle={done ? undefined : `${n} change${n === 1 ? '' : 's'}. Nothing has changed yet.`}>
+    <AuthShell title={`${plan.client} wants to change your Kio`} subtitle={done ? undefined : `${n} change${n === 1 ? '' : 's'}. Nothing has changed yet.`}>
       <div className="space-y-4 text-sm text-ink-200">
         <ul className="max-h-96 space-y-2 overflow-y-auto">
           {items.map((it, i) => <ItemRow key={i} item={it.action ? it : { ...it, action: '', kind: '' }} />)}
@@ -144,7 +144,7 @@ function Approve() {
                 ))}
               </fieldset>
             )}
-            {destructive && <AuthError>{asksNotes ? 'This deletes a whole map. It goes to Recently deleted on Kivo for 30 days, and Restore brings everything back.' : 'This deletes something. A deleted note goes to Recently deleted on Kivo for 30 days.'}</AuthError>}
+            {destructive && <AuthError>{asksNotes ? 'This deletes a whole map. It goes to Recently deleted on Kio for 30 days, and Restore brings everything back.' : 'This deletes something. A deleted note goes to Recently deleted on Kio for 30 days.'}</AuthError>}
             {error && <AuthError>{error}</AuthError>}
             <div className="flex gap-2">
               <button type="button" disabled={busy !== null} onClick={() => send('approve')} className={`${authPrimaryButtonClass} flex-1`}>

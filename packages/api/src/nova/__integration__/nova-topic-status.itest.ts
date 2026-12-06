@@ -2,7 +2,7 @@
  * Bug batch 28 Nov, item 7: a topic's status (not_started / in_progress /
  * completed). Set by the learner; starting a session moves not_started to
  * in_progress; time never completes a topic; filing can set it; the map and
- * Kivo Connect read and write it.
+ * Kio Connect read and write it.
  *
  *   NOVA_TEST_DATABASE_URL=postgresql://... npx tsx --test src/nova/__integration__/nova-topic-status.itest.ts
  */

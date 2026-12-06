@@ -2,7 +2,7 @@
 
 // Import and export Knowledge Maps as .kivo files (docs/KIVO_PACKAGES.md).
 // Two pages, two actions (founder review #10): /map/share and /map/import.
-// Import: choose a file → Kivo checks it → preview → Import → open the map.
+// Import: choose a file → Kio checks it → preview → Import → open the map.
 // Export: the whole map or one subject → a name → Download. Everything in it
 // goes in by default (kivo.map/2: notes with their images and files, saved
 // pages, task definitions, what each topic's plan says); what doesn't is said
@@ -84,7 +84,7 @@ export function leftOutLines(x: Excluded): string[] {
 const plural = (n: number, word: string) => `${n.toLocaleString()} ${word}${n === 1 ? '' : 's'}`
 
 async function send(url: string, file: File): Promise<Response> {
-  return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/vnd.kivo.map+zip', 'x-kivo-file-name': encodeURIComponent(file.name.slice(0, 160)) }, body: file })
+  return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/vnd.kio.map+zip', 'x-kivo-file-name': encodeURIComponent(file.name.slice(0, 160)) }, body: file })
 }
 
 /** Where an imported map opens: inside its subject (one root), else the whole map; played as a new map (`arrive=import`). */
@@ -102,8 +102,8 @@ export function PortableMaps({ mode }: { mode: 'share' | 'import' }) {
         <h1 className="mt-3 text-[1.9rem] font-semibold leading-[1.08] tracking-[-0.03em] text-foreground sm:text-[2.2rem]">{share ? 'Share your map' : 'Import a map'}</h1>
         <p className="mt-2 max-w-prose text-sm text-foreground/60">
           {share
-            ? <>Download your map as a <code>.kivo</code> file and send it to your batch. They get their own copy; your progress stays private.</>
-            : <>Open a <code>.kivo</code> file a senior or friend sent you. It becomes your own copy to change as you like.</>}
+            ? <>Download your map as a <code>.kio</code> file and send it to your batch. They get their own copy; your progress stays private.</>
+            : <>Open a <code>.kio</code> file a senior or friend sent you (older <code>.kivo</code> files open too). It becomes your own copy to change as you like.</>}
         </p>
       </header>
       {share ? <ExportSection /> : <ImportSection />}
@@ -131,8 +131,8 @@ export function ImportSection() {
 
   const check = async (f: File) => {
     setFile(f); setPreview(null); setResult(null); setMessage(null); setWrongKind(false)
-    if (!/\.(kio|kivo)$/i.test(f.name)) { setState('error'); setMessage(/\.pdf$/i.test(f.name) ? 'That’s a PDF. Import it as a note from Notes → More → Import a note or PDF.' : 'Choose a .kivo file.'); return }
-    if (f.size > 50_000_000) { setState('error'); setMessage('That file is too large for a Kivo map (50 MB at most).'); return }
+    if (!/\.(kio|kivo)$/i.test(f.name)) { setState('error'); setMessage(/\.pdf$/i.test(f.name) ? 'That’s a PDF. Import it as a note from Notes → More → Import a note or PDF.' : 'Choose a .kio file.'); return }
+    if (f.size > 50_000_000) { setState('error'); setMessage('That file is too large for a Kio map (50 MB at most).'); return }
     setState('checking')
     try {
       const res = await send(`/api/nova/portable/import/preview?tz=${browserZone()}`, f)
@@ -140,7 +140,7 @@ export function ImportSection() {
       const body = await res.json() as Preview | { ok: false; message: string; found?: 'map' | 'note' }
       if (!body.ok) { setState('error'); setMessage(body.message); setWrongKind(body.found === 'note'); return }
       setPreview(body); setState('ready')
-    } catch { setState('error'); setMessage('Could not reach Kivo. Check your connection and try again.') }
+    } catch { setState('error'); setMessage('Could not reach Kio. Check your connection and try again.') }
   }
 
   const router = useRouter()
@@ -210,17 +210,17 @@ export function ImportSection() {
       if (body.ok && body.status === 'complete') { land({ status: 'complete', jobId: body.jobId, rootSubjectId: body.rootSubjectId, rootSubjectIds: body.rootSubjectIds ?? [body.rootSubjectId], counts: body.counts }); return }
       if (body.ok && body.status === 'running') { await follow(body.jobId); return }
       setResult(body); setState('error'); setMessage(body.message)
-    } catch { setState('error'); setMessage('Could not reach Kivo. Try again.') }
+    } catch { setState('error'); setMessage('Could not reach Kio. Try again.') }
   }
 
   return (
     <section aria-labelledby="import-h" className={CARD}>
       <h2 id="import-h" className="flex items-center gap-2 text-base font-semibold text-foreground"><FileUp aria-hidden className="size-4" /> Choose the file</h2>
       <p className="mt-1 text-sm text-foreground/60">You’ll see what’s inside before anything is added.</p>
-      <input ref={input} type="file" accept=".kio,.kivo" className="sr-only" aria-label="Choose a .kivo file" onChange={e => { const f = e.target.files?.[0]; if (f) void check(f); e.target.value = '' }} />
+      <input ref={input} type="file" accept=".kio,.kivo" className="sr-only" aria-label="Choose a .kio file" onChange={e => { const f = e.target.files?.[0]; if (f) void check(f); e.target.value = '' }} />
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <button type="button" onClick={() => input.current?.click()} disabled={state === 'checking' || state === 'importing'} className={BUTTON_QUIET}>
-          <Upload className="size-3.5" /> {file ? 'Choose a different file' : 'Choose a .kivo file'}
+          <Upload className="size-3.5" /> {file ? 'Choose a different file' : 'Choose a .kio file'}
         </button>
         {file && <span className="text-xs text-foreground/55">{file.name} · {(file.size / 1024).toLocaleString(undefined, { maximumFractionDigits: 0 })} KB</span>}
       </div>
@@ -262,14 +262,14 @@ export function ImportSection() {
             ? <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-foreground/75">You’ve already added this map. <Link className="text-keppel-300 underline" href={importedMapHref(preview.job.rootSubjectId)}>Open it</Link>
                 <button type="button" onClick={() => void run('copy')} disabled={state === 'importing'} className="text-foreground/60 underline hover:text-foreground" data-import-copy>Add another copy</button></p>
             : <button type="button" onClick={() => void (preview.job ? retry() : run())} disabled={state === 'importing'} className={BUTTON_PRIMARY}>
-                {state === 'importing' ? <><Loader2 className="size-4 animate-spin" /> {(stage && STAGE_WORDS[stage]) ?? 'Adding to your Kivo…'}</> : preview.job ? 'Finish adding it' : 'Add to my Kivo'}
+                {state === 'importing' ? <><Loader2 className="size-4 animate-spin" /> {(stage && STAGE_WORDS[stage]) ?? 'Adding to your Kio…'}</> : preview.job ? 'Finish adding it' : 'Add to my Kio'}
               </button>}
         </div>
       )}
 
       {state === 'done' && result?.ok && result.status === 'complete' && (
         <div role="status" className="mt-5 rounded-xl border border-keppel-400/30 bg-keppel-400/8 px-4 py-3 text-sm text-foreground/85">
-          <p className="font-medium text-foreground">{result.already ? 'This map is already in your Kivo.' : merged ? 'Your map is updated. Opening it…' : 'Added to your Kivo. Opening it…'}</p>
+          <p className="font-medium text-foreground">{result.already ? 'This map is already in your Kio.' : merged ? 'Your map is updated. Opening it…' : 'Added to your Kio. Opening it…'}</p>
           <p className="mt-1">{[plural(result.counts.subjects, 'subject'), plural(result.counts.topics, 'topic'), plural(result.counts.notes, 'note'),
             result.counts.images ? plural(result.counts.images, 'image') : null, result.counts.files ? plural(result.counts.files, 'file') : null,
             result.counts.links ? `${plural(result.counts.links, 'saved page')}` : null, result.counts.tasks ? plural(result.counts.tasks, 'task') : null].filter(Boolean).join(', ')}. It’s your copy now, so change anything you like.</p>
@@ -284,7 +284,7 @@ export function ImportSection() {
 
 const licenceName = (id: string) => LICENCE_NAMES[id] ?? id
 
-// The same map is already in their Kivo (1 Dec): update it (merge: only what
+// The same map is already in their Kio (1 Dec): update it (merge: only what
 // it lacks is added, nothing of theirs is changed), add a separate copy, or
 // cancel. Never a silent second map.
 function AlreadyHere({ existing, update, busy, stage, merging, onUpdate, onCopy, onCancel }: {
@@ -359,7 +359,7 @@ function ExportSection() {
       const body = await res.json() as ExportPreview | { ok: false; message: string }
       // Everything is in by default: every note ticked.
       if (body.ok) { setPreview(body); setNoteIds(new Set(body.notes.map(n => n.id))) } else setMessage(body.message)
-    } catch { setMessage('Could not reach Kivo. Try again.') }
+    } catch { setMessage('Could not reach Kio. Try again.') }
     setBusy(null)
   }, [subjects, named])
 
@@ -368,7 +368,7 @@ function ExportSection() {
   const started = useRef(false)
   useEffect(() => { if (subjects && tops.length && !started.current) { started.current = true; void load(WHOLE_MAP) } }, [subjects, tops.length, load])
 
-  const fileName = `${name.trim().replace(/\.kivo$/i, '') || preview?.root.name || 'map'}.kivo`
+  const fileName = `${name.trim().replace(/\.(kio|kivo)$/i, '') || preview?.root.name || 'map'}.kio`
   const download = async () => {
     if (!preview) return
     setBusy('exporting'); setMessage(null)
@@ -383,7 +383,7 @@ function ExportSection() {
       const a = document.createElement('a'); a.href = url; a.download = saved; a.click()
       setMessage(null); setDone(saved)
       window.setTimeout(() => URL.revokeObjectURL(url), 5000)
-    } catch { setMessage('Could not reach Kivo. Try again.') }
+    } catch { setMessage('Could not reach Kio. Try again.') }
     setBusy(null)
   }
 
@@ -434,7 +434,7 @@ function ExportSection() {
             <span className="mt-1 flex items-center rounded-xl border border-white/10 bg-background focus-within:border-keppel-400/60">
               <input id="export-name" value={name} onChange={e => { setName(e.target.value); setNamed(true) }} maxLength={80} placeholder="e.g. 1st year knowledge roadmap"
                 className="min-w-0 flex-1 bg-transparent px-3 py-2 text-sm text-foreground outline-none" data-export-name />
-              <span className="pr-3 text-sm text-foreground/45">.kivo</span>
+              <span className="pr-3 text-sm text-foreground/45">.kio</span>
             </span>
             <span className="mt-1 block text-[11px] text-foreground/45">This is also the map’s name when someone opens it.</span>
           </label>
@@ -462,7 +462,7 @@ function ExportSection() {
                       ))}
                     </ul>
                   )}
-                  <p className="mt-1 text-[11px] text-foreground/45">Every note on this part of your map is included, with its images and files. Kivo has no private-note setting, so untick anything you’d rather keep to yourself.</p>
+                  <p className="mt-1 text-[11px] text-foreground/45">Every note on this part of your map is included, with its images and files. Kio has no private-note setting, so untick anything you’d rather keep to yourself.</p>
                 </fieldset>
                 {preview.links > 0 && (
                   <label className="flex items-center gap-2 text-sm text-foreground/80"><input type="checkbox" checked={links} onChange={e => setLinks(e.target.checked)} data-export-links /> Include my {plural(preview.links, 'saved link')}</label>

@@ -1,4 +1,4 @@
-// ─── Kivo Connect: one authorization request, checked ─────────────────────────
+// ─── Kio Connect: one authorization request, checked ─────────────────────────
 // The parameters an assistant sends to /connect/authorize (OAuth 2.1, PKCE).
 // Until client_id and redirect_uri are known good, nothing is ever sent to the
 // redirect address: the page shows the error itself. After that, errors go
@@ -28,12 +28,12 @@ export const STATE_MAX = 2_048;
 
 export async function checkAuthorize(p: AuthorizeParams, mcpUrl: string, issuer: string): Promise<AuthorizeCheck> {
   const client = await findClient(p.client_id);
-  if (!client) return { ok: false, show: "This assistant is not registered with Kivo. Start connecting again from the assistant." };
+  if (!client) return { ok: false, show: "This assistant is not registered with Kio. Start connecting again from the assistant." };
   if (typeof p.redirect_uri !== "string" || !client.redirectUris.includes(p.redirect_uri)) return { ok: false, show: "The address this assistant asked to return to is not one it registered. Nothing was shared." };
   // The client's own value, returned as given. OpenAI's is about 900 characters
   // (a signed relay token); one it cannot have back unchanged is refused here,
   // never silently dropped, or the client cannot match the reply (14 Nov).
-  if (p.state !== undefined && p.state !== null && (typeof p.state !== "string" || p.state.length > STATE_MAX)) return { ok: false, show: "The assistant sent a sign-in request Kivo cannot answer (its state is too long). Nothing was shared." };
+  if (p.state !== undefined && p.state !== null && (typeof p.state !== "string" || p.state.length > STATE_MAX)) return { ok: false, show: "The assistant sent a sign-in request Kio cannot answer (its state is too long). Nothing was shared." };
   const state = typeof p.state === "string" && p.state ? p.state : null;
   const back = (error: string, description: string): AuthorizeCheck => ({ ok: false, redirect: redirectWith(p.redirect_uri as string, { error, error_description: description, state, iss: issuer }), error, description });
   if (p.response_type !== "code") return back("unsupported_response_type", "Only response_type=code is supported.");

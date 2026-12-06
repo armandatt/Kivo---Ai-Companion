@@ -1,4 +1,4 @@
-// ─── Everything Kivo knows that should shape the learner's day (item 12) ────
+// ─── Everything Kio knows that should shape the learner's day (item 12) ────
 // For "Propose a plan" and the plan Nova prepares at check-in: the learner as
 // their own record has them, as plain fact lines for the planning model. Each
 // line is read from a table they wrote to (or Nova recorded for them); none is

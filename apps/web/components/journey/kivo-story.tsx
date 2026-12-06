@@ -22,7 +22,7 @@ export function KivoStory({ story, loading }: Props) {
         </div>
         <div className="flex-1">
           <p className="text-[11px] font-semibold text-white/30 uppercase tracking-wider mb-3">
-            Kivo&apos;s Story
+            Kio&apos;s Story
           </p>
           <div className="space-y-2">
             {story.lines.map((line, i) => (

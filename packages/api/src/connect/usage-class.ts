@@ -1,4 +1,4 @@
-// ─── Kivo Connect tools for usage accounting: read or write ──────────────────
+// ─── Kio Connect tools for usage accounting: read or write ──────────────────
 // Every MCP tool, classed by what its handler does on the server (checked
 // against tools.ts, 2026-11-22), not by its name or its `kind` hint:
 //   read    reads the learner's records and writes nothing a learner owns
@@ -70,7 +70,7 @@ export const MCP_TOOL_CLASS: Record<string, ToolClass> = {
   unfile_saved_page:         { kind: "write", why: "unfiles a saved page" },
   capture_knowledge:         { kind: "write", why: "creates/appends notes; preview stores a plan", items: a => Math.max(1, len(a.items)) },
   // Its description says it writes nothing to the learner's records, but it
-  // stores a pending plan that Approve on Kivo applies (connect/plans.ts
+  // stores a pending plan that Approve on Kio applies (connect/plans.ts
   // approveAndApply): allowing it as a read would let read-only mode change
   // knowledge.
   preview_knowledge_changes: { kind: "write", why: "stores a plan the learner's Approve applies", items: a => Math.max(1, len(a.changes)) },

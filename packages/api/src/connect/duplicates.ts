@@ -1,6 +1,6 @@
 // ─── Possible duplicate maps, for one learner (2 Dec) ────────────────────────
 // Read-only: nova/product/map-identity.ts duplicateGroups (the same rules as
-// the production dry run), with "built via <assistant>" filled in from Kivo
+// the production dry run), with "built via <assistant>" filled in from Kio
 // Connect's audit. Used by find_duplicate_maps; it never deletes anything.
 
 import { duplicateGroups, type DuplicateGroup } from "../nova/product/map-identity";

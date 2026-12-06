@@ -1,8 +1,8 @@
-// ─── Kivo Connect: deleting whole maps, with one approval (1 Dec) ─────────────
+// ─── Kio Connect: deleting whole maps, with one approval (1 Dec) ─────────────
 // delete_subject and delete_map (tools.ts) become delete_map changes, up to
 // MAP_DELETIONS_MAX in one plan, each a subject (with every subject inside
 // it) or a workspace's map. The plan is previewed with the whole tree in
-// words, approved once on Kivo (where the learner also chooses what happens
+// words, approved once on Kio (where the learner also chooses what happens
 // to notes: kept and unfiled, or deleted too), then each map is deleted by
 // the Knowledge Map's own cascade (workspaces.ts deleteMap): one Recently
 // deleted item per map, restorable for 30 days with everything in it.
@@ -60,7 +60,7 @@ export async function previewMapDeletionChange(profileId: string, c: MapDeletion
   const target = targetOf(c);
   if (!target) return { ok: false, message: "Name one subject (subjectId) or one workspace (workspaceId) to delete." };
   const chat = await chatOf(profileId);
-  if (!chat) return { ok: false, message: "This account has no Kivo study space yet." };
+  if (!chat) return { ok: false, message: "This account has no Kio study space yet." };
   const scope = await previewMapDeletion(chat, profileId, target, modeOf(c), notesChoiceOf(c));
   return scope ? { ok: true, scope } : { ok: false, message: "That subject or workspace isn't one of the learner's (or is gone already)." };
 }
@@ -78,7 +78,7 @@ export async function applyMapDeletionChange(profileId: string, c: MapDeletionCh
 }
 
 // ── Telling maps apart (2 Dec): nova/product/map-identity.ts, plus "built
-// via <assistant>" from Kivo Connect's own audit for a subject made by hand.
+// via <assistant>" from Kio Connect's own audit for a subject made by hand.
 export type { MapIdentity } from "../nova/product/map-identity";
 
 export async function identifyMaps(profileId: string, subjectIds: string[], opts: { userId?: string | null; timeZone?: string } = {}): Promise<Map<string, MapIdentity>> {

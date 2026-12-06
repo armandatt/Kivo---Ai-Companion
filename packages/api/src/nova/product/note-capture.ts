@@ -55,7 +55,7 @@ export function noteCaptureFragment(c: { url?: string | null; title?: string; te
   return `#${p.toString()}`;
 }
 
-// The bookmark's address for a Kivo web app at `origin`: it opens the
+// The bookmark's address for a Kio web app at `origin`: it opens the
 // capture page with the tab's address, title and selected text. It works in
 // any browser that runs bookmarklets, Safari on iPad and iPhone included.
 // null: not an origin a bookmarklet should be made for.
@@ -97,7 +97,7 @@ export function captureBody(c: NoteCapture, day: string): string {
   // A compact link, not the raw address: the reader draws [words](address) as
   // the words (note-blocks sourceOf still finds it, to open the page beside).
   if (c.url) lines.push(`Source: [${linkWords(c.title) || siteOf(c.url) || "View source"}](${linkTarget(c.url)})`);
-  const how = c.via === "extension" ? "with the Nova extension" : c.via === "bookmarklet" ? "with the Kivo bookmarklet" : "by pasting";
+  const how = c.via === "extension" ? "with the Nova extension" : c.via === "bookmarklet" ? "with the Kio bookmarklet" : "by pasting";
   lines.push(`Captured ${day}${c.url ? ` from ${siteOf(c.url)}` : ""} ${how}.`);
   if (c.text) lines.push("", "> [!quote] From the source", quote(c.text));
   else lines.push("", "Only the page's address and title were captured. Select a passage before capturing to bring its text.");
@@ -119,7 +119,7 @@ export function importBody(f: ImportedFile, day: string): string {
   const facts = [t.pages ? `${t.pages} page${t.pages === 1 ? "" : "s"}` : null, quality, t.illegible ? `${t.illegible} place${t.illegible === 1 ? "" : "s"} marked [illegible]` : null].filter(Boolean).join(" · ");
   const head = [
     `> [!note] Transcribed by Nova from ${oneLine(f.fileName)} on ${day}`,
-    `> ${facts}. This is Nova's reading of the file, not the file: check it against your original, especially handwriting, diagrams and equations. Kivo does not keep the file.`,
+    `> ${facts}. This is Nova's reading of the file, not the file: check it against your original, especially handwriting, diagrams and equations. Kio does not keep the file.`,
   ];
   if (!t.complete) head.push("", "> [!warning] Incomplete", "> The transcription stops before the end of the file. Import the rest separately, or add it by hand.");
   return `${head.join("\n")}\n\n${text}`;
@@ -139,7 +139,7 @@ export function appendToBody(existing: string, addition: string, day: string): s
 // note's own source (note-blocks.ts sourceOf), which this does not change.
 export function selectionSection(s: { title: string; url: string | null; text: string; day: string; via: NoteCapture["via"] }): string {
   const title = oneLine(s.title).slice(0, 120);
-  const how = s.via === "extension" ? "with the Nova extension" : s.via === "bookmarklet" ? "with the Kivo bookmarklet" : "from your saved pages";
+  const how = s.via === "extension" ? "with the Nova extension" : s.via === "bookmarklet" ? "with the Kio bookmarklet" : "from your saved pages";
   // The source once, as a heading and one compact line (capture-draft-rules),
   // never "Source:" (that names the note's own source, note-blocks sourceOf).
   return [

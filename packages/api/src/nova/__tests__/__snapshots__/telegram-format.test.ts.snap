@@ -40,7 +40,7 @@ exports[`Markdown as Telegram HTML converts: maths 1`] = `
 exports[`Markdown as Telegram HTML converts: mermaid 1`] = `
 "The handshake takes three messages.
 
-<i>📊 A diagram goes with this: <a href="https://www.thekivo.in/notes">see it on Kivo</a>.</i>
+<i>📊 A diagram goes with this: <a href="https://www.thekivo.in/notes">see it on Kio</a>.</i>
 
 Then data flows."
 `;
@@ -71,7 +71,7 @@ exports[`Markdown as Telegram HTML converts: partial_math 1`] = `
 exports[`Markdown as Telegram HTML converts: partial_mermaid 1`] = `
 "Steps:
 
-<i>📊 A diagram goes with this: <a href="https://www.thekivo.in/notes">see it on Kivo</a>.</i>"
+<i>📊 A diagram goes with this: <a href="https://www.thekivo.in/notes">see it on Kio</a>.</i>"
 `;
 
 exports[`Markdown as Telegram HTML converts: partial_table 1`] = `

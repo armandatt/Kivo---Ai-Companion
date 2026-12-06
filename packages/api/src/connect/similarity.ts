@@ -1,5 +1,5 @@
-// ─── Kivo Connect: how alike two pieces of knowledge are (pure) ───────────────
-// Word overlap, not meaning. Kivo has no embeddings or full-text index, so
+// ─── Kio Connect: how alike two pieces of knowledge are (pure) ───────────────
+// Word overlap, not meaning. Kio has no embeddings or full-text index, so
 // this is keyword comparison and is reported as such ("basis": "keyword").
 // It sorts what an assistant proposes to save against what the learner has:
 //   exact_duplicate  the text is already in the note

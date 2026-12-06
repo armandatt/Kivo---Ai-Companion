@@ -148,7 +148,7 @@ export function NotesDemo() {
 
   return (
     <div ref={s.ref} className="space-y-4">
-      <AppWindow label="Kivo · Notes" className="h-[50rem] md:h-[38rem]">
+      <AppWindow label="Kio · Notes" className="h-[50rem] md:h-[38rem]">
         <div className="grid h-full md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
           <div className="min-h-0 border-white/6 max-md:h-[24rem] max-md:border-b md:border-r">{note}</div>
           <section className="flex min-h-0 flex-col bg-white/[0.015]" aria-label="Nova beside the note">
@@ -200,7 +200,7 @@ export function PaperDemo() {
   const find = () => { if (url.trim().replace('http://', 'https://').startsWith('https://arxiv.org/abs/1706.03762')) { setOther(false); setStep('found') } else setOther(true) }
 
   return (
-    <AppWindow label="Kivo · Notes · Import a research paper" className="min-h-[22rem]">
+    <AppWindow label="Kio · Notes · Import a research paper" className="min-h-[22rem]">
       <div className="space-y-4 px-5 py-5" aria-live="polite">
         {step !== 'imported' && (
           <form onSubmit={e => { e.preventDefault(); find() }} className="flex flex-col gap-2 sm:flex-row">
@@ -211,7 +211,7 @@ export function PaperDemo() {
             <button type="submit" className="inline-flex h-10 items-center justify-center rounded-xl bg-action px-4 text-sm font-semibold text-action-foreground hover:bg-action-hover" data-paper-demo-find>Find the paper</button>
           </form>
         )}
-        {other && <p className="text-xs text-amber-200">This preview only has the sample paper. In Kivo, any arXiv, DOI, Semantic Scholar, OpenReview, PubMed or PubMed Central link, or a PDF link, works.</p>}
+        {other && <p className="text-xs text-amber-200">This preview only has the sample paper. In Kio, any arXiv, DOI, Semantic Scholar, OpenReview, PubMed or PubMed Central link, or a PDF link, works.</p>}
         {step === 'found' && (
           <motion.div initial={reduced ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="rounded-2xl border border-white/8 bg-card/60 p-4">
             <p className="font-serif text-lg font-semibold text-foreground">Attention Is All You Need</p>

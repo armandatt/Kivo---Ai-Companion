@@ -91,7 +91,7 @@ export function PipFace({ view, elapsed, busy, saved, onCommand, onEnded }: { vi
       <div>
         <span className="mx-auto grid size-12 place-items-center rounded-full bg-[var(--focus-run,#5fe0bd)]/15 text-[var(--focus-run,#5fe0bd)]"><Check className="size-6" /></span>
         <p className="mt-3 text-base font-semibold text-foreground">{saved ? `Saved · ${saved.minutes} min` : 'Session ended'}</p>
-        <p className="mt-1 text-xs text-foreground/55">{saved ? `${saved.what}. Say what it was on in Kivo.` : 'Nothing is running.'}</p>
+        <p className="mt-1 text-xs text-foreground/55">{saved ? `${saved.what}. Say what it was on in Kio.` : 'Nothing is running.'}</p>
       </div>
     </div>
   )
@@ -188,7 +188,7 @@ export function FocusDock() {
     if (api.window) { api.window.focus(); return }
     void api.requestWindow({ width: 360, height: 214 }).then(w => {
       copyStyles(w)
-      w.document.title = 'Kivo focus'
+      w.document.title = 'Kio focus'
       w.addEventListener('pagehide', () => setPip(null))
       setPip(w)
     }).catch(() => {})

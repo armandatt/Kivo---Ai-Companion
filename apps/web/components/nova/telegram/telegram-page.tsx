@@ -108,7 +108,7 @@ function PhonePreview({ page }: { page: NovaTelegramPage }) {
         <div className="flex items-center gap-2 border-b border-[#ffffff14] px-2 pb-2.5">
           <div className="flex size-8 items-center justify-center rounded-full bg-keppel-400 text-xs font-bold text-keppel-950">N</div>
           <div className="leading-tight">
-            <p className="text-sm font-semibold text-[#ffffff]">Nova · Kivo</p>
+            <p className="text-sm font-semibold text-[#ffffff]">Nova · Kio</p>
             <p className="text-[11px] text-keppel-300">bot</p>
           </div>
         </div>
@@ -203,7 +203,7 @@ export function TelegramPage() {
             <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-keppel-600 dark:text-keppel-300"><Send className="size-4" /> Nova on Telegram</p>
             <h1 className="mt-4 text-3xl font-semibold tracking-tight sm:text-4xl">Your plan, where you already are.</h1>
             <p className="mt-3 max-w-lg text-base leading-relaxed text-foreground/65">
-              Each block of your plan arrives at its time with one tap to start. Snooze it, skip it or pause the day. Your Focus timer, plan and progress stay in sync with Kivo.
+              Each block of your plan arrives at its time with one tap to start. Snooze it, skip it or pause the day. Your Focus timer, plan and progress stay in sync with Kio.
             </p>
             <div className="mt-5 flex flex-wrap gap-2">
               <span className={chip}>

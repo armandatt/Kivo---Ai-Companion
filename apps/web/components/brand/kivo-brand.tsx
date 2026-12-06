@@ -1,5 +1,5 @@
-// ─── Kivo's identity ──────────────────────────────────────────────────────────
-// The orbit mark and the "Kivo" wordmark, the same on the landing page, the
+// ─── Kio's identity ──────────────────────────────────────────────────────────
+// The orbit mark and the "Kio" wordmark, the same on the landing page, the
 // sign-in pages and the app. The mark is a centre (the learner), two arcs of
 // an orbit (what they are working through) and a small body on it (the next
 // step): a white tile with dark ink, or the bare mark in the surrounding text
@@ -36,7 +36,7 @@ type MarkProps = {
   size?: number
   className?: string
   style?: CSSProperties
-  /** Set when the mark is the only thing naming Kivo; otherwise it is decoration. */
+  /** Set when the mark is the only thing naming Kio; otherwise it is decoration. */
   title?: string
 }
 
@@ -80,15 +80,15 @@ export function KivoTile({ size = 32, className, style, title }: MarkProps) {
   )
 }
 
-/** "Kivo" in the app's face. Height is the size of the type; the width follows the word. */
-export function KivoWordmark({ height = 20, className, style, title = 'Kivo' }: { height?: number; node?: string } & Omit<MarkProps, 'size'>) {
+/** "Kio" in the app's face. Height is the size of the type; the width follows the word. */
+export function KivoWordmark({ height = 20, className, style, title = 'Kio' }: { height?: number; node?: string } & Omit<MarkProps, 'size'>) {
   return (
     <span
       className={className}
       style={{ fontSize: height, fontWeight: 600, letterSpacing: '-0.02em', lineHeight: 1, ...style }}
-      aria-label={title === 'Kivo' ? undefined : title}
+      aria-label={title === 'Kio' ? undefined : title}
     >
-      Kivo
+      Kio
     </span>
   )
 }

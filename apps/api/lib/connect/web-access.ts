@@ -1,6 +1,6 @@
-// The signed-in learner's own requests about Kivo Connect (the consent page,
+// The signed-in learner's own requests about Kio Connect (the consent page,
 // connected assistants, approving a plan): the session cookie, and a POST
-// only from Kivo's own pages. Never answered cross-origin.
+// only from Kio's own pages. Never answered cross-origin.
 
 import { NextResponse } from "next/server"
 //@ts-ignore

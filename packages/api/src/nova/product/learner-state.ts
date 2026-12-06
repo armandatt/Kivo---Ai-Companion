@@ -1,6 +1,6 @@
 // ─── What Nova may know about the learner's own record (1 Dec, planner v2) ──
 // Typed, read-only, per-account reads: the "tools" Nova's planner and chat
-// use, and the ones Kivo Connect mirrors. Every one takes the profile the
+// use, and the ones Kio Connect mirrors. Every one takes the profile the
 // caller resolved from its own session or token, and every query is scoped by
 // it in code (never by a prompt, never by an id from the request). Small
 // default limits and compact rows, so a whole set fits a turn many times over

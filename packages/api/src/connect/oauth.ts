@@ -1,4 +1,4 @@
-// ─── Kivo Connect: clients, approvals and tokens ──────────────────────────────
+// ─── Kio Connect: clients, approvals and tokens ──────────────────────────────
 // The only reader and writer of NovaConnectClient and NovaConnectGrant.
 // Codes and tokens are random, shown once, and stored as SHA-256. Single use
 // comes from guarded writes (updateMany on the hash and the row's state),

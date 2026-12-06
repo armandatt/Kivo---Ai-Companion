@@ -1,0 +1,17 @@
+{
+  "getMe": {
+    "username": "kevo_companion_bot",
+    "first_name": "Kevo AI Companion",
+    "can_join_groups": true
+  },
+  "getMyName": {
+    "name": "Kevo AI Companion"
+  },
+  "getMyDescription": {
+    "description": ""
+  },
+  "getMyShortDescription": {
+    "short_description": ""
+  },
+  "getMyCommands": []
+}

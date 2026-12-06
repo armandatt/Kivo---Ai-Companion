@@ -1,6 +1,6 @@
 'use client'
 
-// The one place to choose where something is filed in Kivo: Drafts (a
+// The one place to choose where something is filed in Kio: Drafts (a
 // passage, a new note), paper import, Save a link and Notes all use this
 // picker; the extension's Capture follows the same steps (apps/extension
 // lib/places.js).
@@ -10,7 +10,7 @@
 //   2. Every name is shown in full (it wraps; nothing is cut to "…"), and a
 //      search result shows its whole path, so two "Introduction" topics in
 //      different subjects never look the same.
-//   3. Kivo's own suggestion, when there is one, is chosen to start with and
+//   3. Kio's own suggestion, when there is one, is chosen to start with and
 //      marked as such; whatever the user picks replaces it and stays.
 //   4. Only existing subjects and topics can be chosen. A new topic is made
 //      only by the explicit "Create new topic …" row, in the subject being
@@ -36,7 +36,7 @@ export function DestinationPicker({ subjects, value, onChange, onSubjectsChanged
   onChange: (d: Destination) => void
   // The subjects again, after a topic was made.
   onSubjectsChanged: () => Promise<NoteSubjectOption[] | null>
-  // Kivo's own filing suggestion, shown first and marked (the caller starts `value` on it).
+  // Kio's own filing suggestion, shown first and marked (the caller starts `value` on it).
   suggestion?: Destination | null
   allowNone?: boolean
 }) {
@@ -68,7 +68,7 @@ export function DestinationPicker({ subjects, value, onChange, onSubjectsChanged
     }
     const out: Row[] = []
     if (at === null) {
-      if (suggestion && byKey.has(suggestion.key)) out.push({ kind: 'dest', dest: suggestion, note: 'Kivo’s suggestion', showPath: true })
+      if (suggestion && byKey.has(suggestion.key)) out.push({ kind: 'dest', dest: suggestion, note: 'Kio’s suggestion', showPath: true })
       if (allowNone) out.push({ kind: 'dest', dest: NO_SUBJECT, showPath: false })
     } else {
       const here = byKey.get(at)
@@ -107,7 +107,7 @@ export function DestinationPicker({ subjects, value, onChange, onSubjectsChanged
       <div className="mb-1.5 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 text-xs text-foreground/60">
         <span>Save to</span>
         <span className="min-w-0 break-words font-medium text-foreground" data-destination-chosen>{destinationLabel(value)}</span>
-        {chosenIsSuggestion && <span className="inline-flex items-center gap-1 rounded-full border border-nova/30 px-1.5 py-px text-[10.5px] text-nova-ink" data-destination-suggested><Sparkles className="size-3" aria-hidden /> Kivo’s suggestion</span>}
+        {chosenIsSuggestion && <span className="inline-flex items-center gap-1 rounded-full border border-nova/30 px-1.5 py-px text-[10.5px] text-nova-ink" data-destination-suggested><Sparkles className="size-3" aria-hidden /> Kio’s suggestion</span>}
       </div>
       <div className="rounded-xl border border-white/10">
         <div className="flex items-center gap-2 border-b border-white/8 px-3">
@@ -164,7 +164,7 @@ export function DestinationPicker({ subjects, value, onChange, onSubjectsChanged
               <li key={`${d.key}-${row.note ?? ''}`} id={`${listId}-${i}`} data-row={i} role="option" aria-selected={chosen} onMouseMove={() => setActive(i)}
                 className={`flex items-start gap-1 rounded-lg text-sm ${i === current ? 'bg-white/7' : ''}`} data-destination={d.key}>
                 <button type="button" onClick={() => pick(row)} title={destinationLabel(d)} className="flex min-w-0 flex-1 items-start gap-2 px-2.5 py-1.5 text-left">
-                  {row.note === 'Kivo’s suggestion' ? <Sparkles className="mt-0.5 size-3.5 shrink-0 text-nova-ink" aria-hidden /> : <Icon className="mt-0.5 size-3.5 shrink-0 text-subtle" aria-hidden />}
+                  {row.note === 'Kio’s suggestion' ? <Sparkles className="mt-0.5 size-3.5 shrink-0 text-nova-ink" aria-hidden /> : <Icon className="mt-0.5 size-3.5 shrink-0 text-subtle" aria-hidden />}
                   <span className="min-w-0 flex-1 break-words">
                     {row.showPath && d.path.length > 1 && <span className="text-subtle">{d.path.slice(0, -1).join(' › ')} › </span>}
                     <span className="text-foreground">{name}</span>

@@ -37,7 +37,7 @@ describe("a note as a PDF", () => {
     expect(out.pages).toBeGreaterThan(1);
     expect((raw.match(/\/Type \/Page\b/g) ?? []).length).toBe(out.pages);
     expect(raw).toContain("/URI (https://example.com/paper)");
-    // An image from another site is never fetched or drawn: as in Kivo's own view, its words are a link.
+    // An image from another site is never fetched or drawn: as in Kio's own view, its words are a link.
     expect(raw).toContain("/URI (https://evil.example/x.png)");
     expect(out.imagesDrawn).toBe(1);
     expect(out.imagesNamed).toBe(1);                              // the WebP: named, kept in the .kivo

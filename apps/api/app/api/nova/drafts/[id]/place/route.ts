@@ -7,7 +7,7 @@ import { PLACE_STATUS, readPlaceBody } from "../../../../../../lib/nova/place-bo
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
 
-// POST /api/nova/drafts/[id]/place { itemId }                       Kivo's placement for a passage (once)
+// POST /api/nova/drafts/[id]/place { itemId }                       Kio's placement for a passage (once)
 // PUT  /api/nova/drafts/[id]/place { itemId, subjectId|null, topicId|null }   the learner's own choice
 // The same service as the extension's (product/knowledge-placement.ts).
 type Ctx = { params: Promise<{ id: string }> }
@@ -28,7 +28,7 @@ async function handle(req: Request, ctx: Ctx, choose: boolean) {
     return NextResponse.json(result, { status: result.ok ? 200 : PLACE_STATUS[result.error] ?? 400, headers: { "cache-control": "no-store" } })
   } catch (err) {
     console.error("[nova/drafts/id/place]", err)
-    return fail(500, "failed", "Kivo couldn't place that just now.")
+    return fail(500, "failed", "Kio couldn't place that just now.")
   }
 }
 

@@ -1,4 +1,4 @@
-// ─── Kivo's plans ─────────────────────────────────────────────────────────────
+// ─── Kio's plans ─────────────────────────────────────────────────────────────
 // What each plan is called, costs and includes, in one place: the landing
 // page's pricing, the account's billing page and checkout all read it, so
 // none of them can say something the others do not.
@@ -28,7 +28,7 @@ export interface PlanDefinition {
   // same in both. Never a conversion: each is a price set on its own.
   prices:      Partial<Record<Currency, number>>;
   interval:    BillingInterval | null;
-  // Free days before paying. 0 on every plan: Kivo offers no free trial.
+  // Free days before paying. 0 on every plan: Kio offers no free trial.
   trialDays:   number;
   enabled:     boolean;
   tagline:     string;
@@ -63,7 +63,7 @@ export const PLANS: Record<PlanKey, PlanDefinition> = {
   plus_monthly: {
     key: "plus_monthly", name: "Plus", tier: "plus", priceMinor: 29_900, currency: "INR", prices: { INR: 29_900, USD: 500 }, interval: "month", trialDays: 0,
     get enabled() { return process.env.NEXT_PUBLIC_BILLING_PLUS_ENABLED === "true" || process.env.BILLING_PLUS_ENABLED === "true"; },
-    tagline: "For using Kivo regularly, with more Nova and browser-agent capacity.",
+    tagline: "For using Kio regularly, with more Nova and browser-agent capacity.",
     features: [
       "Everything in Free",
       "1,000 Nova credits a month",

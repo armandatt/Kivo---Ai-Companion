@@ -1,6 +1,6 @@
-# Kivo Connect: conversation curation (`capture_knowledge`)
+# Kio Connect: conversation curation (`capture_knowledge`)
 
-**Who does what.** An MCP server cannot read a ChatGPT or Claude conversation. The assistant, which can, extracts the items and sends them; Kivo compares, decides, writes and verifies. Kivo adds no model of its own.
+**Who does what.** An MCP server cannot read a ChatGPT or Claude conversation. The assistant, which can, extracts the items and sends them; Kio compares, decides, writes and verifies. Kio adds no model of its own.
 
 ## Input
 

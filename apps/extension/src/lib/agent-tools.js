@@ -18,7 +18,7 @@
 //             learner's OK (needsConfirmation): submitting a form, signing
 //             in, buying, paying, posting, sending, deleting, downloading,
 //             changing security or privacy settings, and putting text from
-//             their Kivo notes into a website.
+//             their Kio notes into a website.
 //   verified  an action is not assumed to have worked: a page must finish
 //             loading at an http(s) address; a field must show what was
 //             typed; a box must be checked; a click must change something or
@@ -97,7 +97,7 @@ const hasWord = (label, words) => words.some(w => label === w || label.startsWit
 
 /**
  * Why an action on this element needs the learner's say-so, null when it
- * does not, or 'never' when Kivo never does it.
+ * does not, or 'never' when Kio never does it.
  * @param {object} target inspectTarget's answer
  * @param {'click'|'fill'|'select'|'check'|'press'} action
  * @param {{ key?: string, checked?: boolean }} args
@@ -135,7 +135,7 @@ export function quoteOnPage(quote, pageText) {
 
 /**
  * Whether text the agent would put into a site carries the learner's own
- * Kivo material (a note or search result read in this task): any 60
+ * Kio material (a note or search result read in this task): any 60
  * characters of it, word for word. Then it waits for the learner, whatever
  * the page said.
  */
@@ -245,7 +245,7 @@ export function createBrowserTools({ chrome, windowId, startTab = null, restore 
     const known = url || tabs.get(tabId)?.url || ''
     if (known && !known.startsWith('http:') && !known.startsWith('https:')) return { ok: false, result: 'This tab is a new tab or a browser page, with nothing on it to read. Open the site the task needs (open with its address) or search for it.' }
     if (accessDenied(err?.message) && allowedUrl(url).ok) return askAccess(url)
-    return { ok: false, result: 'Kivo is not allowed to read that page (the browser or the site blocks it).' }
+    return { ok: false, result: 'Kio is not allowed to read that page (the browser or the site blocks it).' }
   }
 
   async function look(tabId, partNumber = 1) {
@@ -253,7 +253,7 @@ export function createBrowserTools({ chrome, windowId, startTab = null, restore 
     let raw
     try { raw = await run(tabId, observePage, [{ textMax: 80_000, elements: 90 }]) } catch (err) { return failure(err, tabId) }
     if (!raw) return { ok: false, result: 'The page could not be read.' }
-    if (raw.isPdf) return { ok: false, result: 'This is a PDF, which Kivo cannot read from the browser. Look for an HTML version (an abstract page or documentation page).' }
+    if (raw.isPdf) return { ok: false, result: 'This is a PDF, which Kio cannot read from the browser. Look for an HTML version (an abstract page or documentation page).' }
     const parts = partsOf(raw.text || '')
     const part = Math.min(Math.max(1, partNumber), parts.length || 1)
     page = { tab: tabId, url: raw.url, title: raw.title, headings: raw.headings, outline: raw.outline ?? [], parts, links: raw.links, linksTotal: raw.linksTotal ?? raw.links?.length ?? 0, elements: raw.elements, elementsTotal: raw.elementsTotal ?? 0, dialog: raw.dialog, alerts: raw.alerts, signIn: raw.signIn, challenge: raw.challenge, more: raw.more, kind: 'page', fullText: raw.text, fingerprint: raw.fingerprint, found: null, map: raw.map ?? null }
@@ -273,7 +273,7 @@ export function createBrowserTools({ chrome, windowId, startTab = null, restore 
     }
   }
 
-  /** Whether the browser lets Kivo into this site now (a site allowed for the task, or any site). */
+  /** Whether the browser lets Kio into this site now (a site allowed for the task, or any site). */
   async function mayUse(url) {
     const pattern = sitePattern(url)
     if (!pattern || !chrome.permissions?.contains) return true
@@ -309,7 +309,7 @@ export function createBrowserTools({ chrome, windowId, startTab = null, restore 
       if (tab.status === 'loading' || url !== beforeUrl) { const done = await settled(tabId, 15_000); if (!done.ok) return { ok: false, result: done.reason }; url = done.tab.url || url }
       else await run(tabId, settleDom, [2500, ''], 4000).catch(() => undefined)
     } catch { return { ok: false, result: 'The tab was closed.' } }
-    if (!allowedUrl(url).ok) return { ok: false, result: `${words}, and the tab went to a page Kivo does not use.` }
+    if (!allowedUrl(url).ok) return { ok: false, result: `${words}, and the tab went to a page Kio does not use.` }
     const read = await look(tabId, 1)
     if (!read.ok) return { ...read, result: `${words}. Then: ${read.result}` }
     const moved = url !== beforeUrl
@@ -445,7 +445,7 @@ export function createBrowserTools({ chrome, windowId, startTab = null, restore 
     },
 
     /**
-     * Kivo's Knowledge Map, by its own graph: the pointer goes to the node's
+     * Kio's Knowledge Map, by its own graph: the pointer goes to the node's
      * element as it is drawn now (watch mode), then the map does the action
      * itself (select, open, related, parent, follow, zoom, pan, whole,
      * connect). Never by screen coordinates.
@@ -463,7 +463,7 @@ export function createBrowserTools({ chrome, windowId, startTab = null, restore 
       if (['select', 'open', 'related', 'parent', 'follow', 'connect'].includes(args.op)) await point(args.id, `${args.op === 'connect' ? 'connecting' : args.op === 'follow' ? 'following from' : 'going to'} “${String(label(args.id)).slice(0, 40)}”`)
       let res
       try { res = await run(tabId, mapRequest, [args], 12_000) } catch (err) { return failure(err, tabId) }
-      if (res?.absent) return { ok: false, result: 'This page is not Kivo\'s Knowledge Map. Open it in Kivo first (the Knowledge Map page), then use map.' }
+      if (res?.absent) return { ok: false, result: 'This page is not Kio\'s Knowledge Map. Open it in Kio first (the Knowledge Map page), then use map.' }
       if (args.op === 'follow' && res?.ok) await point(args.to, `following to “${String(label(args.to)).slice(0, 40)}”`)
       await run(tabId, settleDom, [1200, ''], 3000).catch(() => undefined)
       const read = await look(tabId, 1)
@@ -499,7 +499,7 @@ export function createBrowserTools({ chrome, windowId, startTab = null, restore 
       try { await (way === 'back' ? chrome.tabs.goBack(current) : chrome.tabs.goForward(current)) } catch { return { ok: false, result: `There is no page to go ${way} to.` } }
       const done = await settled(current, 15_000)
       if (!done.ok) return { ok: false, result: done.reason }
-      if (!allowedUrl(done.tab.url || '').ok) return { ok: false, result: 'That page is not one Kivo uses.' }
+      if (!allowedUrl(done.tab.url || '').ok) return { ok: false, result: 'That page is not one Kio uses.' }
       const read = await look(current, 1)
       return read.ok ? { ...read, result: done.tab.url === before ? `Nothing to go ${way} to.` : `Went ${way} to "${page.title}".` } : read
     },
@@ -507,16 +507,16 @@ export function createBrowserTools({ chrome, windowId, startTab = null, restore 
     /** null: allowed. Otherwise why it waits for the learner, or 'never'. */
     async check(action) {
       const op = action.tool
-      // Connecting two cards changes the user's Kivo: they say yes first.
+      // Connecting two cards changes the user's Kio: they say yes first.
       // The map says exactly what it would do (a link, or a move), changing nothing yet.
       if (op === 'map' && action.args.op === 'connect') {
         let preview = null
         try { preview = current === null ? null : await run(current, mapRequest, [{ ...action.args, preview: true }], 5000) } catch { preview = null }
         return `It would change your Knowledge Map: ${preview?.ok ? preview.result : `connect ${action.args.id} and ${action.args.to}`}`
       }
-      if (op === 'open') { let url = action.args.url || ''; try { url = decodeURIComponent(url) } catch { /* as given */ } return carriesPrivate(url, privateTexts()) ? 'The address would carry text from your Kivo notes to another site.' : null }
+      if (op === 'open') { let url = action.args.url || ''; try { url = decodeURIComponent(url) } catch { /* as given */ } return carriesPrivate(url, privateTexts()) ? 'The address would carry text from your Kio notes to another site.' : null }
       if (!['click', 'fill', 'select', 'check', 'press'].includes(op) || current === null) return null
-      if (op === 'fill' && carriesPrivate(action.args.text, privateTexts())) return `It would put text from your Kivo notes into ${siteOf(page?.url) || 'this site'}.`
+      if (op === 'fill' && carriesPrivate(action.args.text, privateTexts())) return `It would put text from your Kio notes into ${siteOf(page?.url) || 'this site'}.`
       if (op === 'press' && action.args.key !== 'Enter') return null
       let target
       try { target = await run(current, inspectTarget, [action.args.index ?? -1]) } catch { return null }

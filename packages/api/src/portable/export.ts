@@ -10,7 +10,7 @@ import { createHash } from "node:crypto";
 // notes or left saved pages or tasks out, and what is not carried is counted
 // (excluded) and shown before the download. Writes nothing, anywhere. The
 // file is checked by unpacking it again before it is handed back, so an
-// export Kivo cannot import is never downloaded.
+// export Kio cannot import is never downloaded.
 
 import { loadStudyStructure } from "../nova/product/setup-edit";
 import { listNoteTitlesIn, notesForExport, notesInSubjectsForExport, unfiledNoteCount } from "../nova/product/notes";
@@ -37,7 +37,7 @@ export interface ExportPreview {
   links: number;
   linksLeftOut: number;                    // over PACKAGE_LIMITS.resources: said, not silently dropped
   // Format 2: everything else the file will hold, and what it will not.
-  format: "kivo.map/2";
+  format: typeof MAP_FORMAT_V2;
   topicDetails: number;                    // topics whose plan text (explanation, sources…) goes in
   images: number; files: number;
   storageBytes: number;                    // images and files together: what an import will need
@@ -51,7 +51,7 @@ export interface ExportPreview {
     tasksOverLimit: number;
     tooLarge: boolean;                     // images and files past what one file can hold
   };
-  // Kivo has no private-note flag: every note filed in the scope is included
+  // Kio has no private-note flag: every note filed in the scope is included
   // unless the learner unticks it. Said in the preview, not guessed.
   privateNotes: "no_private_flag";
   limits: typeof PACKAGE_LIMITS;
@@ -159,7 +159,7 @@ export function kivoFileName(title: string): string {
     .replace(/\s+/g, " ").trim()
     .replace(/(\.kio|\.kivo)+$/i, "").replace(/^\.+/, "").trim()
     .slice(0, 80).trim();
-  return `${base || "map"}.kivo`;
+  return `${base || "map"}.kio`;
 }
 
 /** The Content-Disposition header for a download: an ASCII name for old clients, the exact one (RFC 5987) for the rest. */
@@ -191,13 +191,13 @@ export async function exportMap(profileId: string, input: ExportInput, now = new
   const subjects: SourceSubject[] = tree.map(s => ({ id: s.id, name: s.name, parentId: s.parentId }));
   const topics: SourceTopic[] = structure.subjects.filter(s => ids.includes(s.id)).flatMap(s =>
     s.topics.map((t, i) => ({ id: t.id, subjectId: s.id, name: t.name, parentId: t.parentId ?? null, kind: t.kind === "milestone" ? "milestone" as const : null, position: i, archived: Boolean(t.archived), details: details.get(t.id) })));
-  if (subjects.length > PACKAGE_LIMITS.subjects || topics.length > PACKAGE_LIMITS.topics) return { ok: false, error: "too_large", message: "This map is larger than a .kivo file can carry. Export a subject inside it instead." };
+  if (subjects.length > PACKAGE_LIMITS.subjects || topics.length > PACKAGE_LIMITS.topics) return { ok: false, error: "too_large", message: "This map is larger than a .kio file can carry. Export a subject inside it instead." };
 
   // Notes: every one filed in the scope, or the ones the learner chose.
   const allNotes = await listNoteTitlesIn(profileId, ids, PACKAGE_LIMITS.notes * 5);
   const wanted = input.noteIds as string[] | undefined;
   if (wanted && wanted.length > PACKAGE_LIMITS.notes) return { ok: false, error: "too_large", message: `A map can carry up to ${PACKAGE_LIMITS.notes} notes.` };
-  if (!wanted && allNotes.length > PACKAGE_LIMITS.notes) return { ok: false, error: "too_large", message: `This map has ${allNotes.length} notes; a .kivo file carries up to ${PACKAGE_LIMITS.notes}. Export a subject inside it, or choose the notes to include.` };
+  if (!wanted && allNotes.length > PACKAGE_LIMITS.notes) return { ok: false, error: "too_large", message: `This map has ${allNotes.length} notes; a .kio file carries up to ${PACKAGE_LIMITS.notes}. Export a subject inside it, or choose the notes to include.` };
   const notes = wanted ? await notesForExport(profileId, wanted, ids) : await notesInSubjectsForExport(profileId, ids, PACKAGE_LIMITS.notes);
   const noteIds = notes.map(n => n.id);
   const sizes = await imageSizesOfNotes(profileId, noteIds);
@@ -205,7 +205,7 @@ export async function exportMap(profileId: string, input: ExportInput, now = new
   const assetBytes = sizes.reduce((n, i) => n + i.bytes, 0) + fileRows.reduce((n, f) => n + f.byteSize, 0);
   // Never a file that silently lacks them: too many to carry is said, and nothing is made.
   if (sizes.length + fileRows.length > PACKAGE_LIMITS.assets || assetBytes > PACKAGE_LIMITS.assetBytes) {
-    return { ok: false, error: "too_large", message: `The images and files in these notes come to ${Math.ceil(assetBytes / 1_000_000)} MB; a .kivo file carries up to ${PACKAGE_LIMITS.assetBytes / 1_000_000} MB. Export a subject inside it, or choose fewer notes.` };
+    return { ok: false, error: "too_large", message: `The images and files in these notes come to ${Math.ceil(assetBytes / 1_000_000)} MB; a .kio file carries up to ${PACKAGE_LIMITS.assetBytes / 1_000_000} MB. Export a subject inside it, or choose fewer notes.` };
   }
   const images = await imagesOfNotes(profileId, noteIds);
   const fileData = await attachmentBytes(profileId, fileRows.map(f => f.id));

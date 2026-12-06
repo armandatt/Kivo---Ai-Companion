@@ -40,7 +40,7 @@ export interface CaptureItem {
   capturedAt: string;           // ISO
   // Where it belongs in the learner's workspace (knowledge-placement.ts):
   // filed (high or medium confidence), or only suggested (low). placedBy
-  // "learner": their own choice, never replaced by Kivo's.
+  // "learner": their own choice, never replaced by Kio's.
   placement?:  Placement | null;
   suggestion?: Placement | null;
   placedBy?:   "kivo" | "learner" | null;

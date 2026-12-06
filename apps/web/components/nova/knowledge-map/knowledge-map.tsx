@@ -343,10 +343,10 @@ const GROUPS: Array<{ key: string; title: string; test: (kind: MapEdgeKind, outg
 
 // The inspector beside the map: a small workspace for the card, not a record.
 // What it is and where it sits; its state as a picture (a ring, dots); one
-// next step from its own record; the actions Kivo has for it; what is filed
+// next step from its own record; the actions Kio has for it; what is filed
 // there as tiles and what is around it as chips, each one selecting that card
 // on the map. Secondary facts and every connection (with Unlink) only when
-// asked for. Every control is an existing Kivo action: the ordinary session
+// asked for. Every control is an existing Kio action: the ordinary session
 // start, the ordinary Nova turn, the note editor, the map's own explore, add
 // and delete. Each kind of card has its own (node-summary.ts).
 const STATUS_TONE: Record<Status['tone'], string> = { solid: 'var(--nova)', developing: 'var(--map-resource)', weak: 'var(--map-note)', due: 'var(--map-note)', plain: 'var(--subtle)' }
@@ -525,7 +525,7 @@ function Detail({ node, neighbours, onPick, onClose, onScope, scoped, view, onCh
         </p>
       )}
 
-      {/* The actions Kivo has for it. */}
+      {/* The actions Kio has for it. */}
       <div className="flex gap-0.5 rounded-2xl border border-white/8 bg-white/[0.02] p-1" data-node-actions role="toolbar" aria-label="Actions">
         {node.href && <Link href={node.href} className={act} title={open}><ArrowUpRight aria-hidden className={icon} />Open</Link>}
         {/* The ordinary start, on a topic studied on its own, under its own subject. */}
@@ -2445,7 +2445,7 @@ export function KnowledgeMap({ view, onChanged, onWorkspace, pendingScope = null
   }
   const saveText = saver.status === 'saving' ? 'Saving layout…' : saver.status === 'pending' ? 'Unsaved changes' : saver.status === 'failed' ? 'Layout not saved' : layout.positions.size > 0 ? 'Layout saved' : ''
 
-  // Reset: Kivo's own layout and orientation, fitted. Saved card positions
+  // Reset: Kio's own layout and orientation, fitted. Saved card positions
   // are removed only after the learner confirms it.
   const resetView = () => { forgetViews(store); chooseOrientation(store, null); setChosen(null); requestAnimationFrame(() => fit()) }
   const askReset = () => { if (hasLayout) setPanel({ kind: 'reset' }); else { resetView(); say('The map is in its own layout. View reset.') } }
@@ -2479,7 +2479,7 @@ export function KnowledgeMap({ view, onChanged, onWorkspace, pendingScope = null
           // the next one loads, the choice shows what was asked for.
           <select value={pendingScope ?? view.workspaceId ?? 'all'} onChange={e => onWorkspace(e.target.value)} aria-label="Which map" data-workspace-switch aria-busy={pendingScope !== null}
             className={cn('h-8 max-w-[11rem] rounded-full border border-white/12 bg-background px-3 text-xs font-medium text-foreground outline-none focus-visible:border-ring sm:max-w-[14rem]', pendingScope !== null && 'animate-pulse')}>
-            {/* Workspaces, then subjects that belong to no workspace (one an assistant made through Kivo Connect is one). */}
+            {/* Workspaces, then subjects that belong to no workspace (one an assistant made through Kio Connect is one). */}
             {view.workspaces!.some(w => w.kind === 'subject') ? <>
               <optgroup label="Maps">{view.workspaces!.filter(w => w.kind !== 'subject').map(w => <option key={w.id} value={w.id}>{w.title}</option>)}</optgroup>
               <optgroup label="Subjects">{view.workspaces!.filter(w => w.kind === 'subject').map(w => <option key={w.id} value={w.id}>{w.title}</option>)}</optgroup>
@@ -2597,7 +2597,7 @@ export function KnowledgeMap({ view, onChanged, onWorkspace, pendingScope = null
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-1.5 border-t border-white/8 pt-3">
-                  <button type="button" onClick={() => { setPanel(null); askReset() }} className={chip(false)} data-reset-layout title="Kivo's own layout, fitted to the screen">
+                  <button type="button" onClick={() => { setPanel(null); askReset() }} className={chip(false)} data-reset-layout title="Kio's own layout, fitted to the screen">
                     <RotateCcw aria-hidden className="size-3" /> Reset layout
                   </button>
                   {mapInView && (
@@ -2621,7 +2621,7 @@ export function KnowledgeMap({ view, onChanged, onWorkspace, pendingScope = null
               <Plus aria-hidden className="size-3.5" /> <span className="hidden sm:inline">New subject</span>
             </button>
           )}
-          <button type="button" onClick={() => { setPanel(null); askReset() }} className={tool} data-reset-layout-bar title="Kivo's own layout, fitted to the screen">
+          <button type="button" onClick={() => { setPanel(null); askReset() }} className={tool} data-reset-layout-bar title="Kio's own layout, fitted to the screen">
             <RotateCcw aria-hidden className="size-3.5" /> <span className="hidden md:inline">Reset layout</span>
           </button>
           {mapInView && (
@@ -2788,7 +2788,7 @@ export function KnowledgeMap({ view, onChanged, onWorkspace, pendingScope = null
         )}
         {panel?.kind === 'reset' && (
           <div role="alertdialog" aria-label="Reset layout" data-map-overlay className="absolute left-1/2 top-3 z-30 w-[min(26rem,calc(100%-1.5rem))] -translate-x-1/2 rounded-2xl border border-white/10 bg-popover p-4 text-sm shadow-float" onPointerDown={e => e.stopPropagation()}>
-            <p className="leading-relaxed text-foreground/85">Put every card back where Kivo places it, in the device&apos;s own orientation, and fit the map? Your subjects, topics, tasks, notes and links stay as they are.</p>
+            <p className="leading-relaxed text-foreground/85">Put every card back where Kio places it, in the device&apos;s own orientation, and fit the map? Your subjects, topics, tasks, notes and links stay as they are.</p>
             <div className="mt-3 flex justify-end gap-2">
               <button type="button" onClick={closePanel} disabled={layout.reset.busy} className={cn(BUTTON_QUIET, 'h-8')} autoFocus>Cancel</button>
               <button type="button" disabled={layout.reset.busy} data-reset-confirm

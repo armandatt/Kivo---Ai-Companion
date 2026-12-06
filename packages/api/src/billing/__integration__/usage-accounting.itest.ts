@@ -5,7 +5,7 @@
  * and shadow mode records exactly what enforcement would have refused; an
  * idempotency key reserves once; a reservation settles once; a Nova
  * interaction commits its measured cost in credits (Telegram's several calls
- * once, together), refunds on failure or no model call; Kivo-funded work
+ * once, together), refunds on failure or no model call; Kio-funded work
  * never touches Nova credits; a browser task is reserved once per start,
  * committed by its first completed step and refunded when none completes;
  * stale reservations are reconciled from the usage events; MCP calls count
@@ -225,7 +225,7 @@ test("a retried request with the same key is charged once", async () => {
   assert.equal(b!.committed, 3);
 });
 
-test("Kivo-funded work is recorded against the account and never touches Nova credits", async () => {
+test("Kio-funded work is recorded against the account and never touches Nova credits", async () => {
   const id = await account();
   await llm.startInteraction({ feature: "scheduled_nova_message", surface: "telegram", usageKey: key(id), isBackground: true }, async () => {
     await reserveForInteraction();       // not the learner's: reserves nothing

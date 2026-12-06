@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { KivoMark, KivoWordmark } from '@/components/brand/kivo-brand'
 import { TO_CONFIRM } from './to-confirm'
 
-// The frame the Privacy Policy and the Terms share: Kivo's mark, the title in
+// The frame the Privacy Policy and the Terms share: Kio's mark, the title in
 // the editorial serif, the dates, a draft notice only while a page still has a
 // fact to be supplied (`draft`), and a contents list. Written against the theme tokens, so it works on ink
 // and on paper.
@@ -39,14 +39,14 @@ export function LegalPage({ title, summary, sections, updated, effective, draft 
     <div className="kivo-app min-h-screen bg-background text-foreground">
       <header className="border-b border-white/8">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
-          <Link href="/" className="flex items-center gap-2.5 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring" aria-label="Kivo home">
+          <Link href="/" className="flex items-center gap-2.5 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring" aria-label="Kio home">
             <KivoMark size={26} className="text-foreground" />
             <KivoWordmark height={18} className="text-foreground" />
           </Link>
           <nav aria-label="Legal" className="flex items-center gap-4 text-sm">
             <Link href="/privacy" className="text-foreground/70 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring">Privacy</Link>
             <Link href="/terms" className="text-foreground/70 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring">Terms</Link>
-            <Link href="/home" className="rounded-lg border border-white/12 px-3 py-1.5 text-foreground/85 hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-ring" data-legal-back>Back to Kivo</Link>
+            <Link href="/home" className="rounded-lg border border-white/12 px-3 py-1.5 text-foreground/85 hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-ring" data-legal-back>Back to Kio</Link>
           </nav>
         </div>
       </header>
@@ -58,8 +58,8 @@ export function LegalPage({ title, summary, sections, updated, effective, draft 
 
         {draft ? (
           <div role="note" className="mt-6 rounded-xl border border-amber-500/40 bg-amber-400/8 p-4 text-sm leading-relaxed text-foreground/85">
-            <strong className="font-semibold text-foreground">Draft.</strong> This page was written from how Kivo works today and has not had legal review.
-            It is not legal advice and does not by itself make Kivo compliant with any law. Items marked “To confirm” must be supplied before it is published.
+            <strong className="font-semibold text-foreground">Draft.</strong> This page was written from how Kio works today and has not had legal review.
+            It is not legal advice and does not by itself make Kio compliant with any law. Items marked “To confirm” must be supplied before it is published.
           </div>
         ) : null}
 

@@ -6,7 +6,7 @@ Text and assets for the store's forms. Everything here describes what the extens
 
 The store shows the manifest's `name`: **Nova**. Kept: the listing, its users and its ratings are under that name.
 
-- **DECIDE (later):** "Nova by Kivo" would say whose it is. It needs `name` and `action.default_title` changed in `src/manifest.template.json` and a release.
+- **DECIDE (later):** "Nova by Kio" would say whose it is. It needs `name` and `action.default_title` changed in `src/manifest.template.json` and a release.
 
 ## Short description (132 characters max)
 
@@ -18,15 +18,15 @@ From the manifest's `description` (116 characters), shipped with the next releas
 
 Plain text: the store prints Markdown symbols (`**`) as they are, so the live description shows asterisks. Replace it with this when 1.3.0 is published (the line about description tags is true from 1.3.0).
 
-> Save what you discover. Continue learning in Kivo.
+> Save what you discover. Continue learning in Kio.
 >
-> Nova is Kivo's browser extension. When something is worth keeping, click it and the page goes into your Kivo workspace, filed under your subject and topic.
+> Nova is Kio's browser extension. When something is worth keeping, click it and the page goes into your Kio workspace, filed under your subject and topic.
 >
 > WHAT YOU CAN DO
 >
-> • Save a page: articles, YouTube videos, research papers, documentation. It lands in Saved pages in Kivo, ready to search, tag and sort.
-> • Capture a passage: select text and press Capture. Passages from one sitting collect in a draft in Kivo, each with the page it came from, until you put them in a note.
-> • Study this: start a focus session on the page in Kivo, under its topic.
+> • Save a page: articles, YouTube videos, research papers, documentation. It lands in Saved pages in Kio, ready to search, tag and sort.
+> • Capture a passage: select text and press Capture. Passages from one sitting collect in a draft in Kio, each with the page it came from, until you put them in a note.
+> • Study this: start a focus session on the page in Kio, under its topic.
 > • Ask Nova: a conversation beside the page, with follow-up questions, short answers by default (More detail when you want it), and maths, tables and code drawn properly. Add a screenshot, or select an area, to ask about a diagram.
 >
 > IN KIVO
@@ -42,12 +42,12 @@ Plain text: the store prints Markdown symbols (`**`) as they are, so the live de
 > GETTING STARTED
 >
 > 1. Add Nova to Chrome and pin it from the puzzle icon.
-> 2. In Kivo, open Browser Extension and press Get a code.
+> 2. In Kio, open Browser Extension and press Get a code.
 > 3. Type the code into the extension. That's it.
 >
-> You need a free Kivo account: thekivo.in
+> You need a free Kio account: thekivo.in
 
-**CONFIRM** before pasting: "free Kivo account" matches the plans on the pricing page.
+**CONFIRM** before pasting: "free Kio account" matches the plans on the pricing page.
 
 ## Category
 
@@ -63,7 +63,7 @@ Made in this repository from genuine captures of the app and the extension (rese
 
 | Asset | Size | File |
 |---|---|---|
-| Store icon | 128×128 PNG, 96 px artwork + 16 px clear | Built by `scripts/build.mjs` (`icons/128.png` in the ZIP). The Kivo mark on a white tile, replacing the old plain teal square |
+| Store icon | 128×128 PNG, 96 px artwork + 16 px clear | Built by `scripts/build.mjs` (`icons/128.png` in the ZIP). The Kio mark on a white tile, replacing the old plain teal square |
 | Screenshots (5) | 1280×800 PNG, full bleed | `screenshot-1-save.png` … `screenshot-5-focus.png` |
 | Small promo tile | 440×280 PNG, no text | `promo-small-440x280.png` |
 | Marquee promo tile | 1400×560 PNG, no text | `promo-marquee-1400x560.png` |
@@ -71,12 +71,12 @@ Made in this repository from genuine captures of the app and the extension (rese
 Screenshot order and captions:
 
 1. Save what you discover: the popup on a research paper.
-2. Everything you save, in one place: Saved pages in Kivo.
+2. Everything you save, in one place: Saved pages in Kio.
 3. See how your ideas connect: the Knowledge Map, one subject explored.
 4. Study it with Nova: a paper's note with Nova beside it.
 5. Turn reading into progress: Study this, on the Focus screen.
 
-The people and workspace in them are Kivo's demo personas, not a user's data.
+The people and workspace in them are Kio's demo personas, not a user's data.
 
 
 ## "Privacy practices" tab
@@ -100,7 +100,7 @@ Host permissions: **none at install.** `optional_host_permissions` (`https://*/*
 
 > Nova's browser agent works only on a task the user types in the side panel ("fill in this form", "answer these questions", "research this topic"). It acts on the page they are on and on pages it opens in background tabs of its own. Website access is asked for when a task needs a site, one site at a time, with the user's click and Chrome's own prompt (or, at the user's choice, any site for that one task), and it is removed when the task ends. The extension reads a page's visible text and its controls (names, roles, states) with a function shipped in the package; it never reads cookies, passwords, payment or one-time-code fields, or what the user typed into a page, and never types into those fields. Anything with consequences (submitting a form, signing in, buying, posting, sending, deleting, changing security or privacy settings, putting text from the user's notes into a site) waits for the user's explicit OK, and sign-ins and human checks are left to the user. Local and private-network addresses are refused.
 
-**CONFIRM** the single-purpose statement still covers the agent (bringing what the user reads and does on the web into their Kivo study material, at their request), and update the data-usage boxes: during a task, the text and controls of the page Nova is working on are sent to Kivo's server for each decision (not stored there); "Website content" and "User activity" (the actions Nova takes for the user) apply.
+**CONFIRM** the single-purpose statement still covers the agent (bringing what the user reads and does on the web into their Kio study material, at their request), and update the data-usage boxes: during a task, the text and controls of the page Nova is working on are sent to Kio's server for each decision (not stored there); "Website content" and "User activity" (the actions Nova takes for the user) apply.
 
 Remote code: **No, the extension does not use remote code.** All scripts are in the package; `popup.html` loads only `popup.js` and `popup.css`; `sidepanel.html` loads only its own files and the packaged KaTeX.
 
@@ -116,11 +116,11 @@ Which boxes to tick is the developer's declaration to Google. This is a reading 
 | Website content | **Yes** | The text the user has selected on the page is read when the popup opens, and sent when the user presses **Save selection** or asks a question. A screenshot of the visible tab is taken only when the user presses **Screenshot** and is sent only with a question. Nothing else from inside a page is read. |
 | User activity, location, health, financial, personal communications | No | Not accessed. |
 
-The three certifications the form asks for: data is not sold or transferred to third parties outside the approved use cases, not used for purposes unrelated to the single purpose, and not used for creditworthiness or lending. **CONFIRM the first one before submitting:** a saved passage, a page title and a question are sent by Kivo's server to its AI model provider to suggest topics and to answer the question. Whether that counts as an approved use (providing the extension's single purpose through a service provider) is the developer's judgement, and the privacy policy must say it.
+The three certifications the form asks for: data is not sold or transferred to third parties outside the approved use cases, not used for purposes unrelated to the single purpose, and not used for creditworthiness or lending. **CONFIRM the first one before submitting:** a saved passage, a page title and a question are sent by Kio's server to its AI model provider to suggest topics and to answer the question. Whether that counts as an approved use (providing the extension's single purpose through a service provider) is the developer's judgement, and the privacy policy must say it.
 
 ### Privacy policy URL
 
-The form requires a public URL. **TO DO:** `PRIVACY.md` in this folder is a draft; it has to be reviewed, completed and published on the Kivo site. No privacy page exists in the web app today.
+The form requires a public URL. **TO DO:** `PRIVACY.md` in this folder is a draft; it has to be reviewed, completed and published on the Kio site. No privacy page exists in the web app today.
 
 ## Distribution
 

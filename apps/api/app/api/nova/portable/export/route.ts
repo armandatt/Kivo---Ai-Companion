@@ -23,12 +23,12 @@ export async function POST(req: Request) {
     if (access.denied) return access.denied
     const read = await readSmallJson(req, 64 * 1024)
     const body = read.ok && read.body && typeof read.body === "object" ? read.body as Record<string, unknown> : null
-    if (!body) return noteFail(400, "invalid", "That isn't an export Kivo can make.")
+    if (!body) return noteFail(400, "invalid", "That isn't an export Kio can make.")
     if (body.action === "preview") {
       const p = await previewExport(access.profileId, body.rootSubjectId)
       return NextResponse.json(p, { status: p.ok ? 200 : p.error === "not_found" ? 404 : 400, headers: { "cache-control": "no-store" } })
     }
-    if (body.action !== "export") return noteFail(400, "invalid", "That isn't an export Kivo can make.")
+    if (body.action !== "export") return noteFail(400, "invalid", "That isn't an export Kio can make.")
     const limited = await portableLimit("export", access.platformChatId)
     if (limited) return limited
     const slot = await portableSlot("export", access.platformChatId)
@@ -38,7 +38,7 @@ export async function POST(req: Request) {
     return new NextResponse(Buffer.from(out.bytes), {
       status: 200,
       headers: {
-        "content-type": "application/vnd.kivo.map+zip",
+        "content-type": "application/vnd.kio.map+zip",
         "content-disposition": attachmentHeader(out.filename),
         "cache-control": "no-store",
         "x-kivo-package-id": out.manifest.packageId,

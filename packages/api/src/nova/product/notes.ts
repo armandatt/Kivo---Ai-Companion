@@ -448,7 +448,7 @@ export async function listNoteLinks(profileId: string, take: number): Promise<{
 
 // Titles of the learner's notes filed under these subjects, newest first:
 // how a workspace shows its notes back. No body leaves this file.
-// Title, filing and version of several notes in one query (Kivo Connect's
+// Title, filing and version of several notes in one query (Kio Connect's
 // previews and plan ids: what a change touches, never the text).
 export async function noteHeads(profileId: string, noteIds: string[]): Promise<Array<{ id: string; title: string; subjectId: string | null; subjectName: string | null; topicName: string | null; updatedAt: string }>> {
   const ids = [...new Set(noteIds.filter(i => typeof i === "string" && i.length > 0 && i.length <= 40))];
@@ -617,7 +617,7 @@ export async function refileNotesIn(tx: Pick<typeof prisma, "novaNote">, profile
   for (const f of filings) await tx.novaNote.updateMany({ where: { id: f.id, profileId, ...(left === "unfiled" ? { subjectId: null } : { subjectId: f.subjectId, topicName: null }) }, data: { subjectId: f.subjectId, topicName: f.topicName } });
 }
 
-// ── For Kivo Connect (packages/api/src/connect) ──────────────────────────────
+// ── For Kio Connect (packages/api/src/connect) ──────────────────────────────
 // When a note of theirs was made and last changed, and how many images it
 // holds (connect/accidental-notes.ts, read only). null: not theirs.
 export async function noteStamps(profileId: string, id: string): Promise<{ createdAt: Date; updatedAt: Date; images: number } | null> {

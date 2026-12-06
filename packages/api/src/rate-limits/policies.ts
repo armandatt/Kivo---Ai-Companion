@@ -11,7 +11,7 @@
 // request a rate limit admits still goes through its allowance.
 //
 // Dimensions:
-//   user    the Kivo account (`user:<id>`, else `learner:<chat>`), the same
+//   user    the Kio account (`user:<id>`, else `learner:<chat>`), the same
 //           key on the web, the extension, Telegram and every MCP client
 //   ip      the client address, only when it is known to be true (identity.ts)
 //   client  one credential: an OAuth client, an MCP grant, an extension
@@ -95,7 +95,7 @@ const LIST: Policy[] = [
     why: "Images and files: one at a time from a person, bursts from a paste of several." },
   { id: "base.import", category: "import", failure: "open",
     user: [per(30, MINUTE)], global: [per(300, MINUTE)],
-    why: "A .kivo preview and import are two requests; thirty a minute is far above a person." },
+    why: "A .kio preview and import are two requests; thirty a minute is far above a person." },
   { id: "base.export", category: "export", failure: "open",
     user: [per(20, MINUTE)], global: [per(300, MINUTE)],
     why: "An export reads a whole map; twenty a minute is far above a person." },
@@ -104,7 +104,7 @@ const LIST: Policy[] = [
     why: "Sign-in, sign-up and resets from one address. The per-address limits that protect an account stay in auth/throttle.ts." },
   { id: "base.oauth", category: "oauth", failure: "closed",
     ip: [per(120, MINUTE)], global: [per(1_200, MINUTE)],
-    why: "OAuth discovery, registration and tokens for Kivo Connect clients." },
+    why: "OAuth discovery, registration and tokens for Kio Connect clients." },
   { id: "base.billing", category: "billing", failure: "open",
     user: [per(60, MINUTE)], global: [per(1_200, MINUTE)],
     why: "Plan pages and checkout creation; never the provider's webhook, which is exempt." },
@@ -157,7 +157,7 @@ const LIST: Policy[] = [
     user: [per(30, MINUTE)],
     why: "Workspace reads during a task." },
 
-  // ── Kivo Connect (MCP) ──
+  // ── Kio Connect (MCP) ──
   { id: "mcp.grant", category: "mcp", failure: "closed", legacy: true,
     client: [per(120, MINUTE)],
     why: "Per connected assistant (the route's former per-process limit)." },
@@ -192,14 +192,14 @@ const LIST: Policy[] = [
   { id: "captures", category: "write", failure: "open", legacy: true, user: [per(30, MINUTE)], why: "Passages into Drafts, from the web or the extension (one count)." },
   { id: "extension.notes", category: "write", failure: "open", legacy: true, user: [per(120, MINUTE)], why: "The extension's note list and appends." },
 
-  // ── .kivo export and import ──
+  // ── .kio export and import ──
   { id: "portable.export", category: "export", failure: "closed",
     user: [per(10, MINUTE, true)], global: [per(120, MINUTE)],
     concurrency: { user: 1, global: 4, ttlMs: 2 * MINUTE },
     why: "An export reads a whole subject tree (or one note) with its images and files and builds a ZIP or PDF in memory: one at a time per account." },
   { id: "portable.import-preview", category: "import", failure: "closed",
     user: [per(20, MINUTE, true)], global: [per(240, MINUTE)],
-    why: "Each preview unpacks and checks an upload (a .kivo map or note of up to 50 MB, or a PDF of up to 10 MB)." },
+    why: "Each preview unpacks and checks an upload (a .kio map or note of up to 50 MB, or a PDF of up to 10 MB)." },
   { id: "portable.import", category: "import", failure: "closed",
     user: [per(6, MINUTE, true)], global: [per(60, MINUTE)],
     concurrency: { user: 1, global: 3, ttlMs: 15 * MINUTE },

@@ -1,13 +1,13 @@
 'use client'
 
-// The source beside a note: a paper's PDF in Kivo's own reader
+// The source beside a note: a paper's PDF in Kio's own reader
 // (pdf-reader.tsx: its own zoom and pages, selection, highlights and
 // captures), or, when the file's site doesn't let it be read that way, in the
 // browser's own PDF viewer; or the page the note names.
 // Before showing a frame it asks the server whether the source allows one
 // (POST /api/nova/notes/source-frame, product/source-frame.ts): a refused
 // frame stays blank in the browser without saying why, so the pane says it
-// instead and offers the original in a new tab. Kivo never fetches and
+// instead and offers the original in a new tab. Kio never fetches and
 // re-serves a source to get around its rules.
 //
 // The page keeps this mounted while it is hidden, so closing and reopening
@@ -47,7 +47,7 @@ export function SourceReader({ source, wide, onWide, onClose, onTake }: {
 }) {
   const [verdict, setVerdict] = useState<Verdict | null>(null)
   const [anyway, setAnyway] = useState(false)
-  // Why Kivo's reader couldn't open the file, when it couldn't.
+  // Why Kio's reader couldn't open the file, when it couldn't.
   const [readerFailed, setReaderFailed] = useState<string | null>(null)
   const fail = useCallback((why: string) => setReaderFailed(why), [])
   useEffect(() => {
@@ -59,7 +59,7 @@ export function SourceReader({ source, wide, onWide, onClose, onTake }: {
   }, [source.view])
 
   const pdf = verdict === 'pdf' || (verdict !== 'page' && source.pdf)
-  // Kivo's reader first, for any PDF over https: it needs the file's site to
+  // Kio's reader first, for any PDF over https: it needs the file's site to
   // allow the browser to read it, which is its own permission, apart from
   // whether it may be framed.
   const ownReader = !!onTake && source.view.startsWith('https://') && (source.pdf || verdict === 'pdf') && verdict !== 'page' && !readerFailed
@@ -112,12 +112,12 @@ export function SourceReader({ source, wide, onWide, onClose, onTake }: {
           <p className="font-medium text-foreground">
             {verdict === 'blocked' ? `${source.label} doesn’t allow its ${kind} to be shown inside another site.`
               : verdict === 'download' ? `${source.label} sends this as a file to download, so it can’t be shown here.`
-              : `Kivo couldn’t check whether ${source.label} can be shown here.`}
+              : `Kio couldn’t check whether ${source.label} can be shown here.`}
           </p>
           <p className="text-xs text-foreground/60">
             {verdict === 'unreachable'
               ? 'The source may need a sign-in, may be checking for robots, or may be unavailable right now.'
-              : 'That is the source’s own setting, and Kivo doesn’t get around it.'}
+              : 'That is the source’s own setting, and Kio doesn’t get around it.'}
             {' '}Your note stays here; the original opens in a new tab.
           </p>
           <div className="flex flex-wrap gap-2">

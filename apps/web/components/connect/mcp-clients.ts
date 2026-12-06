@@ -1,4 +1,4 @@
-// What the Kivo Connect guide says, as data, so another MCP client, tool or
+// What the Kio Connect guide says, as data, so another MCP client, tool or
 // permission is one entry here and the page draws it (app/(legal)/integrations/
 // kivo-connect/page.tsx). Everything must match the server:
 //   endpoint     apps/api/app/api/mcp (KIVO_CONNECT_ORIGIN + /api/mcp)
@@ -10,7 +10,7 @@
 export const MCP_URL = 'https://www.thekivo.in/api/mcp'
 
 // The one address every assistant connects to (bug batch 28 Nov, item 8): the
-// production URL on Kivo itself (thekivo.in, with or without www), and this
+// production URL on Kio itself (thekivo.in, with or without www), and this
 // server's own address anywhere else (local development, staging), so a copy
 // made there connects to that server.
 export function mcpAddressFor(origin: string): string {
@@ -21,8 +21,8 @@ export function mcpAddressFor(origin: string): string {
 }
 
 // The setup-and-use demonstration on the guide (founder review #04): a real
-// recording of adding Kivo in Claude or ChatGPT, signing in, allowing, a read
-// and a write that reaches Kivo. None exists yet (it needs the owner's own
+// recording of adding Kio in Claude or ChatGPT, signing in, allowing, a read
+// and a write that reaches Kio. None exists yet (it needs the owner's own
 // Claude or ChatGPT account), so none is shown: never put another video here.
 // What to record and how to add it: docs/KIVO_CONNECT_VIDEO.md.
 export const CONNECT_VIDEO: import('@/components/media/demo-video').DemoVideoSource | null = null
@@ -30,7 +30,7 @@ export const CONNECT_VIDEO: import('@/components/media/demo-video').DemoVideoSou
 export interface McpClient {
   id: string
   name: string
-  // 'supported': Kivo has connected it end to end. 'untested': it should work
+  // 'supported': Kio has connected it end to end. 'untested': it should work
   // by the protocol, and is said to be untested.
   status: 'supported' | 'untested'
   intro?: string
@@ -44,41 +44,41 @@ export const MCP_CLIENTS: McpClient[] = [
     intro: 'On claude.ai and in the Claude desktop app. Works on every Claude plan; Free allows one custom connector.',
     steps: [
       'Open Claude’s connectors page (claude.ai/customize/connectors). Choose Add, then Add custom connector. (Team and Enterprise: an Owner adds it under Organization settings › Connectors; members then choose Connect.)',
-      'Name it Kivo and paste the server address above as the MCP server URL. Choose Continue, keep the authentication Claude detects, then Add.',
-      'Choose Connect. A Kivo page opens; sign in if asked.',
-      'Kivo shows which assistant is asking and what it may do. Choose Allow.',
-      'In a conversation, turn Kivo on from the tools menu.',
+      'Name it Kio and paste the server address above as the MCP server URL. Choose Continue, keep the authentication Claude detects, then Add.',
+      'Choose Connect. A Kio page opens; sign in if asked.',
+      'Kio shows which assistant is asking and what it may do. Choose Allow.',
+      'In a conversation, turn Kio on from the tools menu.',
     ],
-    note: 'There is no link that adds Kivo to Claude for you: Claude does not offer one, so the address has to be pasted. Claude’s own guide: claude.com/docs/connectors/custom/add-unlisted.',
+    note: 'There is no link that adds Kio to Claude for you: Claude does not offer one, so the address has to be pasted. Claude’s own guide: claude.com/docs/connectors/custom/add-unlisted.',
   },
   {
     id: 'chatgpt', name: 'ChatGPT', status: 'supported',
     intro: 'On chatgpt.com, on the web.',
     steps: [
       'Open ChatGPT’s plugins page (chatgpt.com/plugins), choose the + button, then Add custom MCP server.',
-      'Name it Kivo. Under Connection, paste the server address above as the Server URL, and choose OAuth for authentication.',
+      'Name it Kio. Under Connection, paste the server address above as the Server URL, and choose OAuth for authentication.',
       'Read ChatGPT’s warning, choose I understand and want to continue, then Create as a plugin, and install it.',
-      'Sign in to Kivo if asked, and choose Allow.',
-      'In a conversation, type @ and choose Kivo.',
+      'Sign in to Kio if asked, and choose Allow.',
+      'In a conversation, type @ and choose Kio.',
     ],
-    note: 'Which ChatGPT plans and workspaces may add custom MCP servers is up to OpenAI, and its menu names change from time to time; the steps on Kivo’s side stay the same. OpenAI’s own guide: developers.openai.com/api/docs/guides/custom-mcp-server.',
+    note: 'Which ChatGPT plans and workspaces may add custom MCP servers is up to OpenAI, and its menu names change from time to time; the steps on Kio’s side stay the same. OpenAI’s own guide: developers.openai.com/api/docs/guides/custom-mcp-server.',
   },
   {
     id: 'other', name: 'Other MCP clients', status: 'untested',
-    intro: 'Any client that can add a remote MCP server over Streamable HTTP and sign in with OAuth (with dynamic client registration and PKCE) should be able to connect. Kivo has not tested these.',
+    intro: 'Any client that can add a remote MCP server over Streamable HTTP and sign in with OAuth (with dynamic client registration and PKCE) should be able to connect. Kio has not tested these.',
     steps: [
       'Add a remote (HTTP) MCP server in the client and paste the server address above.',
-      'Choose OAuth sign-in. The client registers itself with Kivo; no API key is needed.',
-      'Sign in to Kivo in the window that opens and select Allow.',
+      'Choose OAuth sign-in. The client registers itself with Kio; no API key is needed.',
+      'Sign in to Kio in the window that opens and select Allow.',
     ],
-    note: 'Clients that only run local (stdio) servers or that need a static API key cannot connect: Kivo signs in with OAuth only.',
+    note: 'Clients that only run local (stdio) servers or that need a static API key cannot connect: Kio signs in with OAuth only.',
   },
 ]
 
 export type ToolKind = 'read' | 'write' | 'approval'
 export const MCP_TOOLS: Array<{ group: string; items: Array<[name: string, what: string, kind: ToolKind]> }> = [
   { group: 'Your workspace', items: [
-    ['get_my_profile', 'Which Kivo account is connected and what it may do', 'read'],
+    ['get_my_profile', 'Which Kio account is connected and what it may do', 'read'],
     ['list_workspaces', 'Your workspaces and top-level subjects', 'read'],
     ['get_workspace_context', 'One workspace: its subjects, topics and recent notes', 'read'],
     ['get_workspace_structure', 'The subject and topic outline of a workspace', 'read'],
@@ -115,7 +115,7 @@ export const MCP_TOOLS: Array<{ group: string; items: Array<[name: string, what:
     ['clear_map', 'Empty a map but keep it (like Clear map): one approval, restorable for 30 days', 'approval'],
   ] },
   { group: 'Saved web pages', items: [
-    ['save_page', 'Save a web page to Kivo, optionally filed under a subject or topic', 'write'],
+    ['save_page', 'Save a web page to Kio, optionally filed under a subject or topic', 'write'],
     ['get_saved_page', 'Read one saved page’s details', 'read'],
     ['search_saved_pages', 'Find saved pages by words in their title, site or notes', 'read'],
     ['file_saved_page', 'File a saved page under a subject or topic', 'write'],
@@ -132,7 +132,7 @@ export const MCP_TOOLS: Array<{ group: string; items: Array<[name: string, what:
   { group: 'Saving and reviewed changes', items: [
     ['capture_knowledge', 'Save ideas from the conversation as notes, skipping duplicates and adding to existing notes (preview first)', 'write'],
     ['preview_knowledge_changes', 'Show exactly what a set of changes would do', 'read'],
-    ['execute_knowledge_changes', 'Apply a previewed set of changes once you have approved it in Kivo', 'approval'],
+    ['execute_knowledge_changes', 'Apply a previewed set of changes once you have approved it in Kio', 'approval'],
     ['check_approval', 'See whether you approved or declined a change, and its result', 'read'],
   ] },
 ]
@@ -144,10 +144,10 @@ export const MCP_PERMISSIONS: Array<[scope: string, what: string]> = [
   ['notes:write', 'create, add to, link, move and (with your approval) delete notes'],
   ['knowledge:read', 'read your Knowledge Map and your saved pages'],
   ['knowledge:write', 'add, describe and connect subjects and topics'],
-  ['pages:write', 'save web pages to Kivo and file them on your Knowledge Map'],
+  ['pages:write', 'save web pages to Kio and file them on your Knowledge Map'],
 ]
 
-// The guide's three things an assistant can do with Kivo, by tool name: each
+// The guide's three things an assistant can do with Kio, by tool name: each
 // line on the page is that tool's own description from MCP_TOOLS (never
 // written twice), and each example is something those tools answer.
 // mcp-clients.test.ts checks every name is a tool.
@@ -166,7 +166,7 @@ export const MCP_CAPABILITIES: Array<{ id: string; title: string; summary: strin
   },
   {
     id: 'work', title: 'Work with your knowledge',
-    summary: 'Turn a good conversation into notes, add topics, file saved pages and link ideas, all as ordinary Kivo records.',
+    summary: 'Turn a good conversation into notes, add topics, file saved pages and link ideas, all as ordinary Kio records.',
     tools: ['capture_knowledge', 'create_note', 'update_note', 'add_knowledge_node', 'save_page', 'link_notes'],
     asks: ['Save the key ideas from this chat under Operating Systems', 'Add these five topics to my DBMS subject'],
   },

@@ -3,7 +3,7 @@ import { KIVO_INK, KIVO_IVORY, KIVO_TEAL, KIVO_TILE, KivoMarkShapes, KivoWordmar
 
 // The picture a shared link shows. Generated at build time from the same
 // geometry as the logo, so it cannot drift from it.
-export const alt = 'Kivo, the AI-powered learning OS: turn what you learn into what you know'
+export const alt = 'Kio, the AI-powered learning OS: turn what you learn into what you know'
 export const size = { width: 1200, height: 630 }
 export const contentType = 'image/png'
 

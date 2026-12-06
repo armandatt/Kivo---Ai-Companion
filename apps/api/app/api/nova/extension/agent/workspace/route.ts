@@ -33,7 +33,7 @@ async function handle(req: Request): Promise<NextResponse> {
     }
     if (body?.op === "note" && typeof body.id === "string" && body.id.length <= 64) {
       const result = await agentReadNote(who.profileId, body.id)
-      if (!result) return eventFail(404, "not_found", "That note isn't in your Kivo.")
+      if (!result) return eventFail(404, "not_found", "That note isn't in your Kio.")
       return NextResponse.json({ success: true, ...result }, { headers: { "cache-control": "no-store" } })
     }
     if (body?.op === "related" && typeof body.id === "string" && body.id.length <= 80) {

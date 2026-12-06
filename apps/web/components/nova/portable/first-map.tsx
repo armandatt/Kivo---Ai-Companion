@@ -27,7 +27,7 @@ export function FirstMapChoice() {
           <ArrowLeft aria-hidden className="size-3.5" /> Back
         </button>
         <h2 className="mt-3 text-[1.6rem] font-semibold leading-tight tracking-[-0.03em] text-foreground">Import a Knowledge Map</h2>
-        <p className="mt-1.5 text-[15px] text-foreground/65">Choose the <code>.kivo</code> file someone sent you. It becomes your own copy to change as you like.</p>
+        <p className="mt-1.5 text-[15px] text-foreground/65">Choose the <code>.kio</code> file someone sent you (an older <code>.kivo</code> works too). It becomes your own copy to change as you like.</p>
         <div className="mt-5"><ImportSection /></div>
       </div>
     )
@@ -67,7 +67,7 @@ export function FirstMapChoice() {
           className={cn('group flex flex-col rounded-3xl border border-border bg-card/70 p-6 text-left transition-[transform,border-color,background-color] duration-200 hover:-translate-y-0.5 hover:border-foreground/25 hover:bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:p-7 motion-reduce:transition-none motion-reduce:hover:translate-y-0')}>
           <span aria-hidden className="grid size-11 place-items-center rounded-2xl bg-keppel-400/12 text-keppel-600 dark:text-keppel-300"><FileUp className="size-5" /></span>
           <h3 className="mt-5 text-xl font-semibold tracking-tight text-foreground">Import a Knowledge Map</h3>
-          <p className="mt-2 text-[14px] leading-relaxed text-foreground/70">Got a <code>.kivo</code> file? Bring the whole map in, with its notes, saved pages and tasks.</p>
+          <p className="mt-2 text-[14px] leading-relaxed text-foreground/70">Got a <code>.kio</code> file? Bring the whole map in, with its notes, saved pages and tasks.</p>
           <ul className="mt-5 space-y-2.5 border-t border-foreground/[0.08] pt-4">
             {IMPORT_POINTS.map(p => (
               <li key={p} className="flex items-start gap-2.5 text-[13px] leading-snug text-foreground/75"><Check aria-hidden className="mt-0.5 size-4 shrink-0 text-keppel-600 dark:text-keppel-300" />{p}</li>
@@ -75,7 +75,7 @@ export function FirstMapChoice() {
           </ul>
           <span aria-hidden className="min-h-7 flex-1" />
           <span className="inline-flex h-11 items-center justify-center gap-2 self-start rounded-xl border border-border px-5 text-[14px] font-semibold text-foreground transition-colors group-hover:bg-foreground/[0.05]">
-            Choose a .kivo file <ArrowRight aria-hidden className="size-4 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" />
+            Choose a .kio file <ArrowRight aria-hidden className="size-4 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" />
           </span>
         </button>
       </div>

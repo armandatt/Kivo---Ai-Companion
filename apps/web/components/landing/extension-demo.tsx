@@ -7,7 +7,7 @@
 // "Your selection", "Save selection", "Add to notes", "Ask Nova", the chips,
 // "Passage saved."), and so is what it keeps: the passage and the page, never
 // the answer (shown in the popup, kept nowhere), which is why the takeaway
-// goes in a note ("Add to notes" opens Kivo's capture with the passage). The article is fictional, in the style of a blogging site,
+// goes in a note ("Add to notes" opens Kio's capture with the passage). The article is fictional, in the style of a blogging site,
 // with no real site's name, drawn in a blog's dark reading mode so it sits
 // in the page's own theme. Version 1.0.0. Local state only.
 
@@ -148,11 +148,11 @@ export function ExtensionDemo() {
             )}
           </AnimatePresence>
 
-          {/* In Kivo: the note, then the topic */}
+          {/* In Kio: the note, then the topic */}
           <AnimatePresence mode="wait">
             {step === 5 && (
               <motion.div key="note" {...rise} className={cn(card, 'absolute inset-x-3 bottom-3 z-20 p-4 sm:inset-x-auto sm:right-4 sm:top-4 sm:bottom-auto sm:w-[23rem]')}>
-                <p className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.14em] text-white/50"><FileText aria-hidden className="size-3.5 text-[#7ef5cf]" />Kivo · New note</p>
+                <p className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.14em] text-white/50"><FileText aria-hidden className="size-3.5 text-[#7ef5cf]" />Kio · New note</p>
                 <p className="mt-2 rounded-lg bg-[#00E5A0]/[0.07] px-2.5 py-1.5 text-[11px] text-white/65">Sent from the Nova extension. Check it, then save.</p>
                 <p className="mt-3 text-[15px] font-semibold">Why √d? (from Priya’s post)</p>
                 <blockquote className="mt-2 border-l-2 border-white/25 pl-2.5 text-[12px] leading-relaxed text-white/70">{PASSAGE}<span className="mt-1 block text-[10px] text-white/40">deep-reads.example</span></blockquote>

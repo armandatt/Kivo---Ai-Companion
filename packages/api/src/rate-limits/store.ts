@@ -11,7 +11,7 @@
 //
 // Postgres is the source of truth: the API runs as one Render instance and
 // the limits must hold across restarts and deploys. A Redis store can replace
-// `postgresStore` behind `CounterStore` when Kivo runs several instances:
+// `postgresStore` behind `CounterStore` when Kio runs several instances:
 // the counters need atomic increments shared by every instance (docs/RATE_LIMITS.md).
 
 import { prisma } from "@repo/db/client";

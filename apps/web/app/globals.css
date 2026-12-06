@@ -409,9 +409,9 @@ html[data-kivo-theme="light"] .kivo-app .kivo-dark {
   --color-keppel-950: var(--color-keppel-950);
 }
 
-/* ── Kivo brand palette ─────────────────────────────────────────────────────────
+/* ── Kio brand palette ─────────────────────────────────────────────────────────
    The identity's colours, the same in both themes (bg-ink-950, text-iris-400…):
-   ink and paper are the surfaces, iris is Kivo's own colour (the node in the
+   ink and paper are the surfaces, iris is Kio's own colour (the node in the
    mark), keppel stays Nova's and growth's, and ember and coral are kept for
    what is urgent. The theme tokens above still decide each page's surfaces. */
 @theme {
@@ -712,7 +712,7 @@ html[data-kivo-theme="light"] .kivo-app .kivo-dark {
 .map-canvas { display: block; }
 /* What floats over a card is placed from the view as drawn: out of the way while the view moves. */
 .map-moving [data-node-bar], .map-moving [data-map-peek] { visibility: hidden; }
-/* On the map the subjects' colours are a little fuller than on the rest of Kivo. */
+/* On the map the subjects' colours are a little fuller than on the rest of Kio. */
 [data-knowledge-map] { --tone-c: 0.165; }
 /* The entrance: the subjects' light comes up before their cards. */
 @keyframes map-glow-in { from { opacity: 0; } to { opacity: 1; } }

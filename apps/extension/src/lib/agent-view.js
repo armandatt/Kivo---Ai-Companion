@@ -11,7 +11,7 @@
 // partly done or could not be done, what was completed and what is left,
 // the sources it read, findings by source (quotes checked against the page,
 // Nova's reading kept apart), and Save to Drafts, which captures each
-// finding the way a selected passage is captured (Kivo files each one).
+// finding the way a selected passage is captured (Kio files each one).
 //
 // The panel never acts on the page itself: every button sends a message to
 // the background worker (lib/agent-runtime.js). Allowing a site is asked of
@@ -184,7 +184,7 @@ export function taskExtras(task, { client, openNova, onSaved = () => {} }) {
       r.completed.length ? el('div', {}, el('p', { class: 'label' }, 'Done'), el('ul', { class: 'kivo-has' }, r.completed.map(c => el('li', {}, c)))) : null,
       r.remaining.length ? el('div', {}, el('p', { class: 'label' }, 'Not done'), el('ul', { class: 'kivo-has' }, r.remaining.map(c => el('li', {}, c)))) : null) : null,
     r?.concepts?.length ? el('div', { class: 'chips', ariaLabel: 'Key concepts' }, r.concepts.map(c => el('span', {}, c))) : null,
-    r?.gaps?.length ? el('div', {}, el('p', { class: 'label' }, 'Missing from your Kivo'), el('ul', { class: 'kivo-has' }, r.gaps.map(g => el('li', {}, g)))) : null,
+    r?.gaps?.length ? el('div', {}, el('p', { class: 'label' }, 'Missing from your Kio'), el('ul', { class: 'kivo-has' }, r.gaps.map(g => el('li', {}, g)))) : null,
     task.sources.length ? el('ol', { class: 'sources', ariaLabel: 'Sources' }, task.sources.map(src => el('li', {}, el('span', { class: 'n' }, `[${src.n}]`), el('a', { href: src.url, target: '_blank', rel: 'noopener' }, src.title)))) : null,
     bySource.length ? el('details', { class: 'findings' },
       el('summary', { class: 'small' }, `Findings (${task.findings.length}), by source`),
@@ -196,7 +196,7 @@ export function taskExtras(task, { client, openNova, onSaved = () => {} }) {
           f.note ? el('p', { class: 'reading' }, el('b', {}, 'Nova’s reading: '), f.note) : null))))) : null,
     task.saved.length ? el('div', { class: 'saved-lines' }, el('p', { class: 'label' }, 'Saved to your Drafts'),
       task.saved.map(s => el('div', { class: 'finding' }, el('span', { class: 'small' }, s.title), s.draftId && s.itemId ? placementLine({ client, draftId: s.draftId, itemId: s.itemId }) : null)),
-      el('button', { class: 'link ext', type: 'button', onclick: () => openNova(`/notes/drafts${task.saved[0]?.draftId ? `?d=${encodeURIComponent(task.saved[0].draftId)}` : ''}`) }, 'Review in Kivo')) : null,
+      el('button', { class: 'link ext', type: 'button', onclick: () => openNova(`/notes/drafts${task.saved[0]?.draftId ? `?d=${encodeURIComponent(task.saved[0].draftId)}` : ''}`) }, 'Review in Kio')) : null,
     errors, save, slot,
     stepsList(task.steps),
     task.ownTabs.length ? el('div', { class: 'run-controls' },
@@ -204,7 +204,7 @@ export function taskExtras(task, { client, openNova, onSaved = () => {} }) {
 }
 
 // Each finding is captured the way a selected passage is (one draft for the
-// task, the answer first), then filed by Kivo: the same path and service.
+// task, the answer first), then filed by Kio: the same path and service.
 async function saveFindings(task, button, slot, errors, client, openNova) {
   if (button.getAttribute('aria-busy')) return false
   busy(button, 'Saving…'); button.disabled = true; errors.replaceChildren()
@@ -227,8 +227,8 @@ async function saveFindings(task, button, slot, errors, client, openNova) {
   if (!draftId) { button.disabled = false; return false }
   button.textContent = 'Saved to Drafts'
   slot.replaceChildren(
-    el('p', { class: 'toast', role: 'status' }, `Saved ${lines.length} item${lines.length === 1 ? '' : 's'} to one draft. Kivo is filing each under your subjects; change any below.`),
+    el('p', { class: 'toast', role: 'status' }, `Saved ${lines.length} item${lines.length === 1 ? '' : 's'} to one draft. Kio is filing each under your subjects; change any below.`),
     ...lines,
-    el('button', { class: 'link ext', type: 'button', onclick: () => openNova(`/notes/drafts?d=${encodeURIComponent(draftId)}`) }, 'Review the draft in Kivo'))
+    el('button', { class: 'link ext', type: 'button', onclick: () => openNova(`/notes/drafts?d=${encodeURIComponent(draftId)}`) }, 'Review the draft in Kio'))
   return true
 }

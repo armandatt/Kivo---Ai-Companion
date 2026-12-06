@@ -4,7 +4,7 @@
 // read var() or color-mix(), so each colour the canvas needs is resolved once
 // by the browser itself, on a probe element inside the map (so the theme and
 // the tone apply exactly as they do to the cards), and cached. The cache is
-// emptied when the theme changes (any attribute of the html element: Kivo's
+// emptied when the theme changes (any attribute of the html element: Kio's
 // theme is html[data-kivo-theme]), checked against a sentinel colour so an
 // unrelated attribute change costs one style read and redraws nothing.
 

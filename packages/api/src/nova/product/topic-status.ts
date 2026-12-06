@@ -1,6 +1,6 @@
 // ─── Where a topic stands: not started, in progress, completed ───────────────
 // Bug batch 28 Nov, item 7. The learner's own word, set on the map, when
-// filing a session, through Nova or through an assistant (Kivo Connect).
+// filing a session, through Nova or through an assistant (Kio Connect).
 //
 // Rules:
 //   - Stored null means "not said". Shown as in_progress once the topic has a

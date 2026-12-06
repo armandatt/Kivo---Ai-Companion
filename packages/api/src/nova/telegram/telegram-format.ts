@@ -4,7 +4,7 @@
 // italic, code, links and quotes kept; headings bold; lists with bullets;
 // a table as one line per row ("• Row — Col: value · Col: value"); LaTeX as
 // readable Unicode (x², √n, O(n log n)); a diagram left out with a line
-// saying it is on Kivo. Everything else is escaped text, so nothing the
+// saying it is on Kio. Everything else is escaped text, so nothing the
 // model writes becomes markup Telegram would refuse.
 //
 // splitForTelegram cuts a long reply at paragraph, then line, boundaries
@@ -150,7 +150,7 @@ export function markdownToTelegramHtml(md: string, options: { diagramLink?: stri
       const code: string[] = [];
       i++;
       while (i < lines.length && !lines[i]!.trim().startsWith("```")) code.push(lines[i++]!);
-      if (lang === "mermaid") out.push(options.diagramLink ? `<i>📊 A diagram goes with this: <a href="${escapeHtml(options.diagramLink)}">see it on Kivo</a>.</i>` : "<i>📊 A diagram goes with this; see it on Kivo.</i>");
+      if (lang === "mermaid") out.push(options.diagramLink ? `<i>📊 A diagram goes with this: <a href="${escapeHtml(options.diagramLink)}">see it on Kio</a>.</i>` : "<i>📊 A diagram goes with this; see it on Kio.</i>");
       else out.push(`<pre><code${lang ? ` class="language-${escapeHtml(lang)}"` : ""}>${escapeHtml(code.join("\n"))}</code></pre>`);
       continue;
     }

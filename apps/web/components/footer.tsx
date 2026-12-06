@@ -4,7 +4,7 @@ import { GithubLogo, InstagramLogo, LinkedinLogo, TelegramLogo, XLogo, YoutubeLo
 import type { Icon } from "@phosphor-icons/react"
 import { CONTACT_EMAIL, PRODUCT_LINKS, visibleSocialLinks, type SocialKey } from "@/lib/site-links"
 
-// Kivo's social accounts and contact address come from lib/site-links.ts;
+// Kio's social accounts and contact address come from lib/site-links.ts;
 // one with no address yet is not shown.
 const SOCIAL_ICONS: Record<SocialKey, Icon> = { x: XLogo, linkedin: LinkedinLogo, instagram: InstagramLogo, youtube: YoutubeLogo, github: GithubLogo, telegram: TelegramLogo }
 
@@ -77,11 +77,11 @@ export function Footer() {
         </div>
 
         <div className="mt-12 pt-8 border-t border-[var(--color-baltic-sea-900)] flex flex-col sm:flex-row items-center justify-between gap-4">
-          <span className="text-xs text-[var(--color-baltic-sea-600)]">© {new Date().getFullYear()} Kivo. All rights reserved.</span>
+          <span className="text-xs text-[var(--color-baltic-sea-600)]">© {new Date().getFullYear()} Kio. All rights reserved.</span>
           <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-3">
             <a href={`mailto:${CONTACT_EMAIL}`} className="text-xs text-[var(--color-baltic-sea-500)] hover:text-[var(--color-keppel-400)] transition-colors">{CONTACT_EMAIL}</a>
             {visibleSocialLinks().length > 0 && (
-              <ul className="flex items-center gap-1" aria-label="Kivo on social media">
+              <ul className="flex items-center gap-1" aria-label="Kio on social media">
                 {visibleSocialLinks().map(l => {
                   const Glyph = SOCIAL_ICONS[l.key]
                   return (

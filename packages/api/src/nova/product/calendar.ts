@@ -332,7 +332,7 @@ export async function upcomingEventReminders(profileId: string, now: Date, take 
   return rows.map(r => ({ eventId: r.id, title: r.title, remindAt: r.remindAt!, repeat: r.repeat }));
 }
 
-// ── Plan your time (28 Nov): blocks Kivo places, and taking them back ────────
+// ── Plan your time (28 Nov): blocks Kio places, and taking them back ────────
 // Only product/plan-runs.ts calls these. A block is an ordinary study event
 // for its task, marked source "auto" with its run; reminded at its start when
 // the learner has plan notifications on (the existing reminder delivery).

@@ -26,9 +26,9 @@ export type AccountLearner =
 
 const isUniqueViolation = (err: unknown) => (err as { code?: string } | null)?.code === "P2002";
 
-// `undecided: "nova"` (Kivo Connect only, 28 Nov): an account that has not
+// `undecided: "nova"` (Kio Connect only, 28 Nov): an account that has not
 // chosen a companion yet (it skipped the signup quiz, so it has no profile or
-// no persona) is a Nova learner, as companionOf already says. Every Kivo
+// no persona) is a Nova learner, as companionOf already says. Every Kio
 // account is Nova; a Rex account (persona chosen as something else, or a Rex
 // chat) is still refused. The web keeps its rule: the quiz comes first there.
 export async function resolveLearnerForAccount(userId: string, name: string | null = null, options: { undecided?: "nova" } = {}): Promise<AccountLearner> {

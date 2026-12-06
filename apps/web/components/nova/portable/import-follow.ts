@@ -46,7 +46,7 @@ export async function followImport(jobId: string, deps: FollowDeps): Promise<Fol
       misses = 0
     } catch {
       // A dropped connection is not an outcome: read again, a little later.
-      if (++misses >= 30) return { status: 'failed', jobId, message: 'Kivo couldn’t be reached. Your import keeps going; come back to this page to see it finish.' }
+      if (++misses >= 30) return { status: 'failed', jobId, message: 'Kio couldn’t be reached. Your import keeps going; come back to this page to see it finish.' }
       await deps.sleep(Math.min(4000, wait *= 1.5)); continue
     }
     if (!s.ok) return { status: 'failed', jobId, message: s.message }

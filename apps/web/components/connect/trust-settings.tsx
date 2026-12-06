@@ -27,7 +27,7 @@ async function call(path: string, body?: unknown): Promise<(View & { ok: true; m
   try {
     const r = await fetch(path, body === undefined ? { cache: 'no-store' } : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
     return await r.json()
-  } catch { return { ok: false, message: 'Kivo couldn’t be reached. Try again.' } }
+  } catch { return { ok: false, message: 'Kio couldn’t be reached. Try again.' } }
 }
 
 export function TrustSettings() {
@@ -86,7 +86,7 @@ export function TrustSettings() {
             <li className="flex items-center justify-between gap-3 px-4 py-3 text-sm"><span className="text-foreground">Deleting anything for good</span><span className="text-xs text-foreground/55">Never through an assistant</span></li>
           </ul>
         )}
-        <p className="mt-2 text-xs text-foreground/45">Claude and ChatGPT also ask before using a tool, in their own app. That setting is theirs, not Kivo’s.</p>
+        <p className="mt-2 text-xs text-foreground/45">Claude and ChatGPT also ask before using a tool, in their own app. That setting is theirs, not Kio’s.</p>
       </section>
 
       <section className="mt-10" aria-labelledby="activity-title" data-connect-activity>

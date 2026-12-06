@@ -4,7 +4,7 @@
 // (docs/BROWSER_AGENT.md), on the Browser Extension page. Everything here is
 // what apps/extension does today, in its own words: Chat with Nova answers
 // about the page in front of you; Do it for me carries out a task on it or
-// across sites, with your Kivo as context, asking before anything with
+// across sites, with your Kio as context, asking before anything with
 // consequences. Monthly task allowances come from the same table the pricing
 // page reads (billing/accounting/rules.ts DEFAULT_ALLOWANCES), never written
 // here twice.
@@ -21,7 +21,7 @@ const MODES = [
   },
   {
     key: 'task', icon: MousePointerClick, name: 'Do it for me', where: 'In the side panel',
-    body: 'Hand Nova a task and watch it work: it reads, clicks, fills and searches, on this page or across sites, using your Kivo for context.',
+    body: 'Hand Nova a task and watch it work: it reads, clicks, fills and searches, on this page or across sites, using your Kio for context.',
     asks: ['Find three good explanations of paging and save them', 'Open this course page and list the units', 'Compare these two courses’ syllabi'],
   },
 ] as const

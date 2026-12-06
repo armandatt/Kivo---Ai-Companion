@@ -8,7 +8,7 @@ const del: Change = { op: "delete_note", noteId: "n" };
 const rename: Change = { op: "rename_note", noteId: "n", title: "y" };
 const removeTopic: Change = { op: "remove_topic", topicId: "t" };
 
-describe("Kivo Connect trust", () => {
+describe("Kio Connect trust", () => {
   test("defaults: edits allowed, deletes and restructures ask", () => {
     expect(TRUST_DEFAULT).toEqual({ note_edit: true, note_delete: false, restructure: false });
     expect(approvalNeeded([replace], TRUST_DEFAULT).needed).toBe(false);

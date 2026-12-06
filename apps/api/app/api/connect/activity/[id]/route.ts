@@ -13,9 +13,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const bad = sameSiteProblem(req)
   if (bad) return bad
   const user = await sessionUser()
-  if (!user) return fail(401, "unauthenticated", "Sign in to Kivo first.")
+  if (!user) return fail(401, "unauthenticated", "Sign in to Kio first.")
   const profileId = await profileForAccount(user.userId)
-  if (!profileId) return fail(403, "not_ready", "Finish setting up Kivo first.")
+  if (!profileId) return fail(403, "not_ready", "Finish setting up Kio first.")
   const r = await undoActivity(user.userId, profileId, (await params).id)
   if (!r.ok) return fail(409, "not_undone", r.message)
   return NextResponse.json({ ok: true, message: r.message, activity: await listActivity(user.userId) })

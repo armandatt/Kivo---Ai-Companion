@@ -1,4 +1,4 @@
-// ─── Kivo Connect: OAuth rules (pure, no database) ────────────────────────────
+// ─── Kio Connect: OAuth rules (pure, no database) ────────────────────────────
 // What an assistant (ChatGPT, Claude, any MCP client) may ask for and how its
 // requests are checked. OAuth 2.1 authorization code with PKCE (S256 only),
 // exact redirect addresses, tokens named by prefix and stored as hashes.
@@ -7,7 +7,7 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 
 export const SCOPES = {
-  "profile:read":    "See your name and how your Kivo is set up",
+  "profile:read":    "See your name and how your Kio is set up",
   "workspace:read":  "See your workspaces, subjects and topics",
   "notes:read":      "Read and search your notes",
   "notes:write":     "Create, change, move and (with your approval) delete notes",

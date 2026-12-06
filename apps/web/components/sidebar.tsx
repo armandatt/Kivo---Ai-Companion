@@ -67,7 +67,7 @@ const novaNavItems = NOVA_ROUTES.filter(r => r.path !== NOVA_DOCS).map(r => ({ h
 
 type NavItem = typeof navItems[number]
 
-// Nova's pages grouped by what they are for, Kivo's core first: Today, then
+// Nova's pages grouped by what they are for, Kio's core first: Today, then
 // the Knowledge Map right under it. A page not named here (a new one in
 // NOVA_ROUTES) is listed after the groups, so none is ever dropped.
 const NOVA_GROUPS: ReadonlyArray<{ label: string; paths: readonly string[] }> = [
@@ -99,7 +99,7 @@ const isDocked = () => window.matchMedia(DOCKED).matches
 const dockedOnServer = () => true
 
 // The companion's own colour marks whose dashboard this is (the dot under the
-// wordmark). The current page is Kivo's selected state, teal, for both: a soft
+// wordmark). The current page is Kio's selected state, teal, for both: a soft
 // wash, a bar and the icon, with the text left in the theme's foreground so it
 // reads in light and dark alike.
 const ACCENT = {
@@ -272,7 +272,7 @@ export function Sidebar({ open, onOpenChange, overlay = false, companion }: Side
           mode.ownToggle && 'pl-16 lg:pl-6',
           rail && 'lg:flex-col lg:px-2 lg:py-4',
         )}>
-          {/* Kivo's mark, and the companion this account works with under it */}
+          {/* Kio's mark, and the companion this account works with under it */}
           <Link href="/home" onClick={close} title={rail ? `${isNova ? 'Nova' : 'Rex'} home` : undefined} className="flex min-w-0 items-center gap-3">
             <KivoTile size={36} className="shrink-0" />
             <span className={cn('flex min-w-0 flex-col gap-1.5', rail && 'lg:sr-only')}>
@@ -381,11 +381,11 @@ export function Sidebar({ open, onOpenChange, overlay = false, companion }: Side
           </Link>
           <Link
             href="/"
-            title={rail ? 'Kivo home page' : undefined}
+            title={rail ? 'Kio home page' : undefined}
             className={cn(row, 'text-sidebar-foreground hover:bg-sidebar-accent')}
           >
             <Globe aria-hidden className="w-5 h-5 shrink-0" />
-            <span className={label}>Kivo home page</span>
+            <span className={label}>Kio home page</span>
           </Link>
           {/* In the rail the three theme choices stand in a column */}
           <div className={cn(

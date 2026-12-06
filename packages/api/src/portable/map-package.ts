@@ -108,7 +108,7 @@ export interface PackageExcluded {
 // anything (it is the exporter's word, shown as such).
 export interface Attribution {
   creator:      string | null;     // the exporter's chosen credit line, or null
-  source:       string | null;     // free text, e.g. "Kivo curated maps"
+  source:       string | null;     // free text, e.g. "Kio curated maps"
   packageId:    string | null;     // the exporter's random id for this package
   exportedAt:   string | null;     // ISO
   importedFrom?: string | null;    // when the map was itself imported: the packageId it came from

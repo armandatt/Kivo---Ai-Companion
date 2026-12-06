@@ -124,7 +124,7 @@ export interface MapSuggestion {
 
 // A map the learner can open: a workspace (made from a template, with Nova,
 // or by Build with Nova), or a top-level subject that belongs to no workspace
-// (a subject made on its own, by setup, or by an assistant through Kivo
+// (a subject made on its own, by setup, or by an assistant through Kio
 // Connect), named "subject:<id>". kind absent on an older server: a workspace.
 export interface MapWorkspace { id: string; title: string; kind?: "workspace" | "subject" }
 

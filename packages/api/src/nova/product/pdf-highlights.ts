@@ -1,7 +1,7 @@
 // ─── Highlights on a PDF in the reader ────────────────────────────────────────
 // The learner's marks on a paper they read beside a note. The only reader and
 // writer of NovaPdfHighlight. A highlight names the document by its address
-// (Kivo stores no copy of a PDF), a page, and where on the page as fractions
+// (Kio stores no copy of a PDF), a page, and where on the page as fractions
 // of its width and height, so it sits on the same words at any zoom. Removing
 // one changes nothing in the document. Nothing here is evidence of study:
 // no engine, brain or consolidation reads it.

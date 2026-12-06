@@ -1,4 +1,4 @@
-// Kivo Connect images: the pure parts (captions, sections, Markdown) and the
+// Kio Connect images: the pure parts (captions, sections, Markdown) and the
 // checks every image passes before anything is stored, for each way an
 // assistant can send one (base64, a public url, a ChatGPT file).
 

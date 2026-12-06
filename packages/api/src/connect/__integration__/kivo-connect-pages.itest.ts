@@ -1,5 +1,5 @@
 /**
- * Kivo Connect: Saved Pages over MCP, on real Postgres.
+ * Kio Connect: Saved Pages over MCP, on real Postgres.
  *
  * Through the same functions the MCP route calls (runTool), with tokens made
  * by the real OAuth flow:

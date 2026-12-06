@@ -65,7 +65,7 @@ async function handle(req: Request): Promise<NextResponse> {
         try {
           context = await startInteraction({ feature: "extension_agent", surface: "extension", learner: who.platformChatId, requestId: issued.taskId }, () => agentContext(who.profileId, objective, pageTitle))
         } catch (err) {
-          // Kivo failed before the task began: the task goes back.
+          // Kio failed before the task began: the task goes back.
           if (task && !task.duplicate) await refundBrowserTask(task.reservationId, "kivo_failed_before_start")
           throw err
         }

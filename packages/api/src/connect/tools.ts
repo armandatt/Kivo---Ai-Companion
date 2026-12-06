@@ -1,10 +1,10 @@
-// ─── Kivo Connect: the tools an assistant can call ────────────────────────────
+// ─── Kio Connect: the tools an assistant can call ────────────────────────────
 // One registry, served to every MCP client (ChatGPT, Claude, MCP Inspector)
 // by apps/api/app/api/mcp/route.ts. Each tool names the scopes it needs, its
 // class (read / write / structural) and a strict input schema; the handler
 // gets the learner from the verified token (learner.ts), never from its
 // arguments. Every write goes through changes.ts or plans.ts, so through
-// Kivo's own writers. Reference: docs/integrations/KIVO_CONNECT_TOOL_REFERENCE.md.
+// Kio's own writers. Reference: docs/integrations/KIVO_CONNECT_TOOL_REFERENCE.md.
 
 import { MAP_DELETIONS_MAX } from "./map-deletion";
 import { findDuplicateMaps } from "./duplicates";
@@ -175,7 +175,7 @@ async function writeIntoNote(ctx: ToolContext, a: { noteId: string; text?: strin
   return { report, stored: s.stored };
 }
 
-const NO_BYTES_HINT = "If the learner attached the image in this chat and you cannot send its bytes (data), a public url or a file, nothing can be saved by you: give them the note's url; they can paste the screenshot into the note on Kivo.";
+const NO_BYTES_HINT = "If the learner attached the image in this chat and you cannot send its bytes (data), a public url or a file, nothing can be saved by you: give them the note's url; they can paste the screenshot into the note on Kio.";
 
 // Ordinary writes run at once; anything the server classes as bulk,
 // restructuring or destructive is previewed and needs the learner's approval.
@@ -192,25 +192,25 @@ async function applyOrPreview(ctx: ToolContext, tool: string, key: string | unde
 
 // What the assistant is told when a change waits for the learner: show the
 // summary in the conversation, give the one link, and read the outcome with
-// check_approval (approving on Kivo applies it; nothing to repeat).
-// A plan carrying note text is not kept on Kivo (plans.ts), so after the
+// check_approval (approving on Kio applies it; nothing to repeat).
+// A plan carrying note text is not kept on Kio (plans.ts), so after the
 // approval the assistant sends the same changes to execute_knowledge_changes.
 const approvalMessage = (why: string[], destructive: boolean, text = false) =>
   `Nothing has changed yet: this needs the learner's approval because ${why.join(" and ")}. Show them the summary in plain words and the approveUrl as one link (${destructive ? "it deletes something" : "one click"}). `
   + (text
-    ? "It carries note text, which Kivo does not keep while it waits: once check_approval says approved, call execute_knowledge_changes with planId, expiresAt and exactly these changes to apply it. If they decline, nothing happens."
-    : "When they approve on Kivo it is applied there at once; then call check_approval with planId for the result. If they decline, nothing happens.");
+    ? "It carries note text, which Kio does not keep while it waits: once check_approval says approved, call execute_knowledge_changes with planId, expiresAt and exactly these changes to apply it. If they decline, nothing happens."
+    : "When they approve on Kio it is applied there at once; then call check_approval with planId for the result. If they decline, nothing happens.");
 
 const mapChange = (op: "delete_map" | "clear_map", ref: string, notes?: "keep" | "delete" | "ask"): Change =>
   ref.startsWith("workspace:") ? { op, workspaceId: rowId("workspace", ref), notes: notes ?? "ask" } : { op, subjectId: rowId("subject", ref), notes: notes ?? "ask" };
 
 // Deleting whole maps (1 Dec, map-deletion.ts): always previewed and approved
-// once on Kivo, whatever the mode; preview shows each tree with its counts.
+// once on Kio, whatever the mode; preview shows each tree with its counts.
 async function mapDeletion(ctx: ToolContext, tool: string, changes: Change[], mode: "preview" | "apply"): Promise<ToolResult> {
   const p = await preview(previewCtx(ctx), changes);
   const maps = p.items.map(i => ({ name: i.name, summary: i.text, counts: i.counts ?? null, tree: i.tree ?? null, identity: i.identity ?? null }));
   if (!p.planId) return fail("invalid_input", "These maps can't be deleted as given; nothing was changed.", { preview: { summary: p.summary, ...reportOut(p.report, ctx.origin) } });
-  const next = "Nothing has been deleted. Show the learner each map in plain words (its name and counts) and the approveUrl as one link: on Kivo they choose whether the notes are kept (moved to Unfiled) or deleted too, and approving deletes everything in one go. Then call check_approval with planId for the result. If they decline, nothing happens.";
+  const next = "Nothing has been deleted. Show the learner each map in plain words (its name and counts) and the approveUrl as one link: on Kio they choose whether the notes are kept (moved to Unfiled) or deleted too, and approving deletes everything in one go. Then call check_approval with planId for the result. If they decline, nothing happens.";
   return ok({ status: mode === "preview" ? "preview" : "approval_required", tool, maps, planId: p.planId, expiresAt: p.expiresAt, expiresLocal: p.expiresLocal, approveUrl: p.approveUrl, approvalRequired: true, next });
 }
 
@@ -225,13 +225,13 @@ export const TOOLS: ToolDef[] = [
   // ── A. Workspace ───────────────────────────────────────────────────────────
   def({
     name: "get_my_profile", title: "Who is connected", kind: "read", scopes: ["profile:read"],
-    description: "Read-only. The Kivo account this assistant is connected to: name, email, and what this connection may do. Use it to confirm whose Kivo you are working in.",
+    description: "Read-only. The Kio account this assistant is connected to: name, email, and what this connection may do. Use it to confirm whose Kio you are working in.",
     input: {},
     handler: async (_a, ctx) => ok({ ...(await profileOf(ctx.learner)), connectedAs: ctx.learner.clientName, scopes: ctx.learner.scopes, kivo: ctx.origin }),
   }),
   def({
     name: "list_workspaces", title: "List workspaces", kind: "read", scopes: ["workspace:read"],
-    description: "Read-only. The learner's workspaces (maps made from a template or with Nova) and top-level subjects, with ids. The workspace and subject ids the other Kivo tools take come from this list.",
+    description: "Read-only. The learner's workspaces (maps made from a template or with Nova) and top-level subjects, with ids. The workspace and subject ids the other Kio tools take come from this list.",
     input: {},
     handler: async (_a, ctx) => {
       const ws = await workspacesOf(ctx.learner);
@@ -268,14 +268,14 @@ export const TOOLS: ToolDef[] = [
   }),
   def({
     name: "get_dashboard_summary", title: "Knowledge overview", kind: "read", scopes: ["workspace:read", "knowledge:read"],
-    description: "Read-only. Counts across the learner's Kivo (subjects, topics, notes, saved pages, tasks), how many items are unconnected on the map, and topic levels.",
+    description: "Read-only. Counts across the learner's Kio (subjects, topics, notes, saved pages, tasks), how many items are unconnected on the map, and topic levels.",
     input: {},
     handler: async (_a, ctx) => {
       const map = await mapOf(ctx.learner, null);
       if (!map) return fail("not_ready", "The learner's Knowledge Map is not available yet.");
       const levels = { weak: 0, developing: 0, solid: 0, never_studied: 0 };
       for (const n of map.nodes) if (n.type === "topic") levels[n.level ?? "never_studied"]++;
-      return ok({ counts: map.counts, notDrawnOnMap: map.notShown, unconnectedOnMap: map.unconnected, topicLevels: levels, levelsAre: "Kivo's self-report-driven estimate from finished study sessions, not a test result.", mapUrl: `${ctx.origin}/map` });
+      return ok({ counts: map.counts, notDrawnOnMap: map.notShown, unconnectedOnMap: map.unconnected, topicLevels: levels, levelsAre: "Kio's self-report-driven estimate from finished study sessions, not a test result.", mapUrl: `${ctx.origin}/map` });
     },
   }),
 
@@ -375,7 +375,7 @@ export const TOOLS: ToolDef[] = [
     name: "update_note", title: "Edit, add to or rename a note", kind: "write", scopes: ["notes:write"], meta: { "openai/fileParams": ["files"] },
     description: "Writes. Changes an existing note in ONE of these ways per call. Always send baseUpdatedAt from get_note: if the note changed since, nothing is overwritten and you get a conflict.\n"
       + "1. edits [{ find, replace }]: replace exact passages (copy them from get_note, character for character). Each find must occur exactly once in the note, or nothing at all is changed and you are told which edit failed (missing, or found several times: give a longer passage). Applied at once. Use this to correct or rewrite part of a note.\n"
-      + `2. replaceBody: the note's whole new text. By default an edit applies at once (a version is saved first; the learner can Undo on Kivo). If the learner set note edits to "Ask each time" on Kivo, a note over ${REPLACE_REVIEW_CHARS.toLocaleString("en-US")} characters, or a replace removing more than half of its words, waits for their approval (approveUrl, planId, then check_approval). Prefer edits.\n`
+      + `2. replaceBody: the note's whole new text. By default an edit applies at once (a version is saved first; the learner can Undo on Kio). If the learner set note edits to "Ask each time" on Kio, a note over ${REPLACE_REVIEW_CHARS.toLocaleString("en-US")} characters, or a replace removing more than half of its words, waits for their approval (approveUrl, planId, then check_approval). Prefer edits.\n`
       + "3. appendText and/or images (screenshots, diagrams): added, nothing already there changed; at the end under a dated divider, or at the end of the section afterHeading. Images: images [{ data (base64) | url, caption }], or in ChatGPT the attached files. Text or an image already in the note is not added twice.\n"
       + "4. newTitle: renaming is reviewed by the learner (approveUrl, planId, check_approval).\n"
       + "Before every edit, replace or append the note's current text is kept as a version: restore_note_version puts it back. " + NO_BYTES_HINT,
@@ -457,13 +457,13 @@ export const TOOLS: ToolDef[] = [
   }),
   def({
     name: "delete_note", title: "Delete a note", kind: "structural", destructive: true, scopes: ["notes:write"],
-    description: "DESTRUCTIVE. Only when the learner explicitly asked to delete this note. The note goes to Recently deleted on Kivo (restorable for 30 days), never deleted for good. By default it waits for the learner's approval (a preview and approveUrl; then check_approval). If they chose \"Allow always\" for deleting notes on Kivo's AI Assistants page, it is deleted at once and listed in their Activity with Undo.",
+    description: "DESTRUCTIVE. Only when the learner explicitly asked to delete this note. The note goes to Recently deleted on Kio (restorable for 30 days), never deleted for good. By default it waits for the learner's approval (a preview and approveUrl; then check_approval). If they chose \"Allow always\" for deleting notes on Kio's AI Assistants page, it is deleted at once and listed in their Activity with Undo.",
     input: { noteId: z.string().min(1).max(50) },
     handler: (a, ctx) => applyOrPreview(ctx, "delete_note", undefined, [{ op: "delete_note", noteId: rowId("note", a.noteId) }]),
   }),
   def({
     name: "delete_subject", title: "Delete subjects with everything in them", kind: "structural", destructive: true, scopes: ["knowledge:write"],
-    description: "DESTRUCTIVE. Only when the learner explicitly asked to delete these subjects (up to 10; e.g. an older duplicate copy of a map: use find_duplicate_maps first). Never remove topics one by one to empty a subject. Each goes with everything inside it: the subjects within it, every topic (studied ones too), and, as the learner chooses, its notes (kept and moved to Unfiled, or deleted too). Saved pages stay, unfiled; study sessions and progress history are never deleted. Use mode 'preview' first: it returns the full tree with counts per subject, writes nothing, and gives a planId and approveUrl. One approval on Kivo covers the whole plan (the learner picks what happens to notes there); then call check_approval. Each subject goes to Recently deleted as one restorable unit for 30 days.",
+    description: "DESTRUCTIVE. Only when the learner explicitly asked to delete these subjects (up to 10; e.g. an older duplicate copy of a map: use find_duplicate_maps first). Never remove topics one by one to empty a subject. Each goes with everything inside it: the subjects within it, every topic (studied ones too), and, as the learner chooses, its notes (kept and moved to Unfiled, or deleted too). Saved pages stay, unfiled; study sessions and progress history are never deleted. Use mode 'preview' first: it returns the full tree with counts per subject, writes nothing, and gives a planId and approveUrl. One approval on Kio covers the whole plan (the learner picks what happens to notes there); then call check_approval. Each subject goes to Recently deleted as one restorable unit for 30 days.",
     input: {
       subjectIds: z.array(z.string().min(1).max(50)).min(1).max(MAP_DELETIONS_MAX).describe("Subject ids from list_workspaces / get_workspace_structure (\"subject:…\")."),
       notes: z.enum(["keep", "delete", "ask"]).optional().describe("What happens to their notes. Default 'ask': the learner chooses on the approval page."),
@@ -473,7 +473,7 @@ export const TOOLS: ToolDef[] = [
   }),
   def({
     name: "delete_map", title: "Delete whole maps", kind: "structural", destructive: true, scopes: ["knowledge:write"],
-    description: "DESTRUCTIVE. Only when the learner explicitly asked to delete whole maps (an imported map, a workspace, or a top-level subject's map). mapIds: up to 10 ids from list_workspaces or find_duplicate_maps (\"workspace:…\" or \"subject:…\"). Everything in each goes, as delete_subject describes; one approval on Kivo for the whole plan, each map one restorable unit in Recently deleted for 30 days. Use mode 'preview' first and show the learner each map's identifying details (id, imported/created date, source, counts) — never delete an original without showing them. For duplicates: find_duplicate_maps first, then one delete_map plan for the copies the learner picks.",
+    description: "DESTRUCTIVE. Only when the learner explicitly asked to delete whole maps (an imported map, a workspace, or a top-level subject's map). mapIds: up to 10 ids from list_workspaces or find_duplicate_maps (\"workspace:…\" or \"subject:…\"). Everything in each goes, as delete_subject describes; one approval on Kio for the whole plan, each map one restorable unit in Recently deleted for 30 days. Use mode 'preview' first and show the learner each map's identifying details (id, imported/created date, source, counts) — never delete an original without showing them. For duplicates: find_duplicate_maps first, then one delete_map plan for the copies the learner picks.",
     input: {
       mapIds: z.array(z.string().min(1).max(60)).min(1).max(MAP_DELETIONS_MAX, `At most ${MAP_DELETIONS_MAX} maps in one plan; send the rest in a second plan.`).optional(),
       mapId: z.string().min(1).max(60).optional().describe("One map (or use mapIds)."),
@@ -515,7 +515,7 @@ export const TOOLS: ToolDef[] = [
   }),
   def({
     name: "link_notes", title: "Link a note to a note or topic", kind: "write", scopes: ["notes:write"],
-    description: "Writes. Adds a [[link]] in a note (under its '## Related' list) to another existing note (toNoteTitle) or topic (toTopicName). This is how Kivo stores a connection between notes; it shows on the Knowledge Map. An existing link is not added twice; a target that does not exist is refused.",
+    description: "Writes. Adds a [[link]] in a note (under its '## Related' list) to another existing note (toNoteTitle) or topic (toTopicName). This is how Kio stores a connection between notes; it shows on the Knowledge Map. An existing link is not added twice; a target that does not exist is refused.",
     input: { fromNoteId: z.string().min(1).max(50), toNoteTitle: z.string().max(200).optional(), toTopicName: z.string().max(120).optional(), idempotencyKey: idemArg },
     handler: (a, ctx) => (!a.toNoteTitle === !a.toTopicName ? Promise.resolve(fail("invalid_input", "Give exactly one of toNoteTitle or toTopicName."))
       : keyedApply(ctx, "link_notes", a.idempotencyKey, [{ op: "link_notes", fromNoteId: rowId("note", a.fromNoteId), ...(a.toNoteTitle ? { toNoteTitle: a.toNoteTitle } : { toTopicName: a.toTopicName! }) }])),
@@ -602,7 +602,7 @@ export const TOOLS: ToolDef[] = [
         if (a.explanation) changes.push({ op: "describe_topic", topicId: rowId("topic", a.nodeId), explanation: a.explanation });
         if (a.newName) changes.push({ op: "rename_topic", topicId: rowId("topic", a.nodeId), name: a.newName });
       } else if (a.nodeId.startsWith("subject:")) {
-        if (a.explanation) return Promise.resolve(fail("invalid_input", "Subjects have no explanation in Kivo; only topics do."));
+        if (a.explanation) return Promise.resolve(fail("invalid_input", "Subjects have no explanation in Kio; only topics do."));
         if (a.newName) changes.push({ op: "rename_subject", subjectId: rowId("subject", a.nodeId), name: a.newName });
       } else return Promise.resolve(fail("invalid_input", 'nodeId must be "topic:<id>" or "subject:<id>". Notes are changed with update_note.'));
       if (!changes.length) return Promise.resolve(fail("invalid_input", "Give explanation or newName."));
@@ -611,7 +611,7 @@ export const TOOLS: ToolDef[] = [
   }),
   def({
     name: "connect_knowledge_nodes", title: "Connect two map items", kind: "write", scopes: ["knowledge:write", "notes:write"],
-    description: "Creates one of Kivo's stored relationships, and no other kind: 'links_to' (a note links to a note or topic with [[…]]; applied at once), 'inside' (a subject inside a subject, or a topic inside a topic: a move, reviewed) or 'filed_under' (a note filed under a subject or topic: a refile, reviewed). Kivo has no free-form relation types (no 'prerequisite of', 'similar to'); describe such relations in note text instead.",
+    description: "Creates one of Kio's stored relationships, and no other kind: 'links_to' (a note links to a note or topic with [[…]]; applied at once), 'inside' (a subject inside a subject, or a topic inside a topic: a move, reviewed) or 'filed_under' (a note filed under a subject or topic: a refile, reviewed). Kio has no free-form relation types (no 'prerequisite of', 'similar to'); describe such relations in note text instead.",
     input: { from: z.string().min(3).max(60), to: z.string().min(3).max(60), relation: z.enum(["links_to", "inside", "filed_under"]), idempotencyKey: idemArg },
     handler: async (a, ctx) => {
       const [ft, fid] = [a.from.split(":")[0], rowId(a.from.split(":")[0]!, a.from)];
@@ -686,15 +686,15 @@ export const TOOLS: ToolDef[] = [
   }),
 
   // ── C2. Saved Pages ────────────────────────────────────────────────────────
-  // Kivo's Saved Pages (the library the browser extension saves into), not
+  // Kio's Saved Pages (the library the browser extension saves into), not
   // notes. A page is filed in one place on the map, a subject or one of its
   // topics, as a note is (pages.ts).
   def({
     name: "save_page", title: "Save a web page to Saved Pages", kind: "write", scopes: ["pages:write"],
     description: [
-      "Writes. Saves a web page (an article, video, paper, documentation, any http(s) link) into the learner's Saved Pages: Kivo's library of pages, the same one their browser extension saves into. Use this whenever the learner asks to save, keep, bookmark or collect a link or page; never create a note for that (create_note is for their own writing).",
+      "Writes. Saves a web page (an article, video, paper, documentation, any http(s) link) into the learner's Saved Pages: Kio's library of pages, the same one their browser extension saves into. Use this whenever the learner asks to save, keep, bookmark or collect a link or page; never create a note for that (create_note is for their own writing).",
       "Optionally file it on the Knowledge Map with nodeId: a subject (\"subject:<id>\") or a topic (\"topic:<id>\") from search_knowledge_nodes or get_workspace_structure; it then shows on that node. If no node matches what the learner named, ask them or save it unfiled; do not invent a node.",
-      "One entry per page: a page already saved is not saved twice (you get the existing one, status already_saved); its filing is never changed by this tool (use file_saved_page). Kivo never opens the page: give only what you actually know about it (title, description from the page or the learner); never invent them.",
+      "One entry per page: a page already saved is not saved twice (you get the existing one, status already_saved); its filing is never changed by this tool (use file_saved_page). Kio never opens the page: give only what you actually know about it (title, description from the page or the learner); never invent them.",
     ].join(" "),
     input: {
       url: z.string().trim().min(1).max(2_048).describe("The page's address (http or https)."),
@@ -765,7 +765,7 @@ export const TOOLS: ToolDef[] = [
           if (!o.ok) notes.push(`Its tags, collection or note were not set: ${o.message}`);
         }
         const now = await getSavedPage(l.profileId, id);
-        if (!now) return { result: fail("failed", "The page could not be read back after saving. Check Saved Pages on Kivo."), outcome: "failed", resources: { type: "resource", id } };
+        if (!now) return { result: fail("failed", "The page could not be read back after saving. Check Saved Pages on Kio."), outcome: "failed", resources: { type: "resource", id } };
         return {
           result: ok({ status, page: pageOut(st, now, ctx.origin), ...(notes.length ? { notes } : {}), savedPagesUrl: `${ctx.origin}/saved` }),
           outcome: "ok", resources: { type: "resource", id, status, filedUnder: now.subjectId ? { subjectId: now.subjectId, topicName: now.topicName } : null },
@@ -775,7 +775,7 @@ export const TOOLS: ToolDef[] = [
   }),
   def({
     name: "get_saved_page", title: "Read a saved page", kind: "read", scopes: ["knowledge:read"],
-    description: "Read-only. One of the learner's Saved Pages, by id (\"resource:<id>\") or by its address: title, address, type, description, tags, collection, the learner's note, and where it is filed on the Knowledge Map (filedUnder: the subject and topic nodes). Kivo stores what was given when the page was saved; it has not read the page itself.",
+    description: "Read-only. One of the learner's Saved Pages, by id (\"resource:<id>\") or by its address: title, address, type, description, tags, collection, the learner's note, and where it is filed on the Knowledge Map (filedUnder: the subject and topic nodes). Kio stores what was given when the page was saved; it has not read the page itself.",
     input: { pageId: z.string().min(3).max(80).optional(), url: z.string().trim().min(1).max(2_048).optional() },
     handler: async (a, ctx) => {
       if (!a.pageId === !a.url) return fail("invalid_input", "Give exactly one of pageId or url.");
@@ -855,7 +855,7 @@ export const TOOLS: ToolDef[] = [
   // ── D. Intelligence ────────────────────────────────────────────────────────
   def({
     name: "global_search", title: "Search everything", kind: "read", scopes: ["notes:read", "knowledge:read"],
-    description: "Read-only. Keyword search across notes, subjects, topics and saved pages at once, best matches first, with links into Kivo. Not semantic: try synonyms if nothing matches.",
+    description: "Read-only. Keyword search across notes, subjects, topics and saved pages at once, best matches first, with links into Kio. Not semantic: try synonyms if nothing matches.",
     input: { query: z.string().trim().min(1).max(200), workspace: workspaceArg, limit: z.number().int().min(1).max(50).optional() },
     handler: async (a, ctx) => {
       const { st, ws } = await structureAndWorkspace(ctx, a.workspace);
@@ -881,7 +881,7 @@ export const TOOLS: ToolDef[] = [
   }),
   def({
     name: "analyze_knowledge", title: "Analyse the knowledge structure", kind: "read", scopes: ["notes:read", "knowledge:read"],
-    description: "Read-only. Facts on record about a workspace (or a focus such as 'machine learning'): counts, topic levels, unfiled notes, disconnected items, topics with no notes, topics never studied, notes naming topics not on the map, and [[links]] to notes not written yet. Everything returned is verified from Kivo's records; your own interpretation must be labelled as yours.",
+    description: "Read-only. Facts on record about a workspace (or a focus such as 'machine learning'): counts, topic levels, unfiled notes, disconnected items, topics with no notes, topics never studied, notes naming topics not on the map, and [[links]] to notes not written yet. Everything returned is verified from Kio's records; your own interpretation must be labelled as yours.",
     input: { workspace: workspaceArg, focus: z.string().max(120).optional() },
     handler: async (a, ctx) => {
       const { st, ws } = await structureAndWorkspace(ctx, a.workspace);
@@ -892,7 +892,7 @@ export const TOOLS: ToolDef[] = [
   }),
   def({
     name: "summarize_workspace", title: "Workspace summary", kind: "read", scopes: ["workspace:read", "notes:read", "knowledge:read"],
-    description: "Read-only. What a workspace holds, for you to summarise in words: its outline (subjects and topics), counts, topic levels, and its notes' titles with their key terms. Kivo writes no prose summary; say which parts are your reading.",
+    description: "Read-only. What a workspace holds, for you to summarise in words: its outline (subjects and topics), counts, topic levels, and its notes' titles with their key terms. Kio writes no prose summary; say which parts are your reading.",
     input: { workspace: workspaceArg },
     handler: async (a, ctx) => {
       const { st, ws } = await structureAndWorkspace(ctx, a.workspace);
@@ -920,7 +920,7 @@ export const TOOLS: ToolDef[] = [
   }),
   def({
     name: "find_knowledge_gaps", title: "Find knowledge gaps", kind: "read", scopes: ["notes:read", "knowledge:read"],
-    description: "Read-only. Gaps with evidence. (1) From the records: [[links]] to notes not written, topics with no notes, topics never studied, notes naming a topic not on the map. (2) Optionally, for a learning objective, the concepts YOU expect it to need (`expectedConcepts`, from your own knowledge) checked against Kivo: on_map / mentioned_in_notes / not_found_in_kivo. 'Not found in Kivo' is not proof the learner doesn't know it; say so.",
+    description: "Read-only. Gaps with evidence. (1) From the records: [[links]] to notes not written, topics with no notes, topics never studied, notes naming a topic not on the map. (2) Optionally, for a learning objective, the concepts YOU expect it to need (`expectedConcepts`, from your own knowledge) checked against Kio: on_map / mentioned_in_notes / not_found_in_kivo. 'Not found in Kio' is not proof the learner doesn't know it; say so.",
     input: { workspace: workspaceArg, objective: z.string().max(300).optional(), expectedConcepts: z.array(z.string().trim().min(1).max(120)).max(60).optional() },
     handler: async (a, ctx) => {
       const { st, ws } = await structureAndWorkspace(ctx, a.workspace);
@@ -942,9 +942,9 @@ export const TOOLS: ToolDef[] = [
   def({
     name: "capture_knowledge", title: "Save knowledge from this conversation", kind: "write", scopes: ["notes:read", "notes:write", "knowledge:read"],
     description: [
-      "Saves what is worth keeping from this conversation into Kivo, without duplicating what the learner has. YOU extract the items (Kivo cannot read the chat): only content present in the conversation or explicitly given by the learner.",
+      "Saves what is worth keeping from this conversation into Kio, without duplicating what the learner has. YOU extract the items (Kio cannot read the chat): only content present in the conversation or explicitly given by the learner.",
       "Each item is one concept, explanation, example, implementation detail, decision, open question or reference, in Markdown with its full technical detail (assumptions, steps, trade-offs, formulas, code); drop greetings, repetition and chit-chat.",
-      "Kivo compares each item with the learner's notes: exact duplicates are skipped, the same concept enriches the existing note (a new section), related ones become new notes linked to them, new ones become new notes, filed under the subject/topic given.",
+      "Kio compares each item with the learner's notes: exact duplicates are skipped, the same concept enriches the existing note (a new section), related ones become new notes linked to them, new ones become new notes, filed under the subject/topic given.",
       "Provenance: only fields you actually know (conversation title or id, source URL); never invent them. Use mode 'preview' to show the learner the plan, then 'apply'. Large captures (over 12 items) return a plan for the learner to approve.",
     ].join(" "),
     input: {
@@ -998,12 +998,12 @@ export const TOOLS: ToolDef[] = [
     input: { changes: z.array(ChangeSchema).min(1).max(CHANGES_MAX) },
     handler: async (a, ctx) => {
       const p = await preview(previewCtx(ctx), a.changes as Change[]);
-      return ok({ planId: p.planId, expiresAt: p.expiresAt, expiresLocal: p.expiresLocal, approvalRequired: p.approvalRequired, approvalReasons: p.approvalReasons, approveUrl: p.planId && p.approvalRequired ? p.approveUrl : null, summary: p.summary, check: reportOut(p.report, ctx.origin), next: p.planId && p.approvalRequired ? "Show the learner the summary and approveUrl. Approving on Kivo applies it there (unless it creates or adds note text: then call execute_knowledge_changes after they approve). Read the outcome with check_approval." : "No approval needed: call execute_knowledge_changes with planId, expiresAt and the same changes." });
+      return ok({ planId: p.planId, expiresAt: p.expiresAt, expiresLocal: p.expiresLocal, approvalRequired: p.approvalRequired, approvalReasons: p.approvalReasons, approveUrl: p.planId && p.approvalRequired ? p.approveUrl : null, summary: p.summary, check: reportOut(p.report, ctx.origin), next: p.planId && p.approvalRequired ? "Show the learner the summary and approveUrl. Approving on Kio applies it there (unless it creates or adds note text: then call execute_knowledge_changes after they approve). Read the outcome with check_approval." : "No approval needed: call execute_knowledge_changes with planId, expiresAt and the same changes." });
     },
   }),
   def({
     name: "execute_knowledge_changes", title: "Apply previewed changes", kind: "structural", destructive: true, scopes: ["notes:write", "knowledge:write"],
-    description: "Applies exactly the changes previewed under planId (send planId, expiresAt and the same changes). Refused if they differ, if anything changed since the preview (you get a fresh preview), if the learner declined, or if approval is needed and the learner has not approved on Kivo (approveUrl). A plan the learner already approved and applied on Kivo is not run again: you get its result. Runs once; returns each item's result and a read-back verification.",
+    description: "Applies exactly the changes previewed under planId (send planId, expiresAt and the same changes). Refused if they differ, if anything changed since the preview (you get a fresh preview), if the learner declined, or if approval is needed and the learner has not approved on Kio (approveUrl). A plan the learner already approved and applied on Kio is not run again: you get its result. Runs once; returns each item's result and a read-back verification.",
     input: { planId: z.string().regex(/^[a-f0-9]{32}$/), expiresAt: z.string().max(40), changes: z.array(ChangeSchema).min(1).max(CHANGES_MAX) },
     handler: async (a, ctx) => {
       const r = await execute(previewCtx(ctx), { planId: a.planId, expiresAt: a.expiresAt, changes: a.changes as Change[] }, ctx.confirm);
@@ -1019,7 +1019,7 @@ export const TOOLS: ToolDef[] = [
   }),
   def({
     name: "check_approval", title: "Check an approval", kind: "read", scopes: ["notes:read", "knowledge:read"],
-    description: "Read-only. What happened to a change that waits for the learner's approval: waiting (with approveUrl), applied (with each item's result), approved (call execute_knowledge_changes), declined or expired. Call it after the learner says they approved or declined on Kivo; never ask them to repeat their request.",
+    description: "Read-only. What happened to a change that waits for the learner's approval: waiting (with approveUrl), applied (with each item's result), approved (call execute_knowledge_changes), declined or expired. Call it after the learner says they approved or declined on Kio; never ask them to repeat their request.",
     input: { planId: z.string().regex(/^[a-f0-9]{32}$/) },
     handler: async (a, ctx) => {
       const st = await planStatus({ userId: ctx.learner.userId, origin: ctx.origin }, a.planId);
@@ -1057,7 +1057,7 @@ export const TOOLS: ToolDef[] = [
   },
   {
     name: "propose_day_plan", title: "Propose today's plan", kind: "read", scopes: ["knowledge:read"],
-    description: "Read-only: a PROPOSAL, nothing is added to the learner's day. Kivo's planner ranks their reviews due, topics in progress, topics pushed by a near exam and open tasks, and fits them to their free time today (their working hours, focus cap and calendar). Each item has a reason from their record. Show it to them; they apply it on Kivo's Today page (todayUrl).",
+    description: "Read-only: a PROPOSAL, nothing is added to the learner's day. Kio's planner ranks their reviews due, topics in progress, topics pushed by a near exam and open tasks, and fits them to their free time today (their working hours, focus cap and calendar). Each item has a reason from their record. Show it to them; they apply it on Kio's Today page (todayUrl).",
     input: {},
     handler: async (_a, ctx) => {
       const s = await buildPlanningSnapshot(ctx.learner.profileId, ctx.learner.platformChatId);
@@ -1093,7 +1093,7 @@ export async function runTool(t: ToolDef, args: unknown, ctx: ToolContext): Prom
     result = await t.handler(args as never, ctx);
   } catch (err) {
     console.error(JSON.stringify({ layer: "kivo_connect", event: "tool_failed", tool: t.name, error: err instanceof Error ? err.name : "unknown" }));
-    result = { ok: false, error: "failed", message: "Kivo could not complete this. Nothing beyond what earlier results reported was changed; try again." };
+    result = { ok: false, error: "failed", message: "Kio could not complete this. Nothing beyond what earlier results reported was changed; try again." };
   }
   if (!result.ok && t.kind !== "read" && (result.error === "not_found" || result.error === "approval_required")) {
     await recordAudit({ userId: ctx.learner.userId, grantId: ctx.learner.grantId, tool: t.name, outcome: "refused", resources: { error: result.error } });

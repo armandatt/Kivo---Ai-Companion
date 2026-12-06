@@ -23,7 +23,7 @@
 //               (proactiveMayActAt)
 // Otherwise the tick is skipped: no query at all.
 //
-// Nova only. Rex is not part of Kivo: none of its jobs run in the tick
+// Nova only. Rex is not part of Kio: none of its jobs run in the tick
 // (apps/api/lib/checkin-cron.ts), and its Telegram path's writes are not
 // counted by the write signal (apps/api/app/api/telegram/route.ts).
 //

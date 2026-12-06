@@ -316,11 +316,11 @@ export type PlaceResult =
 
 const PLACE_WORDS = {
   not_found: "That passage isn't in your drafts any more.",
-  busy: "Kivo was busy with your other captures. Try again.",
+  busy: "Kio was busy with your other captures. Try again.",
   unknown_place: "That subject or topic isn't in your workspace any more. Choose another.",
 } as const;
 
-// Kivo's placement for one captured passage: asked once. A passage the
+// Kio's placement for one captured passage: asked once. A passage the
 // learner placed (or cleared) themselves, or one already placed, is answered
 // as it stands.
 export async function placeDraftItem(profileId: string, draftId: string, itemId: string, options: Pick<NonNullable<Parameters<typeof suggestPlacement>[2]>, "generate" | "surface" | "now"> = {}): Promise<PlaceResult> {
@@ -332,7 +332,7 @@ export async function placeDraftItem(profileId: string, draftId: string, itemId:
   }
   const answer: PlacementAnswer = await suggestPlacement(profileId, { title: item.title, text: item.text, context: item.context, domain: item.site }, { generate: options.generate, surface: options.surface, requestId: `place:${itemId}`, now: options.now });
   const changed = await changeItem(profileId, draftId, itemId, current =>
-    // The learner chose while Kivo was thinking: theirs stands.
+    // The learner chose while Kio was thinking: theirs stands.
     current.placedBy === "learner" ? null : { ...current, placement: answer.placement, suggestion: answer.suggestion, placedBy: answer.placement ? "kivo" : null });
   if (!changed.ok) return { ok: false, error: changed.error, message: PLACE_WORDS[changed.error] };
   return { ok: true, itemId, placement: changed.item.placement ?? null, suggestion: changed.item.suggestion ?? null, placedBy: changed.item.placedBy ?? null, related: answer.related, draft: changed.draft };

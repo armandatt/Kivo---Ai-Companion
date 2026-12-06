@@ -68,13 +68,13 @@ export function purchasable(plan: PlanKey, config: Pick<ProviderConfig, "product
   return enabled && Boolean(config.products[plan]);
 }
 
-// The plan a provider product is. null: not one of Kivo's, so it grants nothing.
+// The plan a provider product is. null: not one of Kio's, so it grants nothing.
 export function planForProduct(productId: string, config: Pick<ProviderConfig, "products">): PlanKey | null {
   for (const [plan, id] of Object.entries(config.products)) if (id === productId) return plan as PlanKey;
   return null;
 }
 
-// Kivo offers no free trial of a paid plan (owner decision, 2026-11-23):
+// Kio offers no free trial of a paid plan (owner decision, 2026-11-23):
 // always 0, whatever the environment says, so no trial can be started.
 export function trialDays(_env: Env = process.env): number {
   return 0;

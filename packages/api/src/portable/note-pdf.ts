@@ -1,6 +1,6 @@
 // ─── A note as a PDF: a rendition to read and print, not a copy to edit ──────
 // Pure apart from reading the bundled fonts (no database, no network, no
-// model). Draws a note's Markdown with the marks Kivo's own note view knows
+// model). Draws a note's Markdown with the marks Kio's own note view knows
 // (components/nova/notes/note-blocks.ts): headings, paragraphs with bold,
 // italic, code, highlights and links, bullet, numbered and checklist items
 // (nested by indentation), quotes and callouts, code blocks, maths (as
@@ -9,12 +9,12 @@
 // Web links stay clickable; [[note links]] are text (the other note is not
 // in the PDF). Files kept with the note are listed at the end, by name and
 // size, as "not inside this PDF". Every page carries the note's title, the
-// page number and where it came from (Kivo, who exported it, when).
+// page number and where it came from (Kio, who exported it, when).
 //
 // Safe: only the note's text and its own image bytes are drawn. Nothing is
 // fetched (an image address from elsewhere stays text), nothing is run, no
 // HTML is read. A character the font can't draw is shown as a stand-in and
-// the last page says so; the .kivo file keeps every character exactly.
+// the last page says so; the .kio file keeps every character exactly.
 
 import PDFDocument from "pdfkit";
 import { existsSync } from "node:fs";
@@ -211,7 +211,7 @@ const mb = (n: number) => n >= 1_000_000 ? `${(n / 1_000_000).toFixed(1)} MB` : 
 
 export async function renderNotePdf(input: NotePdfInput): Promise<NotePdfResult> {
   const doc = new PDFDocument({ size: "A4", margins: { top: 64, bottom: 64, left: 60, right: 60 }, bufferPages: true, autoFirstPage: true,
-    info: { Title: input.title, Author: input.exportedBy ?? "Kivo", Creator: "Kivo", Producer: "Kivo", CreationDate: input.exportedAt } });
+    info: { Title: input.title, Author: input.exportedBy ?? "Kio", Creator: "Kio", Producer: "Kio", CreationDate: input.exportedAt } });
   const chunks: Buffer[] = [];
   doc.on("data", (c: Buffer) => chunks.push(c));
   const ended = new Promise<void>(res => doc.on("end", () => res()));
@@ -267,7 +267,7 @@ export async function renderNotePdf(input: NotePdfInput): Promise<NotePdfResult>
   // ── Title and where it came from ──
   doc.font(F.bold).fontSize(22).fillColor(ink).text(clean(input.title), { width: width() });
   const where = [input.subjectName, input.topicName].filter(Boolean).join(" › ");
-  const meta = [where || null, `Exported from Kivo${input.exportedBy ? ` by ${input.exportedBy}` : ""} on ${input.exportedAt.toISOString().slice(0, 10)}`, input.updatedAt ? `last edited ${input.updatedAt.toISOString().slice(0, 10)}` : null].filter(Boolean).join("  ·  ");
+  const meta = [where || null, `Exported from Kio${input.exportedBy ? ` by ${input.exportedBy}` : ""} on ${input.exportedAt.toISOString().slice(0, 10)}`, input.updatedAt ? `last edited ${input.updatedAt.toISOString().slice(0, 10)}` : null].filter(Boolean).join("  ·  ");
   doc.moveDown(0.3).font(F.regular).fontSize(9.5).fillColor(soft).text(clean(meta), { width: width() });
   doc.moveDown(0.6).moveTo(left(), doc.y).lineTo(left() + width(), doc.y).lineWidth(0.6).strokeColor(rule).stroke();
   doc.moveDown(0.8).fillColor(ink);
@@ -336,7 +336,7 @@ export async function renderNotePdf(input: NotePdfInput): Promise<NotePdfResult>
           imagesDrawn++;
         } else {
           ensure(24);
-          doc.font(F.italic).fontSize(10).fillColor(soft).text(clean(`[Image${b.alt ? `: ${b.alt}` : ""} — ${img ? "a WebP image, kept in the .kivo file" : "not available"}]`), left(), doc.y, { width: width() });
+          doc.font(F.italic).fontSize(10).fillColor(soft).text(clean(`[Image${b.alt ? `: ${b.alt}` : ""} — ${img ? "a WebP image, kept in the .kio file" : "not available"}]`), left(), doc.y, { width: width() });
           doc.fillColor(ink).moveDown(0.6);
           imagesNamed++;
         }
@@ -395,11 +395,11 @@ export async function renderNotePdf(input: NotePdfInput): Promise<NotePdfResult>
       doc.font(F.bold).fontSize(11.5).fillColor(ink).text("Files kept with this note (not inside this PDF)", left(), doc.y, { width: width() });
       doc.moveDown(0.3);
       for (const f of listed) { ensure(18); doc.font(F.regular).fontSize(10).fillColor(ink).text(clean(`•  ${f.fileName}  (${mb(f.bytes)})`), { width: width() }); }
-      doc.moveDown(0.3).font(F.italic).fontSize(9).fillColor(soft).text("They travel in the note's .kivo file and open in Kivo.", { width: width() });
+      doc.moveDown(0.3).font(F.italic).fontSize(9).fillColor(soft).text("They travel in the note's .kio file and open in Kio.", { width: width() });
       doc.moveDown(0.5);
     }
-    if (imagesNamed) doc.font(F.italic).fontSize(9).fillColor(soft).text(`${imagesNamed} image${imagesNamed === 1 ? " is" : "s are"} named but not drawn here; the .kivo file keeps ${imagesNamed === 1 ? "it" : "them"}.`, { width: width() });
-    if (substituted) doc.font(F.italic).fontSize(9).fillColor(soft).text(`${substituted} character${substituted === 1 ? "" : "s"} this PDF's font can't draw ${substituted === 1 ? "is" : "are"} shown as a stand-in; the .kivo file keeps every character exactly.`, { width: width() });
+    if (imagesNamed) doc.font(F.italic).fontSize(9).fillColor(soft).text(`${imagesNamed} image${imagesNamed === 1 ? " is" : "s are"} named but not drawn here; the .kio file keeps ${imagesNamed === 1 ? "it" : "them"}.`, { width: width() });
+    if (substituted) doc.font(F.italic).fontSize(9).fillColor(soft).text(`${substituted} character${substituted === 1 ? "" : "s"} this PDF's font can't draw ${substituted === 1 ? "is" : "are"} shown as a stand-in; the .kio file keeps every character exactly.`, { width: width() });
   }
 
   // ── Every page: title, page number, where it came from ──
@@ -410,7 +410,7 @@ export async function renderNotePdf(input: NotePdfInput): Promise<NotePdfResult>
     doc.page.margins.bottom = 0;
     const y = doc.page.height - 40;
     doc.font(F.regular).fontSize(8).fillColor(soft);
-    doc.text(clean(`${input.title.slice(0, 70)}  ·  Kivo  ·  ${input.exportedAt.toISOString().slice(0, 10)}`), left(), y, { width: width() * 0.75, lineBreak: false, link: null as unknown as string });
+    doc.text(clean(`${input.title.slice(0, 70)}  ·  Kio  ·  ${input.exportedAt.toISOString().slice(0, 10)}`), left(), y, { width: width() * 0.75, lineBreak: false, link: null as unknown as string });
     doc.text(`Page ${p - range.start + 1} of ${range.count}`, left(), y, { width: width(), align: "right", lineBreak: false, link: null as unknown as string });
     doc.page.margins.bottom = bottom;
   }

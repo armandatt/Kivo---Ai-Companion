@@ -43,7 +43,7 @@ async function post(path: string, body: unknown = {}): Promise<{ ok: boolean; ur
     if (res.status === 401) { window.location.href = '/signin?from=/settings/billing'; return { ok: false } }
     return await res.json()
   } catch {
-    return { ok: false, message: 'Could not reach Kivo. Check your connection and try again.' }
+    return { ok: false, message: 'Could not reach Kio. Check your connection and try again.' }
   }
 }
 
@@ -261,7 +261,7 @@ function UsageTable({ a, readAt, onRefresh, offer, now }: { a: Allowances; readA
           )
         })}
       </ul>
-      <p className="mt-3 text-[11px] leading-relaxed text-foreground/45">1 credit per Tutor answer, and per Telegram message. Other Nova work follows what it really costs Kivo, so a short question uses less than a long document.</p>
+      <p className="mt-3 text-[11px] leading-relaxed text-foreground/45">1 credit per Tutor answer, and per Telegram message. Other Nova work follows what it really costs Kio, so a short question uses less than a long document.</p>
     </div>
   )
 }
@@ -356,7 +356,7 @@ function Upgrade({ view, country, wanted, busy, onCheckout }: { view: View; coun
           <span className="font-medium text-foreground/80">Plus</span> ({formatPrice(planPrice(PLANS.plus_monthly, country))} a month, {catalog.plus.novaCredits.toLocaleString('en-US')} Nova credits) is coming soon. It isn&apos;t on sale yet{wanted === 'plus_monthly' ? ', so there is nothing to pay for now' : ''}.
         </p>
       )}
-      <p className="mt-4 text-xs leading-relaxed text-foreground/45">Progress and Learning DNA are included in full on every plan: your learning history is never behind a paid plan. Payments are handled by Polar, Kivo&apos;s merchant of record; Kivo never sees your card. {chargeCurrencySentence()} A paid plan starts only when Polar confirms the payment. Cancel any time; nothing you made is ever deleted when a plan ends.</p>
+      <p className="mt-4 text-xs leading-relaxed text-foreground/45">Progress and Learning DNA are included in full on every plan: your learning history is never behind a paid plan. Payments are handled by Polar, Kio&apos;s merchant of record; Kio never sees your card. {chargeCurrencySentence()} A paid plan starts only when Polar confirms the payment. Cancel any time; nothing you made is ever deleted when a plan ends.</p>
     </section>
   )
 }

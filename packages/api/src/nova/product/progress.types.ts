@@ -161,7 +161,7 @@ export interface NovaProgressReady {
   // Nova does not track completion of these, so none is shown.
   goals:       string[];
   // K-23: what they said they are working on when they joined (onboarding,
-  // in Kivo's words or their own), shown when no goal is written, so the page
+  // in Kio's words or their own), shown when no goal is written, so the page
   // never says nothing is on record when something is. Not a goal: nothing
   // is copied into goals. Absent on an older server.
   workingOn?:  string[];

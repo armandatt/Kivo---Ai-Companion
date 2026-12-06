@@ -217,7 +217,7 @@ test('LaTeX that cannot be drawn keeps its source and says why; nothing in it be
   assert.ok(!html.ok || !/<script/.test(html.html))
 })
 
-test('an image line is drawn only for Kivo\'s own images; any other address stays text', () => {
+test('an image line is drawn only for Kio\'s own images; any other address stays text', () => {
   assert.deepEqual(imageLine('![Figure 2 · p. 4](kivo-image:ckabc12345)'), { alt: 'Figure 2 · p. 4', id: 'ckabc12345' })
   assert.equal(imageLine('![x](https://evil.example/pixel.png)'), null)
   assert.equal(imageLine('![x](kivo-image:../../etc)'), null)

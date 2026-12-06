@@ -1,9 +1,9 @@
-// ─── Kivo Connect: what an assistant may change without asking (29 Nov) ──────
+// ─── Kio Connect: what an assistant may change without asking (29 Nov) ──────
 // The learner's own choice, per kind of change, for all assistants or one
 // (Claude, ChatGPT, other). Only this file reads or writes NovaConnectTrust.
 //
 //   note_edit    replace or edit a note's text   default: allow (a version
-//                                                is saved first; Undo on Kivo)
+//                                                is saved first; Undo on Kio)
 //   note_delete  delete a note                   default: ask (it goes to
 //                                                Recently deleted, 30 days)
 //   restructure  move, rename or refile notes,   default: ask

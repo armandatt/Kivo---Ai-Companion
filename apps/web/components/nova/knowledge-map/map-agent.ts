@@ -12,7 +12,7 @@
 // script never runs the map's code. The extension then moves its visible
 // pointer to the node's own element ([data-node-id]) and checks the result.
 //
-// Connecting two cards changes the learner's Kivo, so the extension asks
+// Connecting two cards changes the learner's Kio, so the extension asks
 // them first (agent-tools.js needsConfirmation), and the change goes through
 // the same request the map's Connect panel sends (map-connect.ts,
 // map-structure-api.ts sendConnect).

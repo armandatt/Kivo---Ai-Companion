@@ -11,7 +11,7 @@ type Context = { params: Promise<{ id: string }> }
 
 // GET /api/nova/notes/files/:id
 // A file kept with one of the learner's notes (an imported PDF), to its owner
-// only, byte for byte, always as a download: it is never shown inside Kivo's
+// only, byte for byte, always as a download: it is never shown inside Kio's
 // own pages, so nothing in it can run there.
 export async function GET(_req: Request, { params }: Context) {
   try {

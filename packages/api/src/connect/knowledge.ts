@@ -1,4 +1,4 @@
-// ─── Kivo Connect: reading the learner's knowledge ────────────────────────────
+// ─── Kio Connect: reading the learner's knowledge ────────────────────────────
 // Workspaces, search, the Knowledge Map and what can be said about it. Reads
 // only, through the modules that own each record: the map's read model
 // (knowledge-map.ts), Subject Studio's structure (setup-edit.ts), notes
@@ -7,7 +7,7 @@
 // What is on record and what is inferred are kept apart in every answer:
 //   verified   a row or a stored link (an edge on the map, a [[link]] in a note)
 //   inferred   keyword overlap computed here (similarity.ts), labelled so
-// Search is case-insensitive keyword matching: Kivo has no semantic index.
+// Search is case-insensitive keyword matching: Kio has no semantic index.
 
 import { MEMORY_LABEL_TEXT, memoryLine, memoryWorking, type MemoryStrength } from "../nova/engines/memory-strength";
 import { prisma } from "@repo/db/client";
@@ -25,7 +25,7 @@ export const PAGE_MAX = 100;
 
 const key = (s: string) => s.trim().replace(/\s+/g, " ").toLowerCase();
 
-// ── Links into Kivo ──────────────────────────────────────────────────────────
+// ── Links into Kio ──────────────────────────────────────────────────────────
 
 export function linkTo(origin: string, type: string, rowId: string): string {
   switch (type) {
@@ -40,7 +40,7 @@ export function linkTo(origin: string, type: string, rowId: string): string {
 export const mapLink = (origin: string, nodeId: string) => `${origin}/map?focus=${encodeURIComponent(nodeId)}`;
 
 // ── Workspaces ───────────────────────────────────────────────────────────────
-// In Kivo a workspace is a map made from a template or by Build with Nova
+// In Kio a workspace is a map made from a template or by Build with Nova
 // (NovaWorkspace): its subjects and everything inside them. The learner's
 // top-level subjects are listed too, since much is organised by subject alone.
 
@@ -112,7 +112,7 @@ export function nodeOut(n: MapNode, origin: string) {
     case "subject":  return { ...base, parentSubjectId: n.parentId ?? null, counts: { topics: n.topics, notes: n.notes, savedPages: n.resources } };
     case "topic":    return { ...base, subject: n.subjectName, parentTopicId: n.parentId ? `topic:${n.parentId}` : null, sessions: n.sessions, status: n.status ?? null,
       // Memory strength (MASTERY_V2): how likely the learner is to remember it today, the
-      // same figures and working as on Kivo. Status is their own word and separate.
+      // same figures and working as on Kio. Status is their own word and separate.
       ...(n.memory ? memoryOut(n.memory) : { level: n.level, masteryPercentEstimate: n.masteryPercent }),
       notes: n.notes, savedPages: n.resources, explanation: n.details?.explanation ?? null };
     case "note":     return { ...base, subject: n.subjectName, topicName: n.topicName, filedUnderTopic: n.topicLinked, updatedAt: n.updatedAt };
@@ -210,7 +210,7 @@ export async function analyse(l: ConnectLearner, origin: string, ws: WorkspaceRe
     scope: ws ? { id: ws.id, title: ws.title } : { id: "all", title: "Everything" },
     verified: {
       counts: map.counts, notShownOnMap: map.notShown,
-      topicLevels: { ...levels, note: "Levels are Kivo's self-report-driven estimate from finished sessions, not a test result. 'none' = never studied." },
+      topicLevels: { ...levels, note: "Levels are Kio's self-report-driven estimate from finished sessions, not a test result. 'none' = never studied." },
       unfiledNotes: unfiledNotes.slice(0, 50), disconnectedItems: disconnected.slice(0, 50), disconnectedTotal: disconnected.length,
       topicsWithNoNotesOrPages: topicsWithoutNotes.slice(0, 50), topicsNeverStudied: neverStudied.slice(0, 50),
       notesNamingATopicNotOnTheMap: notesNamingMissingTopics.slice(0, 50),
@@ -254,7 +254,7 @@ export async function recommend(l: ConnectLearner, origin: string, ws: Workspace
 
 // Coverage of concepts the assistant expects for an objective (its own
 // knowledge of the field), against what the learner has. "Not found" means
-// not on record in Kivo, never that the learner does not know it.
+// not on record in Kio, never that the learner does not know it.
 export async function coverage(l: ConnectLearner, origin: string, ws: WorkspaceRef | null, st: StudyStructure, concepts: string[]) {
   const subjects = subjectsIn(st, ws);
   const ids = ws ? subjects.map(s => s.id) : null;
@@ -279,7 +279,7 @@ export async function profileOf(l: ConnectLearner) {
 }
 
 // A topic's memory strength for an assistant: the numbers and the working, so
-// "why is this Shaky?" gets the same answer as on Kivo.
+// "why is this Shaky?" gets the same answer as on Kio.
 function memoryOut(m: MemoryStrength) {
   const w = memoryWorking(m);
   return {
