@@ -1,12 +1,12 @@
 # Kio Connect: authentication
 
-OAuth 2.1 authorization code with PKCE, as the MCP authorization specification asks of a remote server. Kio is both the protected resource and the authorization server, on one origin (`KIVO_CONNECT_ORIGIN`, production `https://www.thekivo.in`).
+OAuth 2.1 authorization code with PKCE, as the MCP authorization specification asks of a remote server. Kio is both the protected resource and the authorization server, on one origin (`KIVO_CONNECT_ORIGIN`, production `https://www.thekio.in`).
 
 ## Endpoints
 
 | Purpose | Address |
 |---|---|
-| MCP endpoint (resource) | `https://www.thekivo.in/api/mcp` |
+| MCP endpoint (resource) | `https://www.thekio.in/api/mcp` |
 | Protected resource metadata (RFC 9728) | `/.well-known/oauth-protected-resource/api/mcp` (also without the path) |
 | Authorization server metadata (RFC 8414) | `/.well-known/oauth-authorization-server` |
 | Dynamic client registration (RFC 7591) | `POST /api/oauth/register` |

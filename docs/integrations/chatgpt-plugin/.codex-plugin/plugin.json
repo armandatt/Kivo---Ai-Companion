@@ -1,13 +1,13 @@
 {
   "name": "kivo",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Search, organise and grow your Kio notes and Knowledge Map from ChatGPT, and save what you learn in a conversation as linked notes.",
   "author": {
     "name": "Kio",
-    "email": "Contact@thekivo.in",
-    "url": "https://www.thekivo.in"
+    "email": "contact@thekio.in",
+    "url": "https://www.thekio.in"
   },
-  "homepage": "https://www.thekivo.in/integrations/kivo-connect",
+  "homepage": "https://www.thekio.in/integrations/kivo-connect",
   "keywords": [
     "notes",
     "knowledge map",
@@ -18,7 +18,7 @@
   "interface": {
     "displayName": "Kio",
     "shortDescription": "Your notes and Knowledge Map",
-    "longDescription": "Kio is a personal learning space where you keep notes, organise them into subjects and topics, and see how they connect on a Knowledge Map.\n\nConnect ChatGPT to your Kio account to work with your own knowledge base in conversation:\n\n- Search and read your notes, and get answers grounded in what you have written.\n- Explore your Knowledge Map: a subject's topics, the notes filed under them, and the links between notes.\n- Find gaps (topics with little or no material) and links that may be missing between notes and topics.\n- Save the useful parts of a conversation as notes, filed under the right subject. Kio skips exact duplicates and adds to an existing note on the same idea instead of making a copy.\n- Build or extend a Knowledge Map from an outline or syllabus.\n\nYou stay in control. ChatGPT only reaches the Kio account you sign in with, and only with the permissions you approve on Kio's consent page. Every change is read back from Kio and reported item by item. Deleting, moving or renaming, and any change to more than 12 items, is shown as a preview first and only runs after you approve it on Kio.\n\nSearch in Kio matches words rather than meaning, and Kio does not call an AI model for these tools: ChatGPT writes, Kio stores and organises.\n\nRequires a Kio account (sign up at thekivo.in).",
+    "longDescription": "Kio is a personal learning space where you keep notes, organise them into subjects and topics, and see how they connect on a Knowledge Map.\n\nConnect ChatGPT to your Kio account to work with your own knowledge base in conversation:\n\n- Search and read your notes, and get answers grounded in what you have written.\n- Explore your Knowledge Map: a subject's topics, the notes filed under them, and the links between notes.\n- Find gaps (topics with little or no material) and links that may be missing between notes and topics.\n- Save the useful parts of a conversation as notes, filed under the right subject. Kio skips exact duplicates and adds to an existing note on the same idea instead of making a copy.\n- Build or extend a Knowledge Map from an outline or syllabus.\n\nYou stay in control. ChatGPT only reaches the Kio account you sign in with, and only with the permissions you approve on Kio's consent page. Every change is read back from Kio and reported item by item. Deleting, moving or renaming, and any change to more than 12 items, is shown as a preview first and only runs after you approve it on Kio.\n\nSearch in Kio matches words rather than meaning, and Kio does not call an AI model for these tools: ChatGPT writes, Kio stores and organises.\n\nRequires a Kio account (sign up at thekio.in).",
     "developerName": "KIO LABS PRIVATE LIMITED",
     "category": "Productivity",
     "capabilities": [
@@ -28,10 +28,10 @@
       "Save conversation insights as notes",
       "Build a Knowledge Map from an outline"
     ],
-    "websiteURL": "https://www.thekivo.in",
-    "supportURL": "https://www.thekivo.in/integrations/kivo-connect#support",
-    "privacyPolicyURL": "https://www.thekivo.in/privacy",
-    "termsOfServiceURL": "https://www.thekivo.in/terms",
+    "websiteURL": "https://www.thekio.in",
+    "supportURL": "https://www.thekio.in/integrations/kivo-connect#support",
+    "privacyPolicyURL": "https://www.thekio.in/privacy",
+    "termsOfServiceURL": "https://www.thekio.in/terms",
     "defaultPrompt": [
       "What do my Kio notes say about this topic?",
       "Which topics in my Kio subjects have no notes yet?",
