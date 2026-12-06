@@ -12,6 +12,8 @@ export interface CheckoutRequest {
   productId: string;
   user:      { id: string; email: string; name: string | null };
   ip:        string | null;
+  // The currency to charge in: the price page showed the same one (plans.ts planPrice).
+  currency:  "USD" | "INR";
   successUrl: string;
   returnUrl:  string;
 }

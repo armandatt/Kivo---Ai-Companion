@@ -4,7 +4,7 @@ Kivo sells two paid plans, Plus and Pro, through Polar (merchant of record). Eve
 
 ## Plans and access
 
-| | Free | Plus (₹299/month) | Pro ($10/month) | Pro yearly |
+| | Free | Plus (₹299/month; $5 outside India once multi-currency is on) | Pro (₹1,000/month; $15 outside India once multi-currency is on) | Pro yearly |
 |---|---|---|---|---|
 | Everything you make (notes, Knowledge, Saved, history) | Yours | Yours | Yours | Yours |
 | Monthly allowances (Nova credits, browser tasks, storage, MCP) | see `docs/USAGE_ACCOUNTING.md` | 〃 | 〃 | Pro's, renewed monthly |
@@ -12,6 +12,7 @@ Kivo sells two paid plans, Plus and Pro, through Polar (merchant of record). Eve
 | Sold | — | only with `BILLING_PLUS_ENABLED=true` and its product | yes | only with `BILLING_ANNUAL_ENABLED=true` (price not set) |
 
 - **Plans** are defined once, in `packages/api/src/billing/plans.ts`: names, tiers, prices, currencies, features. The landing page, the handbook and the billing page all read it.
+- **Currencies** (6 Dec 2026): see [Prices by country](#prices-by-country). Until `BILLING_MULTI_CURRENCY` is on, everyone sees and pays ₹299 (Plus) and ₹1,000 (Pro), which is how the production Polar products are priced. Pro was listed at $10 until 6 Dec, but its Polar product was always priced at ₹1,000 and nobody had subscribed.
 - **Access** is decided in one place, `billing/access.ts`, from the account's `BillingSubscription` row only (updated 2026-11-23: **everyone is Free unless a verified payment says otherwise**):
 
 | State | Access |
@@ -115,9 +116,9 @@ A visit to `/settings/billing?checkout=success` grants nothing. The page waits f
 - Plans map to tiers (`plans.ts`):
   - `free` → Free;
   - `plus_monthly` (₹299/month, Polar product `POLAR_PRODUCT_PLUS_MONTHLY`) → Plus;
-  - `pro_monthly` ($10/month, `POLAR_PRODUCT_PRO_MONTHLY`) and `pro_annual` (not sold) → Pro.
+  - `pro_monthly` (₹1,000/month, `POLAR_PRODUCT_PRO_MONTHLY`) and `pro_annual` (not sold) → Pro.
 
-  Each plan is sold in its own currency; nothing is converted or shown in another.
+  One product per plan, holding a price per currency once multi-currency is on. Nothing is converted: each price is set on its own.
 - **Lifecycle:**
 
   | Event | Tier |
@@ -151,3 +152,34 @@ To remove the trial fully later, in one change:
 - delete the route `apps/api/app/api/billing/trial`, `startTrial`, `trialEligible` and the `trial*` fields of `billingView`;
 - drop the trial parts of the web billing page's `View` type;
 - then drop `BillingTrial` with a reviewed migration (data loss of the 3 historical rows), or keep the table.
+
+## Prices by country
+
+From 6 Dec 2026 a plan can hold a price in rupees and one in US dollars, on the **same** Polar product (same product id, same allowances):
+
+| Plan | India (INR) | Everywhere else (USD) |
+|---|---|---|
+| Plus | ₹299/month | $5/month |
+| Pro | ₹1,000/month | $15/month |
+
+**The rule** (`plans.ts currencyForCountry`): INR when the buyer's country is `IN`, USD otherwise. Polar uses the same rule. The organization's default currency (Settings → Payments) is USD, and each product also holds an INR price, which Polar uses for buyers in India.
+
+**Where the country comes from.**
+- The web pages read Vercel's `x-vercel-ip-country`.
+- The API reads the same value only from the web middleware's signed header (`x-kivo-client-country`, sent with the proxy proof; `auth/http.ts clientCountryOf`). A header written by a browser is dropped.
+- Checkout passes that currency to Polar explicitly, and the buyer's IP as `customer_ip_address`, so the page price and checkout always agree.
+
+**Pages.**
+- The pricing section and the Plan and usage page show the buyer's currency, with the note "Price shown in your local currency; final currency confirmed at checkout."
+- The Terms, Nova's answers about plans and the in-app guide can't know the reader's country, so they give both prices (`priceEverywhere`).
+
+**Existing subscribers** keep the price and currency they subscribed at. A Polar subscription keeps its price; a new price applies only to new checkouts.
+
+**Switch.** `BILLING_MULTI_CURRENCY=true` on the API and `NEXT_PUBLIC_BILLING_MULTI_CURRENCY=true` on the web, both off by default. Turn them on together, and only after **every** paid product in that Polar environment holds both prices:
+- Production today: default currency INR, INR prices only.
+- Order: add the USD price to each product, set the default currency to USD, then turn the switch on.
+- The Terms state prices, so turning it on needs a new Terms version (`auth/legal.ts`).
+
+**Testing a country.**
+- Vercel sets `x-vercel-ip-country` from the visitor's address and overwrites a browser's own value. So on a deployment, test India and elsewhere by visiting from an Indian address and a non-Indian one (a VPN).
+- Locally there is no Vercel. Send `x-vercel-ip-country: IN` (or `US`) yourself, for example with a header-editing browser extension or `curl -H`.

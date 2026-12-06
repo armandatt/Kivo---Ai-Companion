@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { LegalPage, Section } from "@/components/legal/legal-page"
 
-// The text as published from 23 November 2026 until the Kio rebrand (terms version 2026-11-23),
+// The text as published from 23 November until 6 December 2026 (terms version 2026-11-23),
 // kept unchanged so anyone who agreed to it can read it. Prices are as published then. Its facts are fixed here, not
 // read from components/legal/to-confirm.ts, so later changes never alter it.
 const COURTS = 'the courts at New Delhi, India'

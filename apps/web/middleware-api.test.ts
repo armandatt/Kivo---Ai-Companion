@@ -3,7 +3,7 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
 import { NextRequest } from "next/server"
-import { PROXY_CLIENT_IP_HEADER, PROXY_PROOF_HEADER } from "@repo/api/auth/proxy-headers"
+import { PROXY_CLIENT_COUNTRY_HEADER, PROXY_CLIENT_IP_HEADER, PROXY_PROOF_HEADER } from "@repo/api/auth/proxy-headers"
 import { proxyProof } from "@repo/api/auth/secrets"
 import { apiProof, withClientAddress } from "./middleware"
 
@@ -33,4 +33,14 @@ test("no address known: no proof and no address are sent", async () => {
   const h = await withClientAddress(req)
   assert.equal(h.get(PROXY_PROOF_HEADER), null)
   assert.equal(h.get(PROXY_CLIENT_IP_HEADER), null)
+})
+
+test("the browser's country (Vercel's) goes with the proof; one the browser wrote is dropped", async () => {
+  const req = new NextRequest("https://www.thekivo.in/api/billing/checkout", {
+    headers: { "x-forwarded-for": "203.0.113.9", "x-vercel-ip-country": "in", [PROXY_CLIENT_COUNTRY_HEADER]: "US" },
+  })
+  const h = await withClientAddress(req)
+  assert.equal(h.get(PROXY_CLIENT_COUNTRY_HEADER), "IN")
+  const odd = await withClientAddress(new NextRequest("https://www.thekivo.in/api/x", { headers: { "x-forwarded-for": "203.0.113.9", "x-vercel-ip-country": "India", [PROXY_CLIENT_COUNTRY_HEADER]: "US" } }))
+  assert.equal(odd.get(PROXY_CLIENT_COUNTRY_HEADER), null)
 })

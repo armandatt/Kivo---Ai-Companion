@@ -18,7 +18,9 @@ export const PRIVACY_VERSION = "2026-12-06";
 // (the web app and the API deploy separately, so for a few minutes a sign-up
 // page can still show the earlier text). Each is recorded as what was agreed
 // to. Empty this once both are deployed.
-export const PREVIOUS_TERMS_VERSION = "2026-11-23";
+// The pair live before the Kio release (6 Dec 2026): Terms with prices by
+// country, Privacy unchanged since 23 Nov.
+export const PREVIOUS_TERMS_VERSION = "2026-12-06";
 export const PREVIOUS_PRIVACY_VERSION = "2026-11-23";
 
 export interface LegalConsentInput { terms: string; privacy: string }

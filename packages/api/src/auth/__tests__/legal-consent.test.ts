@@ -123,7 +123,12 @@ describe("a signed-in learner's own reset link", () => {
 describe("the previous versions, during a deploy", () => {
   it("are accepted only as the earlier pair together, and recorded as what was agreed", () => {
     expect(checkLegalConsent({ terms: PREVIOUS_TERMS_VERSION, privacy: PREVIOUS_PRIVACY_VERSION })).toEqual({ ok: true, consent: { terms: PREVIOUS_TERMS_VERSION, privacy: PREVIOUS_PRIVACY_VERSION } });
-    expect(checkLegalConsent({ terms: TERMS_VERSION, privacy: PREVIOUS_PRIVACY_VERSION }).ok).toBe(false);
+    // Any other mix of the four versions is no agreement.
+    const pairs = [TERMS_VERSION, PREVIOUS_TERMS_VERSION].flatMap(t => [PRIVACY_VERSION, PREVIOUS_PRIVACY_VERSION].map(p => [t, p] as const));
+    for (const [terms, privacy] of pairs) {
+      const known = (terms === TERMS_VERSION && privacy === PRIVACY_VERSION) || (terms === PREVIOUS_TERMS_VERSION && privacy === PREVIOUS_PRIVACY_VERSION);
+      expect(checkLegalConsent({ terms, privacy }).ok).toBe(known);
+    }
     expect(checkLegalConsent({ terms: "2020-01-01", privacy: "2020-01-01" }).ok).toBe(false);
   });
 });

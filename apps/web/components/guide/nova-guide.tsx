@@ -6,7 +6,7 @@ import {
   ArrowUpRight, BookOpen, Bookmark, CalendarDays, Check, CircleHelp, Copy, CreditCard, Gamepad2, Home, Keyboard,
   NotebookPen, Puzzle, Rocket, Search, Send, Settings, ShieldCheck, Sparkles, Timer, TrendingUp, Waypoints, X,
 } from 'lucide-react'
-import { PLANS, formatPrice } from '@repo/api/billing/plans'
+import { PLANS, priceEverywhere } from '@repo/api/billing/plans'
 import { NOVA_ROUTES } from '@repo/api/nova/product/companion'
 import { PLACES } from '@/lib/creature/places'
 import { CHROME_STORE_URL, STORE_LISTING_NAME } from '@/lib/extension-store'
@@ -765,7 +765,7 @@ export function NovaGuide() {
                 <div key={plan.key} className={`${CARD} p-6 ${plan.key === pro.key ? 'border-keppel-400/30' : ''}`}>
                   <div className="flex items-baseline justify-between gap-3">
                     <p className={SUB}>{plan.name}</p>
-                    <p className="text-lg font-semibold text-foreground">{formatPrice(plan)}<span className="text-sm font-normal text-foreground/50">{plan.interval ? `/${plan.interval}` : ''}</span></p>
+                    <p className="text-lg font-semibold text-foreground">{priceEverywhere(plan, plan.interval ? `/${plan.interval}` : '')}</p>
                   </div>
                   <p className={`mt-1 ${BODY}`}>{plan.tagline}</p>
                   <ul className="mt-4 space-y-2">

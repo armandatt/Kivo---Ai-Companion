@@ -22,7 +22,7 @@ import { defaultAuthDeps, type AuthDeps, type AuthFailure, type SessionUser } fr
 import { errorLabel } from "./error-label";
 import { loginWithPassword } from "./login.service";
 import { completePasswordReset, resetLinkUsable, RESET_REJECTED_MESSAGE, requestPasswordReset } from "./password-reset.service";
-import { PROXY_APP_ORIGIN_HEADER, PROXY_CLIENT_IP_HEADER, PROXY_PROOF_HEADER } from "./proxy-headers";
+import { PROXY_APP_ORIGIN_HEADER, PROXY_CLIENT_COUNTRY_HEADER, PROXY_CLIENT_IP_HEADER, PROXY_PROOF_HEADER } from "./proxy-headers";
 import { createRateLimiter, type RateLimiter } from "./rate-limiter";
 import { crossSiteProblem, originOf } from "./request-origin";
 import { proxyProof, safeEqual } from "./secrets";
@@ -75,6 +75,21 @@ export function callerOf(headers: Headers): string {
 
   const ip = headers.get(PROXY_CLIENT_IP_HEADER)?.trim();
   return ip ? `ip:${ip}` : "proxy:unknown";
+}
+
+/** The buyer's country (two letters), only as Kio's own proxy reported it; otherwise null. */
+export function clientCountryOf(headers: Headers): string | null {
+  const proof = headers.get(PROXY_PROOF_HEADER);
+  if (!proof || !safeEqual(proof, proxyProof())) return null;
+  const c = headers.get(PROXY_CLIENT_COUNTRY_HEADER)?.trim().toUpperCase();
+  return c && /^[A-Z]{2}$/.test(c) ? c : null;
+}
+
+/** The browser's address, only as Kio's own proxy reported it; otherwise null. */
+export function proxiedClientIpOf(headers: Headers): string | null {
+  const proof = headers.get(PROXY_PROOF_HEADER);
+  if (!proof || !safeEqual(proof, proxyProof())) return null;
+  return headers.get(PROXY_CLIENT_IP_HEADER)?.trim() || null;
 }
 
 /**

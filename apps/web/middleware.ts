@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server"
 import type { NextRequest } from "next/server"
-import { PROXY_CLIENT_IP_HEADER, PROXY_PROOF_HEADER } from "@repo/api/auth/proxy-headers"
+import { PROXY_CLIENT_COUNTRY_HEADER, PROXY_CLIENT_IP_HEADER, PROXY_PROOF_HEADER } from "@repo/api/auth/proxy-headers"
 
 const PROTECTED_ROUTES = [
   "/home", "/coach", "/journey", "/progress", "/goals", "/creature", "/settings", "/profile",
@@ -36,11 +36,15 @@ export async function withClientAddress(request: NextRequest): Promise<Headers> 
   const headers = new Headers(request.headers)
   headers.delete(PROXY_PROOF_HEADER)
   headers.delete(PROXY_CLIENT_IP_HEADER)
+  headers.delete(PROXY_CLIENT_COUNTRY_HEADER)
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || request.headers.get("x-real-ip")?.trim() || ""
   const proof = ip && ip.length <= 64 ? await apiProof() : null
   if (proof) {
     headers.set(PROXY_PROOF_HEADER, proof)
     headers.set(PROXY_CLIENT_IP_HEADER, ip)
+    // Vercel writes x-vercel-ip-country and overwrites what a browser sends.
+    const country = request.headers.get("x-vercel-ip-country")?.trim().toUpperCase()
+    if (country && /^[A-Z]{2}$/.test(country)) headers.set(PROXY_CLIENT_COUNTRY_HEADER, country)
   }
   return headers
 }

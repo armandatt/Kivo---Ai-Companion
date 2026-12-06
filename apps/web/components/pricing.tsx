@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button"
 import { AuthAwareLink } from "@/components/auth-aware-link"
 import { Check } from "@phosphor-icons/react/dist/ssr"
 import { Reveal } from "@/components/landing/frame"
-import { PLANS, formatPrice, intervalLabel, type PlanDefinition } from "@repo/api/billing/plans"
+import { LOCAL_PRICE_NOTE, PLANS, formatPrice, intervalLabel, multiCurrencyEnabled, planPrice, type PlanDefinition } from "@repo/api/billing/plans"
 import { DEFAULT_ALLOWANCES } from "@repo/api/billing/accounting/rules"
 
 // The three plans, side by side, from the one plan list (packages/api billing
@@ -16,7 +16,9 @@ const CARDS: Array<{ plan: PlanDefinition; mark: string; highlighted: boolean; c
   { plan: PLANS.pro_monthly,  mark: "🐉", highlighted: true,  cta: "Choose Pro",              href: "/signup?plan=pro_monthly" },
 ]
 
-export function Pricing() {
+// `country`: the visitor's country (x-vercel-ip-country), passed by the page
+// only while multi-currency is on.
+export function Pricing({ country = null }: { country?: string | null }) {
   return (
     <section
       id="pricing"
@@ -33,6 +35,7 @@ export function Pricing() {
             Your notes, maps and plans are free on every plan. Plus and Pro add more Nova, the browser agent and ChatGPT and Claude.
           </p>
         </Reveal>
+        {multiCurrencyEnabled() && <p className="-mt-10 mb-12 text-center text-xs text-[var(--color-baltic-sea-500)]">{LOCAL_PRICE_NOTE} Allowances are the same in every currency.</p>}
 
         <Reveal className="grid md:grid-cols-3 gap-6 lg:gap-8 items-end">
           {CARDS.map(({ plan, mark, highlighted, cta, href }) => (
@@ -57,7 +60,7 @@ export function Pricing() {
                   )}
                 </div>
                 <div className="mt-4 flex items-baseline gap-1">
-                  <span className="text-4xl font-bold text-[var(--color-baltic-sea-100)]">{plan.enabled ? formatPrice(plan) : "Soon"}</span>
+                  <span className="text-4xl font-bold text-[var(--color-baltic-sea-100)]">{plan.enabled ? formatPrice(planPrice(plan, country)) : "Soon"}</span>
                   {plan.enabled && <span className="text-[var(--color-baltic-sea-500)]">{intervalLabel(plan)}</span>}
                 </div>
                 <p className="mt-2 text-sm text-[var(--color-baltic-sea-400)]">{plan.tagline}</p>
@@ -99,7 +102,7 @@ export function Pricing() {
         <Compare />
 
         <p className="text-center text-sm text-[var(--color-baltic-sea-500)] mt-10">
-          Free needs no card · Plus in Indian rupees, Pro in US dollars · Your notes stay yours on every plan
+          Free needs no card · {multiCurrencyEnabled() ? "Rupees in India, US dollars elsewhere" : "Prices in Indian rupees"} · Your notes stay yours on every plan
         </p>
       </div>
     </section>
