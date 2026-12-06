@@ -25,6 +25,11 @@ const nextConfig = {
   // Next's own assets.
   async redirects() {
     return [{
+      // The Kio Connect guide's old address (before the rebrand), on any host.
+      source: "/integrations/kivo-connect",
+      destination: "/integrations/kio-connect",
+      permanent: true,
+    }, {
       source: "/:path((?!api/|api$|\\.well-known/|connect/|connect$|oauth/|_next/|favicon\\.ico|icon\\.svg|apple-icon\\.png).*)",
       has: [{ type: "host", value: "(www\\.)?thekivo\\.in" }],
       destination: "https://www.thekio.in/:path",

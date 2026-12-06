@@ -7,7 +7,7 @@
     "email": "contact@thekio.in",
     "url": "https://www.thekio.in"
   },
-  "homepage": "https://www.thekio.in/integrations/kivo-connect",
+  "homepage": "https://www.thekio.in/integrations/kio-connect",
   "keywords": [
     "notes",
     "knowledge map",
@@ -31,7 +31,7 @@
           "Build a Knowledge Map from an outline"
         ],
         "websiteURL": "https://www.thekio.in",
-        "supportURL": "https://www.thekio.in/integrations/kivo-connect#support",
+        "supportURL": "https://www.thekio.in/integrations/kio-connect#support",
         "privacyPolicyURL": "https://www.thekio.in/privacy",
         "termsOfServiceURL": "https://www.thekio.in/terms",
         "defaultPrompt": [

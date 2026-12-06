@@ -40,5 +40,5 @@ export const visibleSocialLinks = (links: SocialLink[] = SOCIAL_LINKS) => links.
 // Kio's own pages that the footer's Connect column links to. (The Chrome
 // Web Store listing is shown only through components/extension/store-button.tsx.)
 export const PRODUCT_LINKS = {
-  kivoConnect: '/integrations/kivo-connect',  // the public MCP setup guide
+  kivoConnect: '/integrations/kio-connect',  // the public MCP setup guide
 } as const

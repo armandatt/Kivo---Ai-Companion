@@ -99,7 +99,7 @@ export default function PrivacyPage() {
       </Section>
 
       <Section id="assistants" title="AI assistants you connect">
-        <p>You can connect an AI assistant you use, such as Claude or ChatGPT, to your Kio with <Link href="/integrations/kivo-connect">Kio Connect</Link>. Nothing is shared until you approve the connection on Kio&apos;s consent page, and the assistant only gets the permissions listed there.</p>
+        <p>You can connect an AI assistant you use, such as Claude or ChatGPT, to your Kio with <Link href="/integrations/kio-connect">Kio Connect</Link>. Nothing is shared until you approve the connection on Kio&apos;s consent page, and the assistant only gets the permissions listed there.</p>
         <ul>
           <li><strong>What the assistant can see:</strong> what its permissions cover, such as your name, your subjects and topics, your notes and your Knowledge Map, when it calls a tool. What it does with that is governed by that assistant&apos;s own terms and privacy policy.</li>
           <li><strong>What Kio stores:</strong> the assistant&apos;s registration (its name and return address), the connection you approved (permissions, expiry, last use), its tokens in hashed form only, and a log of its tool calls on your account: the tool, the outcome, the ids of the items affected and the result of each change. Kio does not store your conversation with the assistant. What it saves for you, such as notes, becomes part of your Kio like anything you write.</li>
