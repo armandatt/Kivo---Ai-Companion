@@ -14,7 +14,7 @@ export function protectedResource(): Response {
     scopes_supported: ALL_SCOPES,
     bearer_methods_supported: ["header"],
     resource_name: "Kio",
-    resource_documentation: `${connectOrigin()}/integrations/kivo-connect`,
+    resource_documentation: `${connectOrigin()}/integrations/kio-connect`,
   }, 200, { "cache-control": "public, max-age=300" })
 }
 

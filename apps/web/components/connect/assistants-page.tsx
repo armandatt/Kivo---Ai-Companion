@@ -105,7 +105,7 @@ export function AssistantsPage() {
 
       <p className="mt-10 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-foreground/45">
         <span className="inline-flex items-center gap-1"><ShieldCheck aria-hidden className="size-3.5" /> Nothing connects until you press Allow, and you can disconnect at any time. Note edits apply at once with Undo; deleting and moving wait for you unless you allow them above.</span>
-        <Link href="/integrations/kivo-connect" className="underline-offset-2 hover:text-foreground hover:underline">Full guide and every tool</Link>
+        <Link href="/integrations/kio-connect" className="underline-offset-2 hover:text-foreground hover:underline">Full guide and every tool</Link>
       </p>
     </div>
   )

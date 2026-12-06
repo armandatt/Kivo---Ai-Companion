@@ -35,7 +35,7 @@ Synced from the server: 30 tools. Read-only: 19 (`readOnlyHint: true`). Writes: 
   > Requires a Kio account (sign up at thekio.in).
 
 - **Categories** (1–5, from the portal's list; it has no knowledge-management category): Education, Productivity
-- **Documentation URL**: https://www.thekio.in/integrations/kivo-connect
+- **Documentation URL**: https://www.thekio.in/integrations/kio-connect
 - **Privacy policy URL**: https://www.thekio.in/privacy (see "AI assistants you connect")
 - **Support contact**: contact@thekio.in
 - **URL slug**: `kivo` (permanent once published)

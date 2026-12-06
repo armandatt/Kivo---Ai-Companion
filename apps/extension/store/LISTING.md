@@ -29,7 +29,7 @@ Plain text: the store prints Markdown symbols (`**`) as they are, so the live de
 > • Study this: start a focus session on the page in Kio, under its topic.
 > • Ask Nova: a conversation beside the page, with follow-up questions, short answers by default (More detail when you want it), and maths, tables and code drawn properly. Add a screenshot, or select an area, to ask about a diagram.
 >
-> IN KIVO
+> IN KIO
 >
 > Saved pages sit with your notes on your Knowledge Map, under the subjects you study. Open one, write a note from it, and study it with Nova.
 >
