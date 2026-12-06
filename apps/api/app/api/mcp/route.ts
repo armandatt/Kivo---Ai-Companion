@@ -9,7 +9,7 @@ import { authenticateAccessToken } from "@repo/api/connect/oauth"
 //@ts-ignore
 import { learnerFor } from "@repo/api/connect/learner"
 import { rateGate } from "../../../lib/rate-limits"
-import { connectOrigin, json, mcpUrl, OPEN_CORS, preflight, resourceMetadataUrl } from "../../../lib/connect/config"
+import { acceptedMcpUrls, connectOrigin, json, mcpUrl, OPEN_CORS, preflight, resourceMetadataUrl } from "../../../lib/connect/config"
 import { serveMcp } from "../../../lib/connect/mcp"
 
 export const runtime = "nodejs"
@@ -29,7 +29,7 @@ async function handle(req: Request): Promise<Response> {
   const header = req.headers.get("authorization") ?? ""
   const token = header.startsWith("Bearer ") ? header.slice(7).trim() : null
   if (!token) return unauthorized(null, "Connect your Kio account to use this.")
-  const caller = await authenticateAccessToken(token, mcpUrl())
+  const caller = await authenticateAccessToken(token, acceptedMcpUrls())
   if (!caller) return unauthorized("invalid_token", "The access token is not valid, has expired or was revoked.")
 
   // Per connection (rate-limits mcp.grant, in Postgres). The account-wide

@@ -98,11 +98,13 @@ export function parseRegistration(raw: unknown): { ok: true; reg: ClientRegistra
 }
 
 // The MCP endpoint's address, which is also the token's audience. A client
-// may name it in `resource` (RFC 8707); naming anything else is refused.
-export function resourceOk(asked: unknown, mcpUrl: string): boolean {
+// may name it in `resource` (RFC 8707): today's address or an earlier one
+// (connections made before a move); naming anything else is refused.
+const bare = (u: string) => u.replace(/\/+$/, "");
+export function resourceOk(asked: unknown, mcpUrls: string | string[]): boolean {
   if (asked === undefined || asked === null || asked === "") return true;
   if (typeof asked !== "string") return false;
-  return asked.replace(/\/+$/, "") === mcpUrl.replace(/\/+$/, "");
+  return (Array.isArray(mcpUrls) ? mcpUrls : [mcpUrls]).some(u => bare(u) === bare(asked));
 }
 
 export function addMinutes(d: Date, m: number) { return new Date(d.getTime() + m * 60_000); }

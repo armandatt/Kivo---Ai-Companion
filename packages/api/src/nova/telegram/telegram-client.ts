@@ -10,7 +10,7 @@ import { tutorV2Enabled } from "../tutor/style";
 // Nova's replies are Markdown (Tutor v2): sent as Telegram HTML, split into
 // parts under the limit, buttons on the last. NOVA_TUTOR_V2=off sends the
 // text as written, cut at the limit, as before.
-const diagramLink = () => { const o = process.env.KIVO_CONNECT_ORIGIN ?? process.env.NEXT_PUBLIC_APP_URL ?? ""; return o.startsWith("https://") ? o : null; };
+const diagramLink = () => { const o = process.env.KIO_CONNECT_ORIGIN ?? process.env.KIVO_CONNECT_ORIGIN ?? process.env.NEXT_PUBLIC_APP_URL ?? ""; return o.startsWith("https://") ? o : null; };
 
 export const SEND_TIMEOUT_MS = 8000;
 export const MAX_MESSAGE_LENGTH = 4000;   // Telegram's limit is 4096
