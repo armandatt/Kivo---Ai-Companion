@@ -133,14 +133,15 @@ export interface ConnectCaller { userId: string; grantId: string; scopes: string
 
 // An access token from the Authorization header → who and what. null: not a
 // live token for this resource. The user comes from the grant only.
-export async function authenticateAccessToken(token: string | null, resource: string, now = new Date()): Promise<ConnectCaller | null> {
+export async function authenticateAccessToken(token: string | null, resource: string | string[], now = new Date()): Promise<ConnectCaller | null> {
   if (!token || !token.startsWith(ACCESS_PREFIX) || token.length > 200) return null;
   const grant = await prisma.novaConnectGrant.findUnique({
     where:  { accessHash: sha256(token) },
     select: { id: true, userId: true, scopes: true, resource: true, accessExpiresAt: true, revokedAt: true, lastUsedAt: true, client: { select: { name: true } } },
   });
   if (!grant || grant.revokedAt || !grant.accessExpiresAt || grant.accessExpiresAt < now) return null;
-  if (grant.resource.replace(/\/+$/, "") !== resource.replace(/\/+$/, "")) return null;
+  const accepted = (Array.isArray(resource) ? resource : [resource]).map(r => r.replace(/\/+$/, ""));
+  if (!accepted.includes(grant.resource.replace(/\/+$/, ""))) return null;
   // Last used, at most once a minute per grant.
   if (!grant.lastUsedAt || now.getTime() - grant.lastUsedAt.getTime() > 60_000) {
     await prisma.novaConnectGrant.update({ where: { id: grant.id }, data: { lastUsedAt: now } }).catch(() => undefined);

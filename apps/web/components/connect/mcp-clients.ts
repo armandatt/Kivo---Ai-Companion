@@ -7,7 +7,7 @@
 //   allowances   packages/api/src/billing/accounting/rules.ts (Free's MCP calls)
 // A client is listed as supported only once it has been connected for real.
 
-export const MCP_URL = 'https://www.thekivo.in/api/mcp'
+export const MCP_URL = 'https://www.thekio.in/api/mcp'
 
 // The one address every assistant connects to (bug batch 28 Nov, item 8): the
 // production URL on Kio itself (thekivo.in, with or without www), and this
@@ -16,7 +16,7 @@ export const MCP_URL = 'https://www.thekivo.in/api/mcp'
 export function mcpAddressFor(origin: string): string {
   try {
     const host = new URL(origin).hostname
-    return host === 'thekivo.in' || host === 'www.thekivo.in' ? MCP_URL : `${new URL(origin).origin}/api/mcp`
+    return ['thekio.in', 'www.thekio.in', 'thekivo.in', 'www.thekivo.in'].includes(host) ? MCP_URL : `${new URL(origin).origin}/api/mcp`
   } catch { return MCP_URL }
 }
 

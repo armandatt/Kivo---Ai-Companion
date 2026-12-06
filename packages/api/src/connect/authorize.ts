@@ -26,7 +26,9 @@ export function redirectWith(uri: string, params: Record<string, string | null>)
 // The longest `state` returned to a client.
 export const STATE_MAX = 2_048;
 
-export async function checkAuthorize(p: AuthorizeParams, mcpUrl: string, issuer: string): Promise<AuthorizeCheck> {
+export async function checkAuthorize(p: AuthorizeParams, mcpUrls: string | string[], issuer: string): Promise<AuthorizeCheck> {
+  const urls = Array.isArray(mcpUrls) ? mcpUrls : [mcpUrls];
+  const mcpUrl = urls[0]!;
   const client = await findClient(p.client_id);
   if (!client) return { ok: false, show: "This assistant is not registered with Kio. Start connecting again from the assistant." };
   if (typeof p.redirect_uri !== "string" || !client.redirectUris.includes(p.redirect_uri)) return { ok: false, show: "The address this assistant asked to return to is not one it registered. Nothing was shared." };
@@ -38,10 +40,10 @@ export async function checkAuthorize(p: AuthorizeParams, mcpUrl: string, issuer:
   const back = (error: string, description: string): AuthorizeCheck => ({ ok: false, redirect: redirectWith(p.redirect_uri as string, { error, error_description: description, state, iss: issuer }), error, description });
   if (p.response_type !== "code") return back("unsupported_response_type", "Only response_type=code is supported.");
   if (!pkceChallengeOk(p.code_challenge, p.code_challenge_method)) return back("invalid_request", "PKCE with code_challenge_method=S256 is required.");
-  if (!resourceOk(p.resource, mcpUrl)) return back("invalid_target", `The only resource is ${mcpUrl}.`);
+  if (!resourceOk(p.resource, urls)) return back("invalid_target", `The only resource is ${mcpUrl}.`);
   const scopes = parseScopes(p.scope);
   if (!scopes.ok) return back("invalid_scope", `Unknown scope: ${scopes.unknown.join(", ")}.`);
-  return { ok: true, client: { id: client.id, name: client.name }, redirectUri: p.redirect_uri, scopes: scopes.scopes, state, codeChallenge: p.code_challenge as string, resource: mcpUrl };
+  return { ok: true, client: { id: client.id, name: client.name }, redirectUri: p.redirect_uri, scopes: scopes.scopes, state, codeChallenge: p.code_challenge as string, resource: typeof p.resource === "string" && p.resource ? p.resource.replace(/\/+$/, "") : mcpUrl };
 }
 
 export const scopeDescriptions = (scopes: Scope[]) => scopes.map(s => ({ scope: s, description: SCOPES[s] }));

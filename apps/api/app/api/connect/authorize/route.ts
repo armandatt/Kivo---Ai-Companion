@@ -8,7 +8,7 @@ import { NextResponse } from "next/server"
 import { profileForAccount } from "@repo/api/connect/learner"
 //@ts-ignore
 import { checkAuthorize, decide, scopeDescriptions } from "@repo/api/connect/authorize"
-import { connectOrigin, mcpUrl } from "../../../../lib/connect/config"
+import { acceptedMcpUrls, connectOrigin } from "../../../../lib/connect/config"
 import { fail, sameSiteProblem, sessionUser } from "../../../../lib/connect/web-access"
 import { readSmallJson } from "../../../../lib/nova/extension-access"
 
@@ -22,7 +22,7 @@ export async function GET(req: Request) {
   const user = await sessionUser()
   if (!user) return fail(401, "unauthenticated", "Sign in to Kio first.")
   const q = new URL(req.url).searchParams
-  const check = await checkAuthorize(pick(k => q.get(k)), mcpUrl(), connectOrigin())
+  const check = await checkAuthorize(pick(k => q.get(k)), acceptedMcpUrls(), connectOrigin())
   if (!check.ok) return NextResponse.json("show" in check ? { ok: false, show: check.show } : { ok: false, redirect: check.redirect, message: check.description })
   // Said before they allow: an account not set up yet connects, but the
   // assistant finds nothing until setup is finished.
@@ -38,7 +38,7 @@ export async function POST(req: Request) {
   const body = await readSmallJson(req, 8_000)
   if (!body.ok || typeof body.body !== "object" || body.body === null) return fail(400, "invalid", "That is not an answer.")
   const { params, approve } = body.body as { params?: Record<string, unknown>; approve?: unknown }
-  const check = await checkAuthorize(pick(k => params?.[k]), mcpUrl(), connectOrigin())
+  const check = await checkAuthorize(pick(k => params?.[k]), acceptedMcpUrls(), connectOrigin())
   if (!check.ok) return NextResponse.json("show" in check ? { ok: false, show: check.show } : { ok: true, redirect: check.redirect })
   const redirect = await decide(user.userId, check, approve === true, connectOrigin())
   console.log(JSON.stringify({ layer: "kivo_connect", event: approve === true ? "authorized" : "denied", client: check.client.name, scopes: check.scopes.length }))
