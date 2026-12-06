@@ -102,7 +102,7 @@ export function Pricing({ country = null }: { country?: string | null }) {
         <Compare />
 
         <p className="text-center text-sm text-[var(--color-baltic-sea-500)] mt-10">
-          Free needs no card · Plus in Indian rupees, Pro in US dollars · Your notes stay yours on every plan
+          Free needs no card · {multiCurrencyEnabled() ? "Rupees in India, US dollars elsewhere" : "Prices in Indian rupees"} · Your notes stay yours on every plan
         </p>
       </div>
     </section>

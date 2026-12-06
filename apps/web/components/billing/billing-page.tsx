@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { ArrowLeft, CreditCard, ExternalLink, Loader2, Sparkles } from 'lucide-react'
-import { LOCAL_PRICE_NOTE, PLANS, formatPrice, intervalLabel, multiCurrencyEnabled, planPrice, type PlanKey } from '@repo/api/billing/plans'
+import { LOCAL_PRICE_NOTE, PLANS, chargeCurrencySentence, formatPrice, intervalLabel, multiCurrencyEnabled, planPrice, type PlanKey } from '@repo/api/billing/plans'
 import { cn } from '@/lib/utils'
 import { BUTTON_PRIMARY, BUTTON_QUIET } from '@/components/nova/workspace/ui'
 import { compareLines, planMatrix, upgradeHint, usageRows, type Allowances, type PlanColumn, type TierAllowance, type UsageRow } from './usage-model'
@@ -356,7 +356,7 @@ function Upgrade({ view, country, wanted, busy, onCheckout }: { view: View; coun
           <span className="font-medium text-foreground/80">Plus</span> ({formatPrice(planPrice(PLANS.plus_monthly, country))} a month, {catalog.plus.novaCredits.toLocaleString('en-US')} Nova credits) is coming soon. It isn&apos;t on sale yet{wanted === 'plus_monthly' ? ', so there is nothing to pay for now' : ''}.
         </p>
       )}
-      <p className="mt-4 text-xs leading-relaxed text-foreground/45">Progress and Learning DNA are included in full on every plan: your learning history is never behind a paid plan. Payments are handled by Polar, Kivo&apos;s merchant of record; Kivo never sees your card. Plus is charged in Indian rupees and Pro in US dollars. A paid plan starts only when Polar confirms the payment. Cancel any time; nothing you made is ever deleted when a plan ends.</p>
+      <p className="mt-4 text-xs leading-relaxed text-foreground/45">Progress and Learning DNA are included in full on every plan: your learning history is never behind a paid plan. Payments are handled by Polar, Kivo&apos;s merchant of record; Kivo never sees your card. {chargeCurrencySentence()} A paid plan starts only when Polar confirms the payment. Cancel any time; nothing you made is ever deleted when a plan ends.</p>
     </section>
   )
 }
