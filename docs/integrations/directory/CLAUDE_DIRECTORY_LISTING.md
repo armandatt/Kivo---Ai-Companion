@@ -6,7 +6,7 @@ Icon: `kivo-icon-512.png` (this folder), rendered from `apps/web/app/icon.svg`.
 
 ## 1. Connection
 
-- Server URL: `https://www.thekivo.in/api/mcp` (one URL for every user)
+- Server URL: `https://www.thekio.in/api/mcp` (one URL for every user)
 
 ## 2. Tools
 
@@ -32,12 +32,12 @@ Synced from the server: 30 tools. Read-only: 19 (`readOnlyHint: true`). Writes: 
   >
   > Search in Kio matches words rather than meaning, and Kio Connect does not call an AI model itself: Claude writes, Kio stores and organises.
   >
-  > Requires a Kio account (sign up at thekivo.in).
+  > Requires a Kio account (sign up at thekio.in).
 
 - **Categories** (1–5, from the portal's list; it has no knowledge-management category): Education, Productivity
-- **Documentation URL**: https://www.thekivo.in/integrations/kivo-connect
-- **Privacy policy URL**: https://www.thekivo.in/privacy (see "AI assistants you connect")
-- **Support contact**: Contact@thekivo.in
+- **Documentation URL**: https://www.thekio.in/integrations/kivo-connect
+- **Privacy policy URL**: https://www.thekio.in/privacy (see "AI assistants you connect")
+- **Support contact**: contact@thekio.in
 - **URL slug**: `kivo` (permanent once published)
 
 ## 4. Use cases
@@ -47,14 +47,14 @@ Synced from the server: 30 tools. Read-only: 19 (`readOnlyHint: true`). Writes: 
   2. Save the key ideas from a conversation into Kio as organised, de-duplicated notes.
   3. Build or extend a subject's Knowledge Map from an outline or syllabus.
   4. Find knowledge gaps and missing links in what you have studied.
-- What users need first: a Kio account (thekivo.in) with setup finished (at least one subject). No paid plan is required by Kio Connect itself.
+- What users need first: a Kio account (thekio.in) with setup finished (at least one subject). No paid plan is required by Kio Connect itself.
 - Reads data, writes data, or both: **both**.
 
 ## 5. Company
 
 - Company name: Kio
-- Website: https://www.thekivo.in
-- Primary contact for review updates: Akshar, Contact@thekivo.in
+- Website: https://www.thekio.in
+- Primary contact for review updates: Akshar, contact@thekio.in
 
 ## 6. Authentication
 
@@ -64,12 +64,12 @@ Synced from the server: 30 tools. Read-only: 19 (`readOnlyHint: true`). Writes: 
 
 ## 7. Data handling
 
-- API: Kio's own first-party API (same domain, thekivo.in). Not proxied, not third party.
+- API: Kio's own first-party API (same domain, thekio.in). Not proxied, not third party.
 - Personal health data: no. Sponsored content: no.
 
 ## 8. Test & launch (reviewer instructions, credentials entered in the portal only)
 
-1. In Claude: Settings › Connectors › add Kio (or custom connector `https://www.thekivo.in/api/mcp`) › Connect.
+1. In Claude: Settings › Connectors › add Kio (or custom connector `https://www.thekio.in/api/mcp`) › Connect.
 2. On the Kio sign-in page, sign in with the reviewer email and password given in this submission (email + password, not Google).
 3. On Kio's consent page select **Allow**.
 4. The reviewer account (email + password, given in the portal only) has 5 subjects (AI Analytics Feature, Competitive Intelligence, Customer Insights, Launch Strategy, Product Strategy), 20 topics and 25 notes. Try:

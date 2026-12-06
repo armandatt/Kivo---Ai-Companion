@@ -2,7 +2,7 @@
   "mcpServers": {
     "kivo": {
       "type": "streamable-http",
-      "url": "https://www.thekivo.in/api/mcp",
+      "url": "https://www.thekio.in/api/mcp",
       "extensions": {
         "com.openai": {
           "auth": {

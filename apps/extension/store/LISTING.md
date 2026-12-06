@@ -45,7 +45,7 @@ Plain text: the store prints Markdown symbols (`**`) as they are, so the live de
 > 2. In Kio, open Browser Extension and press Get a code.
 > 3. Type the code into the extension. That's it.
 >
-> You need a free Kio account: thekivo.in
+> You need a free Kio account: thekio.in
 
 **CONFIRM** before pasting: "free Kio account" matches the plans on the pricing page.
 

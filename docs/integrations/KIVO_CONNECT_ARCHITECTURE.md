@@ -8,7 +8,7 @@ Kio Connect lets an AI assistant (ChatGPT, Claude, any remote MCP client) work i
 ChatGPT / Claude / MCP Inspector
         │  HTTPS, MCP Streamable HTTP (stateless, JSON responses), OAuth 2.1 bearer token
         ▼
-www.thekivo.in  (Vercel, apps/web)  ── rewrites ──►  Render, apps/api
+www.thekio.in  (Vercel, apps/web)  ── rewrites ──►  Render, apps/api
    /connect/authorize   consent page (web)              /api/mcp                      app/api/mcp/route.ts → lib/connect/mcp.ts
    /connect/approve     plan approval page (web)        /api/oauth/{register,token,revoke}
    Settings › AI assistants                             /.well-known/oauth-*          metadata
