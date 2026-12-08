@@ -101,7 +101,6 @@ export function TalkToNova({ opening, placeholder, onReplied, className, about, 
           value={draft}
           onChange={e => setDraft(e.target.value)}
           placeholder={placeholder}
-          maxLength={2000}
           aria-label="Message Nova"
           className={cn('min-w-0 flex-1 rounded-lg bg-transparent px-3 text-foreground placeholder:text-foreground/35 focus:outline-none', roomy ? 'h-12 text-[15px]' : 'h-10 text-sm')}
         />

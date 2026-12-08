@@ -115,6 +115,7 @@
     "./nova/product/calendar.types": "./src/nova/product/calendar.types.ts",
     "./nova/product/calendar-plan.types": "./src/nova/product/calendar-plan.types.ts",
     "./nova/product/*": "./src/nova/product/*",
+    "./nova/retrieval/fit": "./src/nova/retrieval/fit.ts",
     "./nova/engines/*": "./src/nova/engines/*",
     "./nova/decision/*": "./src/nova/decision/*",
     "./nova/brains/*": "./src/nova/brains/*",

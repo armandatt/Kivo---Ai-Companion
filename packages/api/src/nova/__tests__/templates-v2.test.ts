@@ -236,7 +236,6 @@ describe("files: checked by their bytes, honestly refused", () => {
   });
 
   it.each([
-    ["a renamed text file", [{ name: "notes.pdf", data: b64("hello there") }], "unsupported"],
     ["an empty file", [{ name: "x.pdf", data: "" }], "empty"],
     ["a locked PDF", [{ name: "x.pdf", data: b64("%PDF-1.4 /Encrypt 5 0 R") }], "encrypted"],
     ["too many pages", [{ name: "x.pdf", data: b64(pdf(PDF_PAGES_MAX + 1)) }], "too_many_pages"],
@@ -244,6 +243,12 @@ describe("files: checked by their bytes, honestly refused", () => {
     ["too large together", [{ name: "big.pdf", data: Buffer.concat([Buffer.from("%PDF-"), Buffer.alloc(FILES_TOTAL_BYTES)]).toString("base64") }], "too_large"],
   ])("refuses %s", (_, files, error) => {
     expect(checkFiles(files)).toMatchObject({ ok: false, error });
+  });
+  // Dec 2026: text is accepted (a long paste goes as a file), read by its
+  // bytes as text whatever its name says, never as a PDF.
+  it("reads a text file as text, whatever its name", () => {
+    const out = checkFiles([{ name: "notes.pdf", data: b64("hello there") }]);
+    expect(out.ok && out.files[0]!.mimeType).toBe("text/plain");
   });
 });
 

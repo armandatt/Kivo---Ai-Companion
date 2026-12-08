@@ -55,7 +55,9 @@ export const FILES_MAX = 3;
 // (4.5 MB, base64 adds a third) sets this.
 export const FILES_TOTAL_BYTES = 3 * 1024 * 1024;
 export const PDF_PAGES_MAX = 40;
-const TYPES = ["application/pdf", "image/png", "image/jpeg", "image/webp"] as const;
+// text/plain (Dec 2026): a long paste, sent as a file so it is never cut;
+// the model reads it through retrieval (llmProviders.ts attachmentText).
+const TYPES = ["application/pdf", "image/png", "image/jpeg", "image/webp", "text/plain"] as const;
 
 export type FileCheck =
   | { ok: true; files: LlmAttachment[]; pages: Record<string, number | null> }
@@ -70,7 +72,14 @@ function sniff(b: Buffer): (typeof TYPES)[number] | null {
   if (startsWith(b, [0x89, 0x50, 0x4e, 0x47])) return "image/png";
   if (startsWith(b, [0xff, 0xd8, 0xff])) return "image/jpeg";
   if (startsWith(b, [0x52, 0x49, 0x46, 0x46]) && b.subarray(8, 12).toString("latin1") === "WEBP") return "image/webp";
+  if (isPlainText(b)) return "text/plain";
   return null;
+}
+
+// Text: valid UTF-8 with no NUL byte (a binary file has them).
+export function isPlainText(b: Buffer): boolean {
+  if (b.includes(0)) return false;
+  try { new TextDecoder("utf-8", { fatal: true }).decode(b); return true; } catch { return false; }
 }
 
 // Pages a PDF says it has: "/Type /Page" objects, not "/Pages". null when the
@@ -103,7 +112,7 @@ export function checkFiles(raw: unknown): FileCheck {
     total += bytes.length;
     if (total > FILES_TOTAL_BYTES) return { ok: false, error: "too_large", message: `Files can add up to ${FILES_TOTAL_BYTES / 1024 / 1024} MB.` };
     const type = sniff(bytes);
-    if (!type) return { ok: false, error: "unsupported", message: `${name} isn't a PDF or a PNG, JPEG or WebP image.` };
+    if (!type) return { ok: false, error: "unsupported", message: `${name} isn't a PDF, a PNG, JPEG or WebP image, or text.` };
     if (type === "application/pdf") {
       const text = bytes.toString("latin1");
       if (text.includes("/Encrypt")) return { ok: false, error: "encrypted", message: `${name} is password-protected, so Nova can't read it.` };

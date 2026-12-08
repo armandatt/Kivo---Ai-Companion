@@ -17,6 +17,7 @@ import {
   claudeModelFor,
   readClaudeMessage,
   selectProvider,
+  CONTINUE_LINE,
 } from "../llmProviders";
 
 const env = (vars: Record<string, string>) => vars as unknown as NodeJS.ProcessEnv;
@@ -87,8 +88,8 @@ describe("the reply", () => {
     expect(() => readClaudeMessage(msg([{ type: "text", text: "{\"a\":" }], "max_tokens"), { json: true })).toThrow(TRUNCATED);
     expect(() => readClaudeMessage(msg([{ type: "thinking", thinking: "" }], "max_tokens"))).toThrow(TRUNCATED);
     expect(() => readClaudeMessage(msg([], "end_turn"))).toThrow("no text");
-    // Plain text cut at its limit is still returned: callers without JSON accept it.
-    expect(readClaudeMessage(msg([{ type: "text", text: "partial" }], "max_tokens"))).toBe("partial");
+    // Plain text cut at its limit is still returned, saying it stopped (Dec 2026).
+    expect(readClaudeMessage(msg([{ type: "text", text: "partial" }], "max_tokens"))).toBe(`partial${CONTINUE_LINE}`);
   });
 });
 

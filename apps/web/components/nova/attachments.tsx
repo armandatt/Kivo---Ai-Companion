@@ -24,7 +24,24 @@ export type Attachment = {
   data?: string; preview?: string; error?: string; retry?: boolean
 }
 
-export const ACCEPT = 'application/pdf,image/png,image/jpeg,image/webp,.pdf,.png,.jpg,.jpeg,.webp'
+export const ACCEPT = 'application/pdf,image/png,image/jpeg,image/webp,text/plain,.pdf,.png,.jpg,.jpeg,.webp,.txt,.md'
+
+// A paste longer than this becomes a text file on the message (Dec 2026):
+// nothing a learner pastes is ever cut by the box. Nova reads it whole when it
+// fits, else through retrieval, and says what it did not read.
+export const LONG_PASTE_CHARS = 3_000
+export function pastedTextName(taken: readonly string[]): string {
+  let n = 1
+  while (taken.includes(`Pasted text ${n}.txt`)) n++
+  return `Pasted text ${n}.txt`
+}
+export const textFile = (text: string, name: string) => new File([text], name, { type: 'text/plain' })
+// A .txt or .md file whatever type the browser gives it (often none for .md).
+function asText(raw: File): File {
+  const lower = raw.name.toLowerCase()
+  if (raw.type === 'text/plain' || !(lower.endsWith('.txt') || lower.endsWith('.md'))) return raw
+  return new File([raw], raw.name, { type: 'text/plain' })
+}
 export const kb = (n: number) => (n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`)
 
 // A PNG, JPEG or WebP larger than SHRINK_OVER_BYTES, scaled to fit and sent
@@ -47,7 +64,7 @@ export async function shrinkImage(file: File): Promise<File> {
 }
 
 let seq = 0
-const typeWord = (t: string) => (t === 'application/pdf' ? 'PDF' : t.replace('image/', '').toUpperCase())
+const typeWord = (t: string) => (t === 'application/pdf' ? 'PDF' : t === 'text/plain' ? 'Text' : t.replace('image/', '').toUpperCase())
 
 export function useAttachments() {
   const [items, setItems] = useState<Attachment[]>([])
@@ -71,13 +88,13 @@ export function useAttachments() {
   }, [])
 
   const add = useCallback((list: FileList | File[]) => {
-    const files = Array.from(list)
+    const files = Array.from(list).map(asText)
     const taken = live.current.filter(a => a.state !== 'error').length
     const made: Attachment[] = files.map((raw, i) => {
       const id = `att-${++seq}`
       const preview = raw.type.startsWith('image/') ? URL.createObjectURL(raw) : undefined
       const base = { id, name: raw.name, size: raw.size, type: raw.type, raw, preview }
-      if (!FILE_TYPES.includes(raw.type)) return { ...base, state: 'error' as const, error: `${typeWord(raw.type) || 'This file'} can’t be read: a PDF, or a PNG, JPEG or WebP image.` }
+      if (!FILE_TYPES.includes(raw.type)) return { ...base, state: 'error' as const, error: `${typeWord(raw.type) || 'This file'} can’t be read: a PDF, a PNG, JPEG or WebP image, or a text file.` }
       if (taken + i >= FILES_MAX) return { ...base, state: 'error' as const, error: `Up to ${FILES_MAX} files at a time.` }
       return { ...base, state: 'preparing' as const }
     })
@@ -101,9 +118,16 @@ export function useAttachments() {
   const restore = useCallback((back: Attachment[]) => setItems(back), [])
   const clear = useCallback(() => setItems(l => { for (const a of l) if (a.preview) URL.revokeObjectURL(a.preview); return [] }), [])
 
-  // A screenshot pasted is attached; pasted text stays text.
+  // A screenshot pasted is attached; pasted text stays text, unless it is
+  // long, when it is attached as a text file (never cut by the box).
   const onPaste = useCallback((e: React.ClipboardEvent) => {
     const images = imagesOnClipboard(e.clipboardData.items)
+    const pasted = e.clipboardData.getData('text/plain')
+    if (images.length === 0 && pasted.length > LONG_PASTE_CHARS) {
+      e.preventDefault()
+      add([textFile(pasted, pastedTextName(live.current.map(a => a.name)))])
+      return
+    }
     if (images.length === 0) return
     if (!e.clipboardData.getData('text/plain')) e.preventDefault()
     const names = live.current.map(a => a.name)

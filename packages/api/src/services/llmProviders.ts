@@ -7,6 +7,7 @@
 // "gpt-4o"). Those are treated as a TIER, not a literal model, so the same
 // call sites work on any provider.
 
+import { fitText, omittedLine } from "../nova/retrieval/fit";
 import type Anthropic from "@anthropic-ai/sdk";
 import { NO_USAGE, type LlmFailure, type NormalizedUsage } from "./llm-usage";
 
@@ -46,11 +47,29 @@ export interface LlmRequest {
 // can tell "too long" from "unavailable" (isTruncated).
 export const TRUNCATED = "the reply was cut off at its length limit";
 export const isTruncated = (err: unknown): boolean => err instanceof Error && err.message.includes(TRUNCATED);
+// Added to a text reply that stopped at its length limit.
+export const CONTINUE_LINE = "\n\n*(Nova stopped here because the answer is long. Say \"continue\" for the rest.)*";
 
 export interface LlmAttachment {
   name:     string;
-  mimeType: string;   // application/pdf, image/png, image/jpeg, image/webp
+  mimeType: string;   // application/pdf, image/png, image/jpeg, image/webp, text/plain
   data:     string;   // base64, no data: prefix
+}
+
+// ── Long text as an attachment (Dec 2026) ────────────────────────────────────
+// A long paste is sent as a text/plain attachment, never squeezed into a box.
+// It is given to the model as text, fitted through retrieval when it is
+// longer than TEXT_ATTACHMENT_DIRECT (the sections most related to the
+// request, the rest named as left out: nova/retrieval/fit.ts), so a 50-page
+// paste never goes into one prompt whole and the 100,000-token guard holds.
+export const TEXT_ATTACHMENT_DIRECT = 80_000;   // characters, about 22,000 tokens
+export const isTextAttachment = (a: Pick<LlmAttachment, "mimeType">) => a.mimeType === "text/plain" || a.mimeType === "text/markdown";
+export function attachmentText(a: LlmAttachment, prompt: string): string {
+  const raw = Buffer.from(a.data, "base64").toString("utf8");
+  const query = `${prompt.slice(0, 1_000)} ${prompt.slice(-1_500)}`;
+  const fitted = fitText(raw, { query, budget: TEXT_ATTACHMENT_DIRECT });
+  const note = omittedLine(`The attached text "${a.name}"`, fitted);
+  return `--- Attached text: ${a.name} (${raw.length.toLocaleString("en-US")} characters) ---\n${note ? `${note}\n\n` : ""}${fitted.text}\n--- End of ${a.name} ---`;
 }
 
 // The user turn's content for OpenAI's chat API: text alone, or text with
@@ -59,7 +78,7 @@ export function openAIUserContent(req: LlmRequest): string | Array<Record<string
   if (!req.attachments || req.attachments.length === 0) return req.prompt;
   return [
     { type: "text", text: req.prompt },
-    ...req.attachments.map(a => a.mimeType === "application/pdf"
+    ...req.attachments.map(a => isTextAttachment(a) ? { type: "text", text: attachmentText(a, req.prompt) } : a.mimeType === "application/pdf"
       ? { type: "file", file: { filename: a.name, file_data: `data:${a.mimeType};base64,${a.data}` } }
       : { type: "image_url", image_url: { url: `data:${a.mimeType};base64,${a.data}` } }),
   ];
@@ -205,7 +224,9 @@ const takesServerFallback = (model: string) => model.startsWith("claude-opus-") 
 export function buildClaudeRequest(req: LlmRequest, model: string, effort: ClaudeEffort): Anthropic.Beta.Messages.MessageCreateParamsNonStreaming {
   const system = [req.systemInstruction, req.json ? CLAUDE_JSON_INSTRUCTION : null].filter(Boolean).join("\n\n");
   // Files first, then the instruction that refers to them.
-  const files: Anthropic.Beta.Messages.BetaContentBlockParam[] = (req.attachments ?? []).map(a => a.mimeType === "application/pdf"
+  const files: Anthropic.Beta.Messages.BetaContentBlockParam[] = (req.attachments ?? []).map(a => isTextAttachment(a)
+    ? { type: "document" as const, source: { type: "text" as const, media_type: "text/plain" as const, data: attachmentText(a, req.prompt) }, title: a.name }
+    : a.mimeType === "application/pdf"
     ? { type: "document" as const, source: { type: "base64" as const, media_type: "application/pdf" as const, data: a.data }, title: a.name }
     : { type: "image" as const, source: { type: "base64" as const, media_type: a.mimeType as "image/png" | "image/jpeg" | "image/webp", data: a.data } });
   return {
@@ -225,7 +246,10 @@ export function readClaudeMessage(msg: Pick<Anthropic.Beta.Messages.BetaMessage,
   const text = msg.content.flatMap(b => (b.type === "text" ? [b.text] : [])).join("").trim();
   if (msg.stop_reason === "max_tokens" && (opts.json || !text)) throw new Error(`Claude: ${TRUNCATED} (model: ${msg.model})`);
   if (!text) throw new Error(`Claude returned no text (stop_reason: ${msg.stop_reason ?? "unknown"}, model: ${msg.model})`);
-  return opts.json ? unwrapSingleFence(text) : text;
+  if (opts.json) return unwrapSingleFence(text);
+  // A text reply that reached its limit is said to have stopped, never
+  // silently cut (Dec 2026): the learner can ask for the rest.
+  return msg.stop_reason === "max_tokens" ? `${text}${CONTINUE_LINE}` : text;
 }
 
 // ── Gemini ────────────────────────────────────────────────────────────────────
@@ -300,7 +324,7 @@ export function buildGeminiRequest(
         : {}),
       contents: [{ role: "user", parts: [
         { text: req.prompt },
-        ...(req.attachments ?? []).map(a => ({ inlineData: { mimeType: a.mimeType, data: a.data } })),
+        ...(req.attachments ?? []).map(a => (isTextAttachment(a) ? { text: attachmentText(a, req.prompt) } : { inlineData: { mimeType: a.mimeType, data: a.data } })),
       ] }],
       ...(Object.keys(generationConfig).length > 0 ? { generationConfig } : {}),
     },

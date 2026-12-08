@@ -50,7 +50,8 @@ export function newClientKey(): string {
 
 // Files as the propose route takes them. Checked again on the server, by
 // their bytes; these limits only save a wasted upload.
-export const FILE_TYPES = ['application/pdf', 'image/png', 'image/jpeg', 'image/webp']
+// text/plain (Dec 2026): a long paste, sent as a file so it is never cut.
+export const FILE_TYPES = ['application/pdf', 'image/png', 'image/jpeg', 'image/webp', 'text/plain']
 export const FILES_MAX = 3
 export const FILES_TOTAL_BYTES = 3 * 1024 * 1024
 

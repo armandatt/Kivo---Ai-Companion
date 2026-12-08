@@ -3,9 +3,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { AlertTriangle, ArrowDown, ArrowRight, ArrowUp, Check, CircleSlash, FileText, Loader2, MoreHorizontal, Paperclip, RotateCcw, Trash2 } from 'lucide-react'
-import { ACCEPT, AttachmentTray, useAttachments, useDropZone, type Upload } from '../attachments'
+import { ACCEPT, AttachmentTray, pastedTextName, textFile, useAttachments, useDropZone, type Upload } from '../attachments'
+import { encodeFile } from '../templates/templates-api'
 import { builderOpening } from '@repo/api/nova/product/greetings'
-import { ACTION_WORDS } from '@repo/api/nova/product/builder-state'
+import { ACTION_WORDS, MESSAGE_MAX as MESSAGE_CHARS } from '@repo/api/nova/product/builder-state'
 import type { BuilderAction, BuilderMessage, BuilderOffer, DraftListItem, DraftView } from '@repo/api/nova/product/builder.types'
 import type { WorkspaceSummary } from '@repo/api/nova/product/workspaces.types'
 import { KivoMark } from '@/components/brand/kivo-brand'
@@ -230,8 +231,14 @@ export function Composer({ onSend, disabled, placeholder, seed, hint }: {
   // went wrong, is waited for or removed first, so nothing goes half-attached.
   const waiting = files.preparing || files.blocked
   async function submit() {
-    const t = text.trim()
-    const ready = files.uploads()
+    let t = text.trim()
+    let ready = files.uploads()
+    // Typed past what one message holds: the words go as a text file.
+    if (t.length > MESSAGE_CHARS) {
+      const file = textFile(t, pastedTextName(ready.map(f => f.name)))
+      ready = [...ready, { name: file.name, data: await encodeFile(file).then(e => e.data), size: file.size, type: 'text/plain' }]
+      t = 'My message is in the attached text.'
+    }
     if ((!t && ready.length === 0) || disabled || sending || waiting) return
     setSending(true)
     const back = files.take()
@@ -247,7 +254,7 @@ export function Composer({ onSend, disabled, placeholder, seed, hint }: {
       {drop.overlay}
       <AttachmentTray items={files.items} onRemove={files.remove} onRetry={files.retry} className="mb-1.5 px-1.5 pt-1" />
       <label htmlFor="builder-composer" className="sr-only">Message Nova</label>
-      <textarea id="builder-composer" ref={ref} value={text} rows={1} maxLength={2000} placeholder={files.items.length ? 'Say what to do with it, or just send' : placeholder}
+      <textarea id="builder-composer" ref={ref} value={text} rows={1} placeholder={files.items.length ? 'Say what to do with it, or just send' : placeholder}
         onChange={e => setText(e.target.value)}
         // A screenshot pasted (Cmd+V / Ctrl+V) is attached; pasted text stays text.
         onPaste={files.onPaste}
@@ -260,7 +267,7 @@ export function Composer({ onSend, disabled, placeholder, seed, hint }: {
           <Paperclip aria-hidden className="size-4" /><span className="hidden sm:inline">Attach</span>
         </button>
         <span className="hidden min-w-0 flex-1 truncate text-[11px] text-subtle sm:block">
-          {files.preparing ? 'Preparing your files…' : files.blocked ? 'Remove the file that couldn’t be used to send' : hint ?? 'Drop or paste a PDF or image · Enter to send'}
+          {files.preparing ? 'Preparing your files…' : files.blocked ? 'Remove the file that couldn’t be used to send' : hint ?? 'Drop or paste a PDF, image or long text · Enter to send'}
         </span>
         <button type="submit" disabled={disabled || sending || waiting || (!text.trim() && files.items.length === 0)} aria-label="Send"
           className="ml-auto grid size-8 shrink-0 place-items-center rounded-lg bg-action text-action-foreground transition-colors hover:bg-action-hover disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
