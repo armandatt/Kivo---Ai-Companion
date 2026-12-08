@@ -72,7 +72,7 @@ function Reveal({ i, fresh, children }: { i: number; fresh: boolean; children: R
   return <div className={fresh ? 'nova-reveal' : ''} style={fresh ? { ['--i' as string]: Math.min(i, 8) } : undefined}>{children}</div>
 }
 
-export function ReplyView({ reply, work, fresh, busy, onWork, onAsk, onInsert, onUseTitle, onReveal, onEditor, question = '', showRefresher = false }: {
+export function ReplyView({ reply, work, fresh, busy, onWork, onAsk, onInsert, onUseTitle, onReveal, onEditor, onFocus, question = '', showRefresher = false }: {
   reply: TutorReply
   // Tutor v2: what the learner asked (sent with a chip's follow-up), and
   // whether this reply's refresher offer is the first for its topic.
@@ -89,6 +89,8 @@ export function ReplyView({ reply, work, fresh, busy, onWork, onAsk, onInsert, o
   // Hands a request to the editor: what Nova wrote to work into the note,
   // or a structure for it.
   onEditor?: (ask: EditAsk) => void
+  // Focus on the note's topic from the answer, staying here (Dec 2026).
+  onFocus?: () => void
 }) {
   const [copied, setCopied] = useState(false)
   const insert = (part: InsertPart, label: string, index = 0) => {
@@ -114,7 +116,7 @@ export function ReplyView({ reply, work, fresh, busy, onWork, onAsk, onInsert, o
           said so, once, above it. */}
       {reply.format === 'v2' && reply.sections.length > 0 && (
         <Reveal i={n++} fresh={fresh}>
-          <TutorAnswer reply={reply} question={question} busy={busy} showRefresher={showRefresher} onAsk={onAsk} onReveal={onReveal} />
+          <TutorAnswer reply={reply} question={question} busy={busy} showRefresher={showRefresher} onAsk={onAsk} onReveal={onReveal} onFocus={onFocus} />
         </Reveal>
       )}
       {reply.format !== 'v2' && reply.sections.map((s, i) => (

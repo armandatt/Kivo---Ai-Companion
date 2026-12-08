@@ -16,6 +16,7 @@ import type { NovaSessionOutcome } from '@repo/api/nova/product/today.types'
 import { cn } from '@/lib/utils'
 import { clock } from '../format'
 import type { useNovaSession } from '../use-nova-session'
+import { rememberFocusReturn } from '@/lib/focus/focus-return'
 
 const OUTCOMES: Array<{ value: NovaSessionOutcome; label: string }> = [
   { value: 'struggled', label: 'Struggled' }, { value: 'okay', label: 'Okay' }, { value: 'good', label: 'Good' }, { value: 'crushed_it', label: 'Crushed it' },
@@ -101,7 +102,7 @@ export function FocusNow({ live, links, onAskNova }: {
           <button type="button" onClick={onAskNova} className={btn} data-focus-ask><Sparkles className="size-4" /> Ask Nova</button>
           {links && <Link href={links.notes} className={btn}><NotebookPen className="size-4" /> Notes</Link>}
           {links && <Link href={links.map} className={btn}><MapIcon className="size-4" /> Map</Link>}
-          <Link href="/focus" className={btn} title="Open the focus room"><Expand className="size-4" /> Focus room</Link>
+          <Link href="/focus" onClick={rememberFocusReturn} className={btn} title="Open the focus room"><Expand className="size-4" /> Focus room</Link>
           <PopOutButton className={btn} label="Pop out" />
         </div>
       )}

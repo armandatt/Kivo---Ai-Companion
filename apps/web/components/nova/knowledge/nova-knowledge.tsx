@@ -21,6 +21,7 @@ import { TopicConnections } from './topic-connections'
 import { SubjectBoardView } from './subject-board-view'
 import { KnowledgeExplorer } from './knowledge-explorer'
 import { buildKnowledgeTree, indexTree, keyOf, pathTo, selectionFrom, selectionHref, workspaceFor, type Selection, type TreeNode } from './knowledge-tree'
+import { rememberFocusReturn } from '@/lib/focus/focus-return'
 
 // The Knowledge page: an explorer of every subject and the topics inside it,
 // and beside it what was chosen: a subject's board, a topic's own page, or,
@@ -272,7 +273,7 @@ export function NovaKnowledge({ view, onChanged }: { view: NovaKnowledgeReady; o
           {view.activeSession && (
             <div className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-keppel-400/25 bg-keppel-400/[0.05] px-4 py-2.5 text-sm" data-active-session>
               <span className="min-w-0 truncate text-foreground/80"><span className="font-medium text-keppel-300">Studying</span> · {view.activeSession.topicName ?? 'a session'}</span>
-              <Link href="/focus" className={cn(TEXT_LINK, 'shrink-0 text-keppel-300')}>Resume</Link>
+              <Link href="/focus" onClick={rememberFocusReturn} className={cn(TEXT_LINK, 'shrink-0 text-keppel-300')}>Resume</Link>
             </div>
           )}
 
