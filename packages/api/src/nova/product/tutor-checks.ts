@@ -9,7 +9,7 @@
 import { prisma } from "@repo/db/client";
 import type { TutorResult } from "./note-tutor.types";
 
-export type TutorCheckOrigin = "quiz_me" | "practice" | "check";
+export type TutorCheckOrigin = "quiz_me" | "practice" | "check" | "note_quiz";
 export const TUTOR_CHECK_ORIGINS: readonly TutorCheckOrigin[] = ["quiz_me", "practice", "check"];
 
 export async function recordTutorCheck(profileId: string, check: {

@@ -69,6 +69,7 @@
     "./nova/product/resource-meta": "./src/nova/product/resource-meta.ts",
     "./nova/product/note-assist.types": "./src/nova/product/note-assist.types.ts",
     "./nova/product/note-tutor.types": "./src/nova/product/note-tutor.types.ts",
+    "./nova/product/note-artifacts": "./src/nova/product/note-artifacts.ts",
     "./nova/product/note-outline": "./src/nova/product/note-outline.ts",
     "./nova/product/note-edit": "./src/nova/product/note-edit.ts",
     "./nova/product/note-edit.types": "./src/nova/product/note-edit.types.ts",

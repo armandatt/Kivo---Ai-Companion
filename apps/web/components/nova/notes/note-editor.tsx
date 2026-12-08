@@ -40,7 +40,8 @@ import { NotesTree } from './notes-tree'
 import { novaModeCommands, useNotesCommands } from './notes-commands'
 import { modLabel } from './notes-shortcuts'
 import { paperPlacement } from '@repo/api/nova/product/paper-source'
-import { createNote, deleteNote, fetchNote, fetchNotes, updateNote } from './notes-api'
+import { createNote, deleteNote, fetchNote, fetchNotes, logNoteCheck, updateNote } from './notes-api'
+import { codeRenderer } from '../markdown/nova-markdown'
 import { DestinationPicker } from './destination-picker'
 import { NO_SUBJECT, destinationFor, destinationsOf } from './note-destinations'
 import { BOARD_PATH } from '@repo/api/nova/product/companion'
@@ -120,6 +121,9 @@ const iconButton = (on = false) =>
 export function NoteEditor({ noteId }: { noteId: string | null }) {
   const router = useRouter()
   const { start, starting, error: startError } = useStartSession()
+  // Code, diagrams and interactive blocks in the note (Dec 2026); a quiz
+  // block's answers are logged as Tutor checks on the note's topic.
+  const noteCode = useMemo(() => codeRenderer({ inNote: true, onQuizAnswer: noteId ? (q, ok) => logNoteCheck(noteId, q, ok) : undefined }), [noteId])
 
   const [note, setNote]         = useState<NoteDetail | null>(null)
   const [notes, setNotes]       = useState<NoteSummary[]>([])
@@ -1170,7 +1174,7 @@ export function NoteEditor({ noteId }: { noteId: string | null }) {
     )
     const preview = (
       <div ref={previewRef} className="min-h-[24rem] px-1 py-2" data-note-preview>
-        {draft.body.trim() ? <NoteBody body={draft.body} links={note?.links.outgoing ?? []} reading={reading} title={draft.title} onReadPdf={readPdf} onToggleCheck={tickInDraft} /> : <p className="py-3 text-sm text-foreground/35">Nothing to preview yet.</p>}
+        {draft.body.trim() ? <NoteBody body={draft.body} links={note?.links.outgoing ?? []} reading={reading} title={draft.title} onReadPdf={readPdf} onToggleCheck={tickInDraft} code={noteCode} /> : <p className="py-3 text-sm text-foreground/35">Nothing to preview yet.</p>}
       </div>
     )
 
@@ -1312,7 +1316,7 @@ export function NoteEditor({ noteId }: { noteId: string | null }) {
         {justSaved && <p role="status" className="mt-4 flex items-center gap-1.5 text-sm text-foreground/70" data-note-saved><Check className="size-4 text-keppel-300" /> Saved</p>}
 
         <div className="mt-8">
-          {note.body ? <NoteBody body={note.body} links={note.links.outgoing} reading={reading} title={note.title} onReadPdf={readPdf} onToggleCheck={tickInReader} /> : (
+          {note.body ? <NoteBody body={note.body} links={note.links.outgoing} reading={reading} title={note.title} onReadPdf={readPdf} onToggleCheck={tickInReader} code={noteCode} /> : (
             <button type="button" onClick={() => setEditing(true)} className="w-full rounded-2xl border border-dashed border-white/10 px-6 py-10 text-center text-sm text-foreground/45 transition-colors hover:border-keppel-400/40 hover:text-foreground/70">
               This note is empty. Press E or click here to write it.
             </button>
