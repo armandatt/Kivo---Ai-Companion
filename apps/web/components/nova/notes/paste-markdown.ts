@@ -16,16 +16,34 @@ export interface PasteNode {
 }
 
 // Worth converting: HTML with structure in it. A plain run of text pastes as text.
-const STRUCTURE = /<(h[1-6]|ul|ol|li|table|pre|blockquote|strong|b|em|code|hr)\b/i
+const STRUCTURE = /<(h[1-6]|ul|ol|li|table|pre|blockquote|strong|b|em|code|hr|math|mark)\b|class="[^"]*katex/i
 export const hasStructure = (html: string) => STRUCTURE.test(html)
 
 const kids = (n: PasteNode) => Array.from(n.childNodes)
 const tag = (n: PasteNode) => n.nodeName.toLowerCase()
 const squash = (s: string) => s.replace(/[ \t\r\n\u00a0]+/g, ' ')
 
+// Maths as ChatGPT, Claude and most sites draw it (KaTeX, MathML): the LaTeX
+// it was written in is kept in an <annotation encoding="application/x-tex">
+// (Dec 2026). null: not maths, or no LaTeX in it.
+const classOf = (n: PasteNode) => n.getAttribute?.('class') ?? ''
+function texOf(n: PasteNode): string | null {
+  for (const c of kids(n)) {
+    if (c.nodeType !== 1) continue
+    if (tag(c) === 'annotation' && (c.getAttribute?.('encoding') ?? '') === 'application/x-tex') return (c.textContent ?? '').trim() || null
+    const found = texOf(c)
+    if (found) return found
+  }
+  return null
+}
+const hasClass = (n: PasteNode, name: string) => (' ' + classOf(n) + ' ').includes(' ' + name + ' ')
+const isMath = (n: PasteNode) => tag(n) === 'math' || hasClass(n, 'katex') || hasClass(n, 'katex-display')
+const isDisplayMath = (n: PasteNode) => hasClass(n, 'katex-display') || (tag(n) === 'math' && n.getAttribute?.('display') === 'block')
+
 function inline(n: PasteNode): string {
   if (n.nodeType === 3) return squash(n.textContent ?? '')
   if (n.nodeType !== 1) return ''
+  if (isMath(n)) { const tex = texOf(n); if (tex) return isDisplayMath(n) ? `$$${tex}$$` : `$${tex}$` }
   const t = tag(n)
   const inner = () => kids(n).map(inline).join('')
   switch (t) {
@@ -34,6 +52,7 @@ function inline(n: PasteNode): string {
     case 'em': case 'i': { const x = inner().trim(); return x ? `*${x}*` : '' }
     case 'code': { const x = (n.textContent ?? '').replace(/\n/g, ' '); return x ? `\`${x}\`` : '' }
     case 'a': { const href = n.getAttribute?.('href') ?? ''; const x = inner().trim(); return /^https?:\/\//.test(href) ? `[${x || href}](${href})` : x }
+    case 'mark': { const x = inner().trim(); return x ? `==${x}==` : '' }
     case 'script': case 'style': return ''
     default: return inner()
   }
@@ -74,7 +93,15 @@ function blocks(n: PasteNode): string[] {
     if (/^h[1-6]$/.test(t)) { flush(); out.push(`${'#'.repeat(Number(t[1]))} ${inline(c).trim()}`); continue }
     if (t === 'p') { flush(); const x = inline(c).trim(); if (x) out.push(x); continue }
     if (t === 'ul' || t === 'ol') { flush(); out.push(list(c, 0).join('\n')); continue }
-    if (t === 'pre') { flush(); const code = (c.textContent ?? '').replace(/\n+$/, ''); out.push('```\n' + code + '\n```'); continue }
+    if (isDisplayMath(c)) { const tex = texOf(c); if (tex) { flush(); out.push(`$$\n${tex}\n$$`); continue } }
+    if (t === 'pre') {
+      flush()
+      const code = (c.textContent ?? '').replace(/\n+$/, '')
+      // The language, when the page says it (class="language-python").
+      const named = [c, ...kids(c)].map(classOf).join(' ').split(' ').find(x => x.startsWith('language-'))?.slice(9) ?? ''
+      out.push('```' + named + '\n' + code + '\n```')
+      continue
+    }
     if (t === 'blockquote') { flush(); out.push(blocks(c).join('\n\n').split('\n').map(l => (l ? `> ${l}` : '>')).join('\n')); continue }
     if (t === 'table') { flush(); out.push(table(c).join('\n')); continue }
     if (t === 'hr') { flush(); out.push('---'); continue }
