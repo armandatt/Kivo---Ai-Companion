@@ -96,7 +96,7 @@ setLlmCallSink(async e => { calls.push({ input: e.usage.inputTokens ?? 0, output
 const realLog = console.log;
 console.log = () => {};
 
-const all = { ...NOTES, long: LONG };
+const all: Record<string, NoteFx> = { ...NOTES, long: LONG };
 const L = await seedLearner({ name: "Coverage eval", subjects: Object.values(all).map(n => ({ name: n.subject, topics: n.topics })) }, `coverage_${Date.now()}`);
 const structure = await loadStudyStructure(L.profileId);
 const ids: Record<string, string> = {};

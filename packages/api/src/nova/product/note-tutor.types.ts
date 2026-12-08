@@ -28,8 +28,12 @@ export const TUTOR_MODES = [
 ] as const;
 export type TutorMode = (typeof TUTOR_MODES)[number];
 
-export const TUTOR_MESSAGE_MAX   = 1_000;
-export const TUTOR_SELECTION_MAX = 2_000;
+// What a learner can send (Dec 2026: no visible limit). Far above what goes
+// into one prompt: a longer message or passage is read through retrieval
+// (nova/retrieval/fit.ts), and the model is told what it was not given.
+// About 80 pages of text; the request body limit is the real bound.
+export const TUTOR_MESSAGE_MAX   = 300_000;
+export const TUTOR_SELECTION_MAX = 300_000;
 export const TUTOR_ANSWER_MAX    = 2_000;
 export const TUTOR_HISTORY_MAX   = 8;       // turns the page sends back
 export const TUTOR_TURN_MAX      = 1_500;   // characters of each turn

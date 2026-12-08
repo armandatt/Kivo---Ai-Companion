@@ -45,8 +45,12 @@ describe("what may be asked", () => {
     const ok = parseTutorRequest({ mode: "explain", message: "  why four? ", selection: " hold and wait ", history: [{ role: "learner", text: "hi" }, { role: "system", text: "x" }, { role: "nova", text: "" }] });
     expect(ok.ok && ok.request).toMatchObject({ mode: "explain", message: "why four?", selection: "hold and wait", history: [{ role: "learner", text: "hi" }] });
     expect(parseTutorRequest({ mode: "delete_note" }).ok).toBe(false);
-    expect(parseTutorRequest({ mode: "explain", message: "x".repeat(1001) }).ok).toBe(false);
-    expect(parseTutorRequest({ mode: "explain", selection: "x".repeat(2001) }).ok).toBe(false);
+    // Dec 2026: no visible limit; long text is read through retrieval. Only
+    // beyond about 80 pages is a request refused.
+    expect(parseTutorRequest({ mode: "explain", message: "x".repeat(20_000) }).ok).toBe(true);
+    expect(parseTutorRequest({ mode: "explain", selection: "x".repeat(50_000) }).ok).toBe(true);
+    expect(parseTutorRequest({ mode: "explain", message: "x".repeat(300_001) }).ok).toBe(false);
+    expect(parseTutorRequest({ mode: "explain", selection: "x".repeat(300_001) }).ok).toBe(false);
     expect(parseTutorRequest({ mode: "compare" }).ok).toBe(false);
     const many = parseTutorRequest({ mode: "explain", history: Array.from({ length: 20 }, (_, i) => ({ role: "learner", text: `t${i}` })) });
     expect(many.ok && many.request.history.length).toBe(8);
