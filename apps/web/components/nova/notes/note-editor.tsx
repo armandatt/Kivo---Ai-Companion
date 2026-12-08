@@ -8,7 +8,7 @@ import { useRouter } from 'next/navigation'
 import {
   ArrowLeft, ArrowRight, Bold, Check, ChevronLeft, ChevronRight, Code, Columns2, FileText, Hash, Heading1, Heading2,
   HelpCircle, Highlighter, Italic, Lightbulb, Link2, List, ListOrdered, ListTree, Loader2, Minus, PanelLeft, Pencil,
-  ImagePlus, Quote, RotateCcw, Sparkles, Trash2, Type, Undo2, X,
+  ImagePlus, Paperclip, Quote, RotateCcw, Sparkles, Trash2, Type, Undo2, X,
 } from 'lucide-react'
 import type { NoteDetail, NoteSubjectOption, NoteSummary } from '@repo/api/nova/product/notes.types'
 import { NOTE_BODY_MAX, NOTE_TITLE_MAX, NOTE_TOPIC_MAX } from '@repo/api/nova/product/notes.types'
@@ -43,7 +43,8 @@ import { NotesTree } from './notes-tree'
 import { novaModeCommands, useNotesCommands } from './notes-commands'
 import { modLabel } from './notes-shortcuts'
 import { paperPlacement } from '@repo/api/nova/product/paper-source'
-import { createNote, deleteNote, fetchNote, fetchNotes, logNoteCheck, updateNote } from './notes-api'
+import { createNote, deleteNote, fetchNote, fetchNotes, logNoteCheck, noteFileText, NOTE_FILE_ACCEPT, updateNote, uploadNoteFile, type NoteFile } from './notes-api'
+import { FileActionsBar, FileTextDialog, heicAsJpeg, readNoteFileWithNova, useNoteFiles } from './note-files-ui'
 import { codeRenderer } from '../markdown/nova-markdown'
 import { ExplainPanel, NovaSectionBar, sectionMarkdown, type ExplainJob } from './explain-panel'
 import { DestinationPicker } from './destination-picker'
@@ -130,6 +131,10 @@ export function NoteEditor({ noteId }: { noteId: string | null }) {
   const noteCode = useMemo(() => codeRenderer({ inNote: true, onQuizAnswer: noteId ? (q, ok) => logNoteCheck(noteId, q, ok) : undefined }), [noteId])
 
   const [note, setNote]         = useState<NoteDetail | null>(null)
+  // Files kept with the note (Dec 2026), and the one whose text is open.
+  const noteFiles = useNoteFiles(noteId)
+  const [viewFile, setViewFile] = useState<NoteFile | null>(null)
+  const filePicker = useRef<HTMLInputElement>(null)
   // Explain into my notes (Dec 2026): what Nova is writing, if anything.
   const [explainJob, setExplainJob] = useState<ExplainJob | null>(null)
   // The slash menu (Dec 2026): open while the caret is in "/what" at a line's start.
@@ -413,6 +418,13 @@ export function NoteEditor({ noteId }: { noteId: string | null }) {
     if (res.ok) { setNote(res.note); setDraft(draftOf(res.note)); setSaved(draftOf(res.note)) }
     else { setNote(n); setError(res.error === 'conflict' ? 'This note changed somewhere else, so the move wasn’t saved. Reload to see the latest.' : res.message) }
   }, [])
+  // Under each file in the reader: View text, Turn into notes, Read with Nova.
+  const fileActions = (id: string, name: string) => (
+    <FileActionsBar file={noteFiles.files.find(f => f.id === id)}
+      onView={() => { const f = noteFiles.files.find(x => x.id === id); if (f) setViewFile(f) }}
+      onTurnInto={() => { void noteFileText(id).then(t => { if (t?.text) setExplainJob({ action: 'write', passage: t.text.slice(0, 290_000), focus: `Turn the file "${name}" into study notes: everything in it, in its order.` }) }) }}
+      onRead={async () => { const r = await readNoteFileWithNova(id); if (r.ok) { noteFiles.reload(); return null } return r.message }} />
+  )
   // In the preview while writing: the draft changes, and autosave saves it.
   const tickInDraft = useCallback((at: number, to: number, index: number) => {
     setDraft(d => { const body = toggleChecklistItem(d.body, at, to, index); return body === null ? d : { ...d, body } })
@@ -779,6 +791,35 @@ export function NoteEditor({ noteId }: { noteId: string | null }) {
     }
     if (failed.length) setImageFail({ files: failed, message, retry })
   }
+  // Any file into the note (Dec 2026): images (and HEIC photos the browser
+  // can turn into JPEG) as note images; PDFs, Word, PowerPoint, HEIC and
+  // text files kept with the note, their line put in at the caret.
+  async function addFiles(files: File[], at: number | null) {
+    const pictures: File[] = [], kept: File[] = []
+    for (const f of files) {
+      if (isImage(f.type)) { pictures.push(f); continue }
+      const jpeg = await heicAsJpeg(f)
+      if (jpeg) pictures.push(jpeg); else kept.push(f)
+    }
+    if (pictures.length) await addImages(pictures, at)
+    if (!kept.length) return
+    const current = noteRef.current
+    if (!current) { setNotice('Save this note once (give it a title), then add files to it.'); return }
+    setImagesAdding(n => n + kept.length)
+    const lines: string[] = [], problems: string[] = []
+    for (const f of kept) {
+      const r = await uploadNoteFile(current.id, f, newImageKey(`note-file:${current.id}`))
+      if (r.ok) lines.push(r.line); else problems.push(`${f.name}: ${r.message}`)
+    }
+    setImagesAdding(n => n - kept.length)
+    if (lines.length) {
+      setDraft(d => { const r = insertImageLines(d.body, at ?? d.body.length, lines); caret.current = r.caret; return { ...d, body: r.text } })
+      if (!editingRef.current) setEditing(true)
+      noteFiles.reload()
+      setNotice(lines.length === 1 ? 'File added. It saves with the note, and Kio has read its text where it can.' : `${lines.length} files added. They save with the note.`)
+    }
+    if (problems.length) setError(problems.join(' '))
+  }
   function onBodyPaste(e: React.ClipboardEvent<HTMLTextAreaElement>) {
     // Rich text (a ChatGPT answer, a web page): its structure as Markdown,
     // without its fonts and colours (item 10, 28 Nov).
@@ -795,6 +836,8 @@ export function NoteEditor({ noteId }: { noteId: string | null }) {
       }
     }
     const images = imagesOnClipboard(e.clipboardData.items)
+    const others = Array.from(e.clipboardData.files ?? []).filter(f => !isImage(f.type))
+    if (others.length && !e.clipboardData.getData('text/plain')) { e.preventDefault(); void addFiles(others, e.currentTarget.selectionStart); return }
     if (!images.length) return
     // A screenshot is an image; text copied with an image (a web page) stays text.
     if (e.clipboardData.getData('text/plain')) return
@@ -805,7 +848,7 @@ export function NoteEditor({ noteId }: { noteId: string | null }) {
     const files = Array.from(e.dataTransfer.files ?? [])
     if (!files.length) return
     e.preventDefault()
-    void addImages(files, e.currentTarget.selectionStart)
+    void addFiles(files, e.currentTarget.selectionStart)
   }
 
   const banners = (
@@ -1193,6 +1236,7 @@ export function NoteEditor({ noteId }: { noteId: string | null }) {
           )}
         </div>
       )}
+      {viewFile && <FileTextDialog file={viewFile} onClose={() => setViewFile(null)} />}
       {explainJob && note && <ExplainPanel noteId={note.id} job={explainJob} onClose={() => setExplainJob(null)} onAdd={addExplained} />}
       {commands.element}
       {taken && shown && (
@@ -1228,6 +1272,7 @@ export function NoteEditor({ noteId }: { noteId: string | null }) {
       { label: 'Tag', icon: Hash, run: () => format(tag) },
       { label: 'Divider', icon: Minus, run: () => format((t, s) => divider(t, s)) },
       { label: 'Insert an image (or paste or drop a screenshot)', icon: ImagePlus, run: () => imagePicker.current?.click() },
+      { label: 'Attach a file: PDF, Word, PowerPoint, photo or text (or drop it here)', icon: Paperclip, run: () => filePicker.current?.click() },
       'gap',
       { label: 'Ask Nova about the selection', icon: Sparkles, run: () => {
         const text = editorSelection()
@@ -1270,6 +1315,8 @@ export function NoteEditor({ noteId }: { noteId: string | null }) {
             {banners}
             <input ref={imagePicker} type="file" accept={IMAGE_ACCEPT} multiple hidden data-note-image-input
               onChange={e => { const files = Array.from(e.target.files ?? []); e.target.value = ''; void addImages(files, caret.current) }} />
+            <input ref={filePicker} type="file" accept={NOTE_FILE_ACCEPT} multiple hidden data-note-file-input
+              onChange={e => { const files = Array.from(e.target.files ?? []); e.target.value = ''; void addFiles(files, caret.current) }} />
             <label htmlFor="note-title" className="sr-only">Title</label>
             <input
               id="note-title" value={draft.title} maxLength={NOTE_TITLE_MAX} autoFocus={!note}
@@ -1401,7 +1448,7 @@ export function NoteEditor({ noteId }: { noteId: string | null }) {
         {justSaved && <p role="status" className="mt-4 flex items-center gap-1.5 text-sm text-foreground/70" data-note-saved><Check className="size-4 text-keppel-300" /> Saved</p>}
 
         <div className="mt-8">
-          {note.body ? <BlockMover enabled onMove={(a, t, b) => void moveInReader(a, t, b)}><NoteBody body={note.body} links={note.links.outgoing} reading={reading} title={note.title} onReadPdf={readPdf} onToggleCheck={tickInReader} code={noteCode} novaActions={novaActions} /></BlockMover> : (
+          {note.body ? <BlockMover enabled onMove={(a, t, b) => void moveInReader(a, t, b)}><NoteBody body={note.body} links={note.links.outgoing} reading={reading} title={note.title} onReadPdf={readPdf} onToggleCheck={tickInReader} code={noteCode} novaActions={novaActions} fileActions={fileActions} /></BlockMover> : (
             <button type="button" onClick={() => setEditing(true)} className="w-full rounded-2xl border border-dashed border-white/10 px-6 py-10 text-center text-sm text-foreground/45 transition-colors hover:border-keppel-400/40 hover:text-foreground/70">
               This note is empty. Press E or click here to write it.
             </button>

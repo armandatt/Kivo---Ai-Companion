@@ -38,6 +38,7 @@ import {
 import { keepGivenCitations } from "./note-assist";
 import { fitText, omittedLine, scoreChunks } from "../retrieval/fit";
 import { mergeParts, missingParts, missingTask, modelParts, requestParts } from "../tutor/coverage";
+import { noteFilesText } from "./note-attachments";
 import { blockAt, noteBlocks, noteSections, refOf, squash as words, type NoteBlock, type NoteRef } from "./note-outline";
 import type { NoteAssistSource } from "./note-assist.types";
 import type {
@@ -65,6 +66,8 @@ export const TUTOR_LONG_DEADLINE_MS = 90_000;
 // The output cap for an answer. A cap is not a cost (only what is written is
 // paid for); a cap too low turned a long answer into no answer (audit, 8 Dec).
 export const TUTOR_ANSWER_TOKENS = 12_000;
+// The files kept with a note, together, at most this much text in a prompt.
+export const FILES_TEXT_BUDGET = 40_000;
 const RESOURCE_SOURCE_MAX = 4;
 const TEXT_MAX = 3_000;
 
@@ -675,6 +678,8 @@ export async function tutorOnNote(
   loadResources: typeof listResourceSources = listResourceSources,
   options: {
     language?: ReplyLanguage | null; loadImages?: typeof noteImagesForModel; loadStanding?: typeof standingFor;
+    // The text of files kept with the note (test seam).
+    loadFiles?: (profileId: string, noteId: string) => Promise<Array<{ id: string; fileName: string; text: string }>>;
     // Given by the route: a checked answer is logged (tutor-checks.ts). Absent, nothing is stored.
     recordCheck?: (check: { noteId: string; subjectId: string | null; topicName: string | null; origin: "quiz_me" | "practice" | "check"; question: string; result: TutorResult }) => Promise<void>;
   } = {},
@@ -718,15 +723,19 @@ export async function tutorOnNote(
   request.imagesNew = stored.images.filter(i => freshIds.has(i.id)).length;
   request.images = stored.images.map(i => i.id);
   const gone = stored.missing.length ? `${stored.missing.length === 1 ? "One image" : `${stored.missing.length} images`} attached in this conversation ${stored.missing.length === 1 ? "is" : "are"} no longer available (removed, or too much at once): say so if the question depends on it.` : null;
+  const files = (await (options.loadFiles ?? noteFilesText)(profileId, noteId).catch(() => [])).slice(0, 4);
   const sources: NoteAssistSource[] = [
     { id: "S1", kind: "note", recordId: material.note.id, title: material.note.title, domain: null, url: null },
     ...related.map((n, i) => ({ id: tutorSourceLabel(i + 1), kind: "note" as const, recordId: n.id, title: n.title, domain: null, url: null })),
     ...resources.map((r, i) => ({ id: tutorSourceLabel(i + 1 + related.length), kind: "resource" as const, recordId: r.id, title: r.title || r.domain, domain: r.domain, url: r.url })),
+    // Files kept with the note (Dec 2026): their text, read through retrieval.
+    ...files.map((f, i) => ({ id: tutorSourceLabel(i + 1 + related.length + resources.length), kind: "note" as const, recordId: material.note.id, title: `${f.fileName} (a file in this note)`, domain: null, url: null })),
   ];
   const texts = [
     window.text || "(the note is empty)",
     ...related.map(n => n.body || "(empty note)"),
     ...resources.map(r => (r.excerpt ? `Passage the learner selected:\n${r.excerpt}` : "(only its title is known)")),
+    ...files.map(f => { const fitted = fitText(f.text, { query, budget: Math.floor(FILES_TEXT_BUDGET / Math.max(1, files.length)) }); return `${omittedLine(`The file "${f.fileName}"`, fitted) ?? ""}\n${fitted.text}`.trim(); }),
   ];
 
   const v2 = tutorV2Enabled() && isAnswerMode(request.mode);

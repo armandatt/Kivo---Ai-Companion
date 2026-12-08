@@ -12,10 +12,11 @@ import { prisma } from "@repo/db/client";
 import { ownsNote } from "./notes";
 import { isClientKey } from "./pdf-highlights";
 import { checkFileBytes, cleanFileName, NOTE_FILE_SCHEME, sha256Hex, type AttachmentKind } from "./note-files";
+import { extractFileText, type TextStatus } from "./note-file-text";
 
 export { NOTE_FILE_SCHEME, NOTE_FILE_BYTES_MAX, NOTE_FILE_NAME_MAX, fileInfo, cleanFileName, sha256Hex, checkFileBytes, fileLine, fileMarkdown, filesInText, type AttachmentKind } from "./note-files";
 
-export type SavedAttachment = { id: string; ref: string; fileName: string; mimeType: string; byteSize: number; sha256: string };
+export type SavedAttachment = { id: string; ref: string; fileName: string; mimeType: string; byteSize: number; sha256: string; kind?: string; textStatus?: string; textChars?: number; pages?: number | null };
 
 // A file from bytes onto one of the learner's notes. Once per clientKey: the
 // same key again (a retry, a resumed import) gives the file already stored,
@@ -25,10 +26,10 @@ export async function saveNoteAttachmentBytes(
   input: { noteId: string; bytes: Uint8Array; fileName: string; clientKey: string },
 ): Promise<({ ok: true; file: SavedAttachment; created: boolean }) | { ok: false; error: "invalid" | "unsupported" | "too_large" | "not_found"; message: string }> {
   if (!isClientKey(input.clientKey)) return { ok: false, error: "invalid", message: "That file can't be saved." };
-  const info = checkFileBytes(input.bytes);
+  const info = checkFileBytes(input.bytes, typeof input.fileName === "string" ? input.fileName : "");
   if (!info.ok) return info;
   if (!(await ownsNote(profileId, input.noteId))) return { ok: false, error: "not_found", message: "That note doesn't exist any more." };
-  const select = { id: true, fileName: true, mimeType: true, byteSize: true, sha256: true } as const;
+  const select = { id: true, fileName: true, mimeType: true, byteSize: true, sha256: true, kind: true, textStatus: true, textChars: true, pages: true } as const;
   const shown = (x: Omit<SavedAttachment, "ref">, created: boolean) => ({ ok: true as const, created, file: { ...x, ref: `${NOTE_FILE_SCHEME}${x.id}` } });
   const where = { profileId_clientKey: { profileId, clientKey: input.clientKey } };
   const existing = await prisma.novaNoteAttachment.findUnique({ where, select });
@@ -41,7 +42,14 @@ export async function saveNoteAttachmentBytes(
       },
       select,
     });
-    return shown(made, true);
+    // Its text, read now (a model is never called here: a scan waits for the learner).
+    const read = await extractFileText(input.bytes, info);
+    const withText = await prisma.novaNoteAttachment.update({
+      where: { id: made.id },
+      data: { textStatus: read.status, text: read.text || null, textChars: read.text.length, pages: read.pages },
+      select,
+    }).catch(() => made);
+    return shown(withText, true);
   } catch (err) {
     const again = await prisma.novaNoteAttachment.findUnique({ where, select });
     if (again) return shown(again, false);
@@ -65,7 +73,8 @@ export async function attachmentsOfNotes(profileId: string, noteIds: string[]): 
     where: { profileId, noteId: { in: noteIds } }, orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     select: { id: true, noteId: true, kind: true, fileName: true, mimeType: true, byteSize: true, sha256: true },
   });
-  return rows.map(r => ({ ...r, kind: r.kind === "other" ? "other" : "document" }));
+  const kinds: AttachmentKind[] = ["document", "office", "image", "text", "other"];
+  return rows.map(r => ({ ...r, kind: kinds.find(k => k === r.kind) ?? "document" }));
 }
 
 /** The bytes of these files of the learner's (for an export). */
@@ -100,13 +109,41 @@ export async function noteAttachmentBytesForAccount(userId: string): Promise<num
 
 // ── Recently deleted (29 Nov): a deleted note keeps its files ────────────────
 type FileTx = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
-export interface AttachmentCopy { id: string; kind: string; fileName: string; mimeType: string; data: string; byteSize: number; sha256: string; clientKey: string; createdAt: string }
+export interface AttachmentCopy { id: string; kind: string; fileName: string; mimeType: string; data: string; byteSize: number; sha256: string; clientKey: string; createdAt: string; textStatus?: string; text?: string | null; pages?: number | null }
 export async function attachmentsOfNoteIn(tx: FileTx, profileId: string, noteId: string): Promise<AttachmentCopy[]> {
   const rows = await tx.novaNoteAttachment.findMany({ where: { noteId, profileId } });
-  return rows.map(r => ({ id: r.id, kind: r.kind, fileName: r.fileName, mimeType: r.mimeType, data: Buffer.from(r.bytes).toString("base64"), byteSize: r.byteSize, sha256: r.sha256, clientKey: r.clientKey, createdAt: r.createdAt.toISOString() }));
+  return rows.map(r => ({ id: r.id, kind: r.kind, fileName: r.fileName, mimeType: r.mimeType, data: Buffer.from(r.bytes).toString("base64"), byteSize: r.byteSize, sha256: r.sha256, clientKey: r.clientKey, createdAt: r.createdAt.toISOString(), textStatus: r.textStatus, text: r.text, pages: r.pages }));
 }
 export async function putAttachmentsBackIn(tx: FileTx, profileId: string, noteId: string, rows: AttachmentCopy[]): Promise<void> {
   for (const r of rows) {
-    await tx.novaNoteAttachment.create({ data: { id: r.id, profileId, noteId, kind: r.kind, fileName: r.fileName, mimeType: r.mimeType, bytes: Buffer.from(r.data, "base64"), byteSize: r.byteSize, sha256: r.sha256, clientKey: r.clientKey, createdAt: new Date(r.createdAt) } });
+    await tx.novaNoteAttachment.create({ data: { id: r.id, profileId, noteId, kind: r.kind, fileName: r.fileName, mimeType: r.mimeType, bytes: Buffer.from(r.data, "base64"), byteSize: r.byteSize, sha256: r.sha256, clientKey: r.clientKey, createdAt: new Date(r.createdAt), textStatus: r.textStatus ?? "none", text: r.text ?? null, textChars: r.text?.length ?? 0, pages: r.pages ?? null } });
   }
+}
+
+// ── The text of files (Dec 2026) ─────────────────────────────────────────────
+
+export type AttachmentText = { id: string; noteId: string; fileName: string; mimeType: string; kind: string; textStatus: TextStatus; text: string; pages: number | null; byteSize: number };
+
+/** One file's text, to its owner only. */
+export async function attachmentText(profileId: string, id: string): Promise<AttachmentText | null> {
+  if (typeof id !== "string" || id.length < 8 || id.length > 40) return null;
+  const r = await prisma.novaNoteAttachment.findFirst({ where: { id, profileId }, select: { id: true, noteId: true, fileName: true, mimeType: true, kind: true, textStatus: true, text: true, pages: true, byteSize: true } });
+  return r ? { ...r, textStatus: r.textStatus as TextStatus, text: r.text ?? "" } : null;
+}
+
+/** The text of every file on a note that has text, oldest first (for the Tutor and Nova). */
+export async function noteFilesText(profileId: string, noteId: string): Promise<Array<{ id: string; fileName: string; text: string }>> {
+  const rows = await prisma.novaNoteAttachment.findMany({ where: { profileId, noteId, textStatus: "extracted" }, orderBy: { createdAt: "asc" }, select: { id: true, fileName: true, text: true } });
+  return rows.filter(r => r.text).map(r => ({ id: r.id, fileName: r.fileName, text: r.text! }));
+}
+
+/** The text Nova read from a scan or a photo, kept with the file. */
+export async function setAttachmentText(profileId: string, id: string, text: string, status: TextStatus = "extracted"): Promise<boolean> {
+  const r = await prisma.novaNoteAttachment.updateMany({ where: { id, profileId }, data: { textStatus: status, text: text || null, textChars: text.length } });
+  return r.count === 1;
+}
+
+/** The files on a note, with their text status (for the note's page). */
+export async function filesOfNote(profileId: string, noteId: string): Promise<Array<{ id: string; fileName: string; mimeType: string; kind: string; byteSize: number; textStatus: string; textChars: number; pages: number | null }>> {
+  return prisma.novaNoteAttachment.findMany({ where: { profileId, noteId }, orderBy: { createdAt: "asc" }, select: { id: true, fileName: true, mimeType: true, kind: true, byteSize: true, textStatus: true, textChars: true, pages: true } });
 }

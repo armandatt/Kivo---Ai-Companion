@@ -37,6 +37,9 @@ import {
 } from "./curation";
 import { keyTerms } from "./similarity";
 import { randomUUID } from "node:crypto";
+import { documentFilesArg, documentKey, documentsArg, readyDocuments, type ReadyDocument } from "./documents";
+import { fileMarkdown, saveNoteAttachmentBytes } from "../nova/product/note-attachments";
+import { extractFileText } from "../nova/product/note-file-text";
 import { fileSavedResource, findSavedPage, getSavedPage, loadLibrary, organizeResource, recordLearningEvent } from "../nova/product/learning-events";
 import { checkLink, LINK_PROBLEM_TEXT, titleFromUrl } from "../nova/product/resource-link";
 import { collectionKey, listCollections, ownsCollection } from "../nova/product/resource-collections";
@@ -74,6 +77,31 @@ export interface ToolDef<S extends z.ZodRawShape = z.ZodRawShape> {
 const ok = (data: Record<string, unknown>): ToolResult => ({ ok: true, data });
 const fail = (error: ToolError, message: string, data?: Record<string, unknown>): ToolResult => ({ ok: false, error, message, ...(data ? { data } : {}) });
 const def = <S extends z.ZodRawShape>(t: ToolDef<S>) => t as unknown as ToolDef;
+
+// Files kept with a note (Dec 2026, connect/documents.ts): each stored once
+// (a retry finds it), on the learner's storage allowance, its text read, and
+// its line added at the end of the note. Returns what was kept, or why not.
+type KeptFile = { id: string; fileName: string; kind: string | undefined; textStatus: string | undefined; textChars: number | undefined; created: boolean };
+async function keepFiles(ctx: ToolContext, noteId: string, docs: ReadyDocument[]): Promise<{ files: KeptFile[] } | { problem: string }> {
+  const l = ctx.learner;
+  const total = docs.reduce((n, d) => n + d.bytes.length, 0);
+  // Loaded here, not at the top: storage accounting reaches the model client.
+  const { admitStorage } = await import("../billing/accounting/storage");
+  const gate = await admitStorage({ platformChatId: l.platformChatId, profileId: l.profileId, bytes: total });
+  if (gate.refused) return { problem: "The learner's storage allowance is full, so no file was kept. They can free space or upgrade on Kio." };
+  const kept: KeptFile[] = [];
+  try {
+    for (const d of docs) {
+      const r = await saveNoteAttachmentBytes(l.profileId, { noteId, bytes: d.bytes, fileName: d.fileName, clientKey: documentKey(noteId, d.hash) });
+      if (!r.ok) return { problem: `${d.fileName}: ${r.message}` };
+      kept.push({ id: r.file.id, fileName: r.file.fileName, kind: r.file.kind, textStatus: r.file.textStatus, textChars: r.file.textChars, created: r.created });
+    }
+  } finally { await gate.release(); }
+  const lines = kept.map(f => fileMarkdown(f.fileName, f.id)).join("\n\n");
+  if (lines) await applyChanges(l.profileId, [{ op: "append_to_note", noteId, text: lines }]);
+  return { files: kept };
+}
+const filesOut = (files: KeptFile[]) => files.map(f => ({ id: `file:${f.id}`, fileName: f.fileName, kind: f.kind, text: f.textStatus === "extracted" ? `read (${f.textChars} characters)` : f.textStatus === "needs_ocr" ? "a scan or photo: the learner can have Nova read it on Kio" : "not read", added: f.created }));
 
 const workspaceArg = z.string().max(80).optional().describe('A workspace id from list_workspaces ("workspace:…" or "subject:…"), its exact title, or "all". Omit for everything.');
 const idemArg = z.string().max(120).optional().describe("A key unique to this request. A retry with the same key returns the first result and changes nothing.");
@@ -346,15 +374,29 @@ export const TOOLS: ToolDef[] = [
   }),
   def({
     name: "create_note", title: "Create a note", kind: "write", scopes: ["notes:write"], meta: { "openai/fileParams": ["files"] },
-    description: "Writes. Creates one note the learner asked for (Markdown; $…$ maths and ``` code are kept), optionally with images (screenshots, diagrams) after the text: images [{ data (base64) | url, caption }], or in ChatGPT the attached files. File it with subjectId or subjectName (an existing subject) and optionally topicName. A note with the same title is not duplicated: you are told to use update_note. Use capture_knowledge instead when saving several things from a conversation. A note is the learner's own writing: to keep a web page or link (an article, video, paper), use save_page, never a note holding the address. " + NO_BYTES_HINT,
+    description: "Writes. Creates one note the learner asked for (Markdown; $…$ maths and ``` code are kept), optionally with files kept with it (documents: PDF, Word, PowerPoint, text; to make a note FROM a file use import_document) or images (screenshots, diagrams) after the text: images [{ data (base64) | url, caption }], or in ChatGPT the attached files. File it with subjectId or subjectName (an existing subject) and optionally topicName. A note with the same title is not duplicated: you are told to use update_note. Use capture_knowledge instead when saving several things from a conversation. A note is the learner's own writing: to keep a web page or link (an article, video, paper), use save_page, never a note holding the address. " + NO_BYTES_HINT,
     input: {
       title: z.string().trim().min(1).max(200), text: z.string().max(1_000_000),
       subjectId: z.string().max(50).optional(), subjectName: z.string().max(80).optional(), topicName: z.string().max(120).optional(),
       images: imagesArg, files: filesArg, fileCaptions: fileCaptionsArg,
+      documents: documentsArg,
       idempotencyKey: idemArg,
     },
     handler: async (a, ctx) => {
       const create: Change = { op: "create_note", title: a.title, body: a.text, ...(a.subjectId ? { subjectId: rowId("subject", a.subjectId) } : {}), ...(a.subjectName ? { subjectName: a.subjectName } : {}), ...(a.topicName ? { topicName: a.topicName } : {}) };
+      if (a.documents?.length) {
+        if (a.images?.length || a.files?.length) return fail("invalid_input", "Send images in create_note and files (documents) with attach_file after it, or files alone here. Nothing was saved.");
+        const docs = await readyDocuments(a.documents);
+        if (!docs.ok) return fail("invalid_input", `${docs.message} Nothing was saved.`);
+        return keyedRun(ctx, "create_note", a.idempotencyKey, async () => {
+          const made = await applyChanges(ctx.learner.profileId, [create]);
+          const item = made.items[0];
+          if (item?.status !== "created" || !item.resource) return fromReport(ctx, made, { files: [], filesNote: "No files were kept: the note was not created." });
+          const kept = await keepFiles(ctx, item.resource.id, docs.documents);
+          if ("problem" in kept) return fromReport(ctx, { ...made, status: "completed_with_warnings" }, { files: [], filesProblem: `The note was created without its files. ${kept.problem}` });
+          return fromReport(ctx, made, { files: filesOut(kept.files) });
+        });
+      }
       if (!a.images?.length && !a.files?.length) return keyedApply(ctx, "create_note", a.idempotencyKey, [create]);
       // Every image is fetched and checked before the note is made.
       const ready = await readyImages(a.images, a.files, a.fileCaptions);
@@ -372,6 +414,66 @@ export const TOOLS: ToolDef[] = [
     },
   }),
   def({
+    name: "attach_file", title: "Keep a file with a note", kind: "write", scopes: ["notes:write"], meta: { "openai/fileParams": ["files"] },
+    description: "Writes. Keeps files (a PDF, Word or PowerPoint file, a photo, or text/Markdown/CSV) with one of the learner's notes, byte for byte, and adds a link to each at the end of the note. Give noteId; or subjectId/subjectName with topicName to file it under a topic (a note named after the first file is made there). Files: documents [{ data (base64) | url (public https), fileName }], or in ChatGPT the attached files. Kio reads each file's text so Nova and search can use it. Private to the learner, counted on their storage. A file already on the note is not added twice.",
+    input: {
+      noteId: z.string().min(1).max(50).optional(),
+      subjectId: z.string().max(50).optional(), subjectName: z.string().max(80).optional(), topicName: z.string().max(120).optional(),
+      documents: documentsArg, files: documentFilesArg, idempotencyKey: idemArg,
+    },
+    handler: async (a, ctx) => {
+      if (!a.documents?.length && !a.files?.length) return fail("invalid_input", "Give documents (or, in ChatGPT, files) to keep. Nothing was changed.");
+      if (!a.noteId && !a.topicName) return fail("invalid_input", "Give noteId, or a topic (subjectId or subjectName with topicName). Nothing was changed.");
+      const docs = await readyDocuments(a.documents, a.files);
+      if (!docs.ok) return fail("invalid_input", `${docs.message} Nothing was saved.`);
+      return keyedRun(ctx, "attach_file", a.idempotencyKey, async () => {
+        let noteId = a.noteId ? rowId("note", a.noteId) : null;
+        let created: ChangeReport | null = null;
+        if (!noteId) {
+          const title = docs.documents[0]!.fileName.split(".").slice(0, -1).join(".") || docs.documents[0]!.fileName;
+          created = await applyChanges(ctx.learner.profileId, [{ op: "create_note", title, body: `Files for ${a.topicName}.`, ...(a.subjectId ? { subjectId: rowId("subject", a.subjectId) } : {}), ...(a.subjectName ? { subjectName: a.subjectName } : {}), topicName: a.topicName }]);
+          const item = created.items[0];
+          if (item?.status !== "created" || !item.resource) return fromReport(ctx, created, { files: [], filesNote: "No files were kept: the note for them was not created." });
+          noteId = item.resource.id;
+        } else if (!(await getNote(ctx.learner.profileId, noteId))) {
+          return { result: fail("not_found", "No note of the learner's has that id."), outcome: "refused", resources: { error: "not_found" } };
+        }
+        const kept = await keepFiles(ctx, noteId, docs.documents);
+        if ("problem" in kept) return { result: fail("failed", kept.problem), outcome: "failed", resources: { items: [{ type: "note", id: noteId }] } };
+        return { result: ok({ status: "completed", note: { id: `note:${noteId}`, url: linkTo(ctx.origin, "note", noteId) }, files: filesOut(kept.files), ...(created ? { createdNote: true } : {}) }), outcome: "ok", resources: { items: [{ type: "note", id: noteId }] } };
+      });
+    },
+  }),
+  def({
+    name: "import_document", title: "Make a note from a file", kind: "write", scopes: ["notes:write"], meta: { "openai/fileParams": ["files"] },
+    description: "Writes. Makes one new note FROM a file the learner gives (lecture slides, a PDF, a Word document, text/Markdown/CSV): the note holds the file's text (Word headings kept, slides and PDF pages as sections), and the file itself is kept with it. File it with subjectId or subjectName and optionally topicName; title defaults to the file's name. A scanned PDF or a photo has no text to read here: the note keeps the file and the learner can have Nova read it on Kio. One file: document { data (base64) | url, fileName }, or in ChatGPT one attached file.",
+    input: {
+      document: documentsArg.unwrap().element.optional(), files: documentFilesArg,
+      title: z.string().trim().min(1).max(200).optional(),
+      subjectId: z.string().max(50).optional(), subjectName: z.string().max(80).optional(), topicName: z.string().max(120).optional(),
+      idempotencyKey: idemArg,
+    },
+    handler: async (a, ctx) => {
+      const docs = await readyDocuments(a.document ? [a.document] : [], (a.files ?? []).slice(0, 1));
+      if (!docs.ok) return fail("invalid_input", `${docs.message} Nothing was saved.`);
+      if (docs.documents.length !== 1) return fail("invalid_input", "Give one file: document, or in ChatGPT one attached file. Nothing was saved.");
+      const d = docs.documents[0]!;
+      return keyedRun(ctx, "import_document", a.idempotencyKey, async () => {
+        const read = await extractFileText(d.bytes, d.info);
+        const text = read.status === "extracted"
+          ? (d.info.mimeType === "text/csv" ? "```csv\n" + read.text.trim() + "\n```" : read.text.trim())
+          : `*Kio couldn't read text from ${d.fileName} here (a scan or a photo). Open the note on Kio and choose Read with Nova.*`;
+        const title = a.title ?? (d.fileName.split(".").slice(0, -1).join(".") || d.fileName);
+        const made = await applyChanges(ctx.learner.profileId, [{ op: "create_note", title, body: text.slice(0, NOTE_BODY_MAX - 2_000), ...(a.subjectId ? { subjectId: rowId("subject", a.subjectId) } : {}), ...(a.subjectName ? { subjectName: a.subjectName } : {}), ...(a.topicName ? { topicName: a.topicName } : {}) }]);
+        const item = made.items[0];
+        if (item?.status !== "created" || !item.resource) return fromReport(ctx, made, { files: [], filesNote: "The file was not kept: the note was not created." });
+        const kept = await keepFiles(ctx, item.resource.id, [d]);
+        if ("problem" in kept) return fromReport(ctx, { ...made, status: "completed_with_warnings" }, { files: [], filesProblem: `The note was made from the file's text, but the file itself was not kept. ${kept.problem}` });
+        return fromReport(ctx, made, { files: filesOut(kept.files), textRead: read.status === "extracted", truncated: text.length > NOTE_BODY_MAX - 2_000 });
+      });
+    },
+  }),
+  def({
     name: "update_note", title: "Edit, add to or rename a note", kind: "write", scopes: ["notes:write"], meta: { "openai/fileParams": ["files"] },
     description: "Writes. Changes an existing note in ONE of these ways per call. Always send baseUpdatedAt from get_note: if the note changed since, nothing is overwritten and you get a conflict.\n"
       + "1. edits [{ find, replace }]: replace exact passages (copy them from get_note, character for character). Each find must occur exactly once in the note, or nothing at all is changed and you are told which edit failed (missing, or found several times: give a longer passage). Applied at once. Use this to correct or rewrite part of a note.\n"
@@ -384,11 +486,26 @@ export const TOOLS: ToolDef[] = [
       replaceBody: z.string().max(NOTE_BODY_MAX).optional().describe("The note's whole new text (Markdown). Replaces everything in it."),
       edits: z.array(z.object({ find: z.string().min(1).max(20_000), replace: z.string().max(200_000) })).min(1).max(20).optional().describe("Exact passages to replace; each find must occur exactly once."),
       images: imagesArg, files: filesArg, fileCaptions: fileCaptionsArg,
+      documents: documentsArg.describe("Files to keep with the note (as attach_file): added after any appendText, each once."),
       afterHeading: z.string().trim().min(1).max(200).optional().describe("Put the text/images at the end of the section under this heading (its words, as in the note)."),
       baseUpdatedAt: z.string().max(40), idempotencyKey: idemArg,
     },
     handler: async (a, ctx) => {
       const id = rowId("note", a.noteId);
+      if (a.documents?.length) {
+        if (a.replaceBody !== undefined || a.edits || a.newTitle || a.images?.length || a.files?.length || a.afterHeading) return fail("invalid_input", "documents go with appendText alone (or in attach_file). Nothing was changed.");
+        const docs = await readyDocuments(a.documents);
+        if (!docs.ok) return fail("invalid_input", `${docs.message} Nothing was changed.`);
+        return keyedRun(ctx, "update_note", a.idempotencyKey, async () => {
+          const note = await getNote(ctx.learner.profileId, id);
+          if (!note) return { result: fail("not_found", "No note of the learner's has that id."), outcome: "refused", resources: { error: "not_found" } };
+          if (new Date(a.baseUpdatedAt).getTime() !== new Date(note.updatedAt).getTime()) return { result: fail("conflict", `The note changed since it was read (now ${new Date(note.updatedAt).toISOString()}). Read it again; nothing was changed.`), outcome: "conflict", resources: { items: [{ type: "note", id }] } };
+          if (a.appendText) await applyChanges(ctx.learner.profileId, [{ op: "append_to_note", noteId: id, text: a.appendText, baseUpdatedAt: a.baseUpdatedAt }]);
+          const kept = await keepFiles(ctx, id, docs.documents);
+          if ("problem" in kept) return { result: fail("failed", kept.problem), outcome: "failed", resources: { items: [{ type: "note", id }] } };
+          return { result: ok({ status: "completed", note: { id: `note:${id}`, url: linkTo(ctx.origin, "note", id) }, files: filesOut(kept.files) }), outcome: "ok", resources: { items: [{ type: "note", id }] } };
+        });
+      }
       const hasImages = !!(a.images?.length || a.files?.length);
       // Replacing and editing (bug batch 28 Nov, item 6): one way per call.
       if (a.replaceBody !== undefined || a.edits) {
