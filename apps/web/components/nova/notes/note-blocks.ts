@@ -35,7 +35,9 @@ export function checkItem(item: string): { done: boolean; text: string } | null 
   return { done: mark !== ' ', text: item.slice(4) }
 }
 
-export type CalloutType = 'note' | 'quote' | 'idea' | 'question' | 'warning' | 'summary' | 'example' | 'definition' | 'takeaway' | 'paper'
+// nova (Dec 2026): a section Nova wrote into the note (Explain into my notes),
+// kept marked as Nova's, with its own actions (Regenerate, Simpler, …).
+export type CalloutType = 'note' | 'quote' | 'idea' | 'question' | 'warning' | 'summary' | 'example' | 'definition' | 'takeaway' | 'paper' | 'nova'
 
 // at, to: where a top-level block is in the note's text, [at, to), so a
 // passage Nova refers to (note-outline.ts NoteRef) is found on the page.
@@ -70,12 +72,13 @@ const CALLOUT_ALIASES: Record<string, CalloutType> = {
   definition: 'definition', def: 'definition', term: 'definition',
   takeaway: 'takeaway', takeaways: 'takeaway', key: 'takeaway', keypoint: 'takeaway',
   paper: 'paper',
+  nova: 'nova',
 }
 
 export const CALLOUT_LABEL: Record<CalloutType, string> = {
   note: 'Note', quote: 'From the source', idea: 'Idea', question: 'Question',
   warning: 'Watch out', summary: 'Summary', example: 'Example', definition: 'Definition',
-  takeaway: 'Key takeaway', paper: 'Research paper',
+  takeaway: 'Key takeaway', paper: 'Research paper', nova: 'From Nova',
 }
 
 // "> [!quote]- Attention" → { type: 'quote', fold: 'closed', title: 'Attention' }.

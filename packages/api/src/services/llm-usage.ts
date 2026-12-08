@@ -43,7 +43,7 @@ export function reportLlmUsage(usage: LlmUsage): void {
 export const USAGE_FEATURES = [
   "nova_chat", "nova_setup",
   "build_with_nova", "create_with_nova", "subject_studio", "today_copilot",
-  "notes_tutor", "notes_editor", "notes_assist", "notes_proposal", "notes_import", "paper_import",
+  "notes_tutor", "notes_explain", "notes_editor", "notes_assist", "notes_proposal", "notes_import", "paper_import",
   "telegram_understanding", "telegram_reply", "telegram_rewording", "telegram_onboarding", "telegram_first_use",
   "extension_ask_nova", "extension_agent", "extension_intent", "capture_placement",
   "saved_page_processing", "saved_page_retry", "scheduled_nova_message",

@@ -180,7 +180,8 @@ export function creditRateVersion(micros = creditMicros()): string {
 // chip (Simpler, Go deeper, Example, Exam answer, Quiz me) is one credit,
 // reserved before and refunded on failure; a retry inside one request is
 // the same interaction. The input size cap (CLAUDE_PROMPT_TOKENS_MAX) stays.
-export const FLAT_CREDIT_FEATURES: ReadonlySet<string> = new Set(["telegram_understanding", "telegram_reply", "telegram_rewording", "telegram_onboarding", "notes_tutor"]);
+// Dec 2026: Explain into my notes too (notes_explain), one credit a request.
+export const FLAT_CREDIT_FEATURES: ReadonlySet<string> = new Set(["telegram_understanding", "telegram_reply", "telegram_rewording", "telegram_onboarding", "notes_tutor", "notes_explain"]);
 export const FLAT_RATE_VERSION = "credits@flat:1_per_interaction";
 export function isFlatCredit(feature: string, env: Record<string, string | undefined> = process.env): boolean {
   return env.NOVA_CREDIT_MODE !== "cost" && FLAT_CREDIT_FEATURES.has(feature);
