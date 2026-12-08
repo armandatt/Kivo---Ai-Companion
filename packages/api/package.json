@@ -18,6 +18,7 @@
     "./types/*": "./src/types/*",
     "./personality/*": "./src/personality/*",
     "./auth/*": "./src/auth/*",
+    "./analytics/product-events": "./src/analytics/product-events.ts",
     "./billing/*": "./src/billing/*",
     "./portable/*": "./src/portable/*",
     "./rate-limits": "./src/rate-limits/index.ts",
