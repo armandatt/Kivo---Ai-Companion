@@ -76,9 +76,10 @@ function sniff(b: Buffer): (typeof TYPES)[number] | null {
   return null;
 }
 
-// Text: valid UTF-8 with no NUL byte (a binary file has them).
+// Text: valid UTF-8 with no control bytes but tab, newline and carriage
+// return (binary files, a zip's header included, have them).
 export function isPlainText(b: Buffer): boolean {
-  if (b.includes(0)) return false;
+  for (const x of b) if (x < 0x20 && x !== 0x09 && x !== 0x0a && x !== 0x0d) return false;
   try { new TextDecoder("utf-8", { fatal: true }).decode(b); return true; } catch { return false; }
 }
 

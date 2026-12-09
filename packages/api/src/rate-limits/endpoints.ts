@@ -42,7 +42,7 @@ export const ROUTES: readonly Route[] = [
 
   // Model calls.
   { pattern: r("/api/nova/message"), category: "ai", note: "A Nova turn" },
-  { pattern: r(`/api/nova/notes/${ID}/(?:assist|tutor|edit)`), category: "ai", note: "Notes tutor, editor, assist" },
+  { pattern: r(`/api/nova/notes/${ID}/(?:assist|tutor|edit|explain)`), category: "ai", note: "Notes tutor, editor, assist, Explain into my notes" },
   { pattern: r("/api/nova/notes/(?:propose|import|papers|papers/preview)"), category: "ai", note: "Draft with Nova, transcription, papers" },
   { pattern: r("/api/nova/(?:subjects|workspaces)/propose"), category: "ai", note: "Study and workspace proposals" },
   { pattern: r("/api/nova/day/copilot"), category: "ai", note: "Today's Nova" },
