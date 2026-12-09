@@ -2,6 +2,7 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { jwtVerify } from 'jose';
 import OnboardingFlow from '@/components/onboarding-flow';
+import OnboardingOnePage from '@/components/onboarding/one-page';
 import { onboardingEntry, type OnboardingEntry } from '@/lib/auth/dashboard-entry';
 import { sessionSecret } from '@/lib/auth/session-secret';
 
@@ -35,5 +36,12 @@ export default async function OnboardingPage() {
     }
   }
   if (entry !== 'answer') redirect(entry);
-  return <OnboardingFlow />;
+  // One page, two questions (Dec 2026). ONBOARDING_ONE_PAGE=off brings back
+  // the nine-question quiz without a deploy of the API.
+  const onePage = (process.env.ONBOARDING_ONE_PAGE ?? 'on').toLowerCase() !== 'off';
+  if (userId) {
+    const { recordStep } = await import('@repo/api/analytics/product-events');
+    await recordStep(userId, 'onboarding_started', onePage ? 4 : 3);
+  }
+  return onePage ? <OnboardingOnePage /> : <OnboardingFlow />;
 }

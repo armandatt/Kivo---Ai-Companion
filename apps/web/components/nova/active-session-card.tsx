@@ -6,6 +6,7 @@ import type { TodayActiveSession } from '@repo/api/nova/product/today.types'
 import { minutesLabel } from './format'
 import { BUTTON_PRIMARY, SURFACE_RAISED } from './workspace/ui'
 import { toneStyle } from './subject-color'
+import { rememberFocusReturn } from '@/lib/focus/focus-return'
 
 // A session is already running: it takes the place of the recommendation.
 export function ActiveSessionCard({ session }: { session: TodayActiveSession }) {
@@ -36,7 +37,7 @@ export function ActiveSessionCard({ session }: { session: TodayActiveSession }) 
         </p>
 
         <Link
-          href="/focus"
+          href="/focus" onClick={rememberFocusReturn}
           className={`${BUTTON_PRIMARY} mt-4 w-full sm:w-auto`}
         >
           Resume session <ArrowRight aria-hidden className="size-4" />

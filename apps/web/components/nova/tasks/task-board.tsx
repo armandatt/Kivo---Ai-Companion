@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, type ReactNode } from 'react'
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ListTree, Plus } from 'lucide-react'
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ListTree, Plus, Timer } from 'lucide-react'
 import { subtreeOf } from '@repo/api/nova/product/task-tree'
 import {
   TASK_STATUSES, TASK_STATUS_LABEL,
@@ -9,6 +9,7 @@ import {
 } from '@repo/api/nova/product/tasks.types'
 import { TaskEditor } from './task-editor'
 import { PRIORITY_LABEL, dueLabel, isOverdue } from './task-format'
+import { useStartSession } from '../use-start-session'
 
 type Props = {
   view:    NovaTasksReady
@@ -83,6 +84,7 @@ function Card({ task, all, onOpen, onOpenStep, onToggleStep, onAddStep, onMove, 
   const under = subtreeOf(all.map(t => ({ id: t.id, parent: t.parentId })), task.id).slice(1).map(id => all.find(t => t.id === id)!)
   const [open, setOpen] = useState(false)
   const [step, setStep] = useState('')
+  const focus = useStartSession()
 
   return (
     <li
@@ -124,6 +126,14 @@ function Card({ task, all, onOpen, onOpenStep, onToggleStep, onAddStep, onMove, 
           className="inline-flex h-7 items-center gap-1 rounded-lg px-1.5 text-[11px] text-foreground/50 transition-colors hover:bg-white/5 hover:text-foreground disabled:invisible">
           <ChevronLeft className="size-3.5" />{prev ? TASK_STATUS_LABEL[prev] : ''}
         </button>
+        {/* Focus on the task's topic, staying on the board (Dec 2026). */}
+        {task.topicName && task.status !== 'done' && (
+          <button type="button" disabled={focus.starting !== null} onClick={() => void focus.start({ topicName: task.topicName!, subjectName: task.subjectName ?? '', durationMinutes: task.estimatedMinutes ?? 25 }, task.id)}
+            aria-label={`Focus on ${task.topicName}`} title={`Focus on ${task.topicName}`} data-task-focus
+            className="inline-flex h-7 items-center gap-1 rounded-lg px-1.5 text-[11px] text-foreground/50 transition-colors hover:bg-white/5 hover:text-foreground disabled:opacity-50">
+            <Timer className="size-3.5" /> Focus
+          </button>
+        )}
         <button type="button" disabled={!next} onClick={() => next && onMove(next)} aria-label={next ? `Move to ${TASK_STATUS_LABEL[next]}` : 'Last column'}
           className="inline-flex h-7 items-center gap-1 rounded-lg px-1.5 text-[11px] text-foreground/50 transition-colors hover:bg-white/5 hover:text-foreground disabled:invisible">
           {next ? TASK_STATUS_LABEL[next] : ''}<ChevronRight className="size-3.5" />

@@ -13,7 +13,7 @@
 
 import Link from 'next/link'
 import { useState } from 'react'
-import { BookMarked, FileText, Globe, GraduationCap, Layers, ListChecks, RotateCcw, Sparkles, Wand2 } from 'lucide-react'
+import { BookMarked, FileText, Globe, GraduationCap, Layers, ListChecks, RotateCcw, Sparkles, Timer, Wand2 } from 'lucide-react'
 import type { NoteAssistSource } from '@repo/api/nova/product/note-assist.types'
 import type { ExamMarks, TutorReply } from '@repo/api/nova/product/note-tutor.types'
 import type { NoteRef } from '@repo/api/nova/product/note-outline'
@@ -50,7 +50,7 @@ export function chipAsk(reply: TutorReply, question: string, kind: ChipKind, mar
   }
 }
 
-export function TutorAnswer({ reply, question, busy, showRefresher, onAsk, onReveal }: {
+export function TutorAnswer({ reply, question, busy, showRefresher, onAsk, onReveal, onFocus }: {
   reply: TutorReply
   // What the learner asked, for the follow-ups (the bubble's line).
   question: string
@@ -58,6 +58,7 @@ export function TutorAnswer({ reply, question, busy, showRefresher, onAsk, onRev
   showRefresher: boolean
   onAsk: (ask: TutorAsk) => void
   onReveal: (ref: NoteRef) => void
+  onFocus?: () => void
 }) {
   const [marksOpen, setMarksOpen] = useState(false)
   const [chipNote, setChipNote] = useState(false)
@@ -141,6 +142,7 @@ export function TutorAnswer({ reply, question, busy, showRefresher, onAsk, onRev
           )}
         </span>
         <button type="button" className={chipClass} disabled={busy} onClick={() => chip('quiz')} data-chip="quiz"><ListChecks className="size-3" aria-hidden /> Quiz me</button>
+        {onFocus && <button type="button" className={chipClass} onClick={onFocus} title="Start a focus session on this topic, here" data-chip="focus"><Timer className="size-3" aria-hidden /> Focus on this</button>}
       </div>
       {chipNote && <p className="text-[11px] text-subtle" data-chip-credit-note>Each of these is a new answer and uses 1 Nova credit.</p>}
     </div>
