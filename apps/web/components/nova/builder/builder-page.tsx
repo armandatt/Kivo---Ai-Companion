@@ -14,6 +14,7 @@ import * as api from './builder-api'
 import { mapDestinations, touchedSubjects, wordsFor } from './builder-view'
 import { BUILD_EXAMPLES, Composer, Conversation, NewConversation, NovaAvatar, STATUS_LABEL, type Seed, type Upload } from './conversation'
 import { DeletionPanel } from './deletion-panel'
+import { fileOf, takeFirstBuild } from '@/lib/onboarding/first-build'
 import { LiveWorkspace } from './live-workspace'
 import { DraftPlayground, PlaygroundHeader, PlaygroundWaiting } from './playground'
 import type { PlaygroundView } from './plan-edit'
@@ -128,6 +129,14 @@ export function BuilderPage() {
 
   // Something to say to Nova, put in the message box (never sent from here).
   const ask = useCallback((text: string) => { setTab('chat'); setSeed(s => ({ text, n: (s?.n ?? 0) + 1 })) }, [])
+  // Just signed up (one-page onboarding): their goal in the box and their
+  // file attached, ready to send; nothing is sent from here.
+  useEffect(() => {
+    const first = takeFirstBuild()
+    if (!first || (!first.text && !first.file)) return
+    setTab('chat')
+    setSeed({ text: first.text, n: 1, files: first.file ? [fileOf(first.file)] : [] })
+  }, [])
 
   // A new proposal or version: the playground tab says so on a phone.
   const seen = useRef(0)

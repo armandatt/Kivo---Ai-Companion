@@ -12,9 +12,12 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ error: "Invalid name" }, { status: 400 })
   }
 
+  // Named now (or the default kept on purpose): the Creature page stops asking.
+  const existing = await prisma.userProfile.findUnique({ where: { userId: session.userId }, select: { onboardingAnswers: true } })
+  const answers = existing?.onboardingAnswers && typeof existing.onboardingAnswers === "object" && !Array.isArray(existing.onboardingAnswers) ? existing.onboardingAnswers as Record<string, unknown> : null
   await prisma.userProfile.upsert({
     where: { userId: session.userId },
-    update: { creatureName: name },
+    update: { creatureName: name, ...(answers && answers.creatureNamed === false ? { onboardingAnswers: { ...answers, creatureNamed: true } as never } : {}) },
     create: { userId: session.userId, creatureName: name, secondaryDomains: [], aspirationWords: [] },
   })
 

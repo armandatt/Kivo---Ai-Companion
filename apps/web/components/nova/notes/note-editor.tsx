@@ -8,7 +8,7 @@ import { useRouter } from 'next/navigation'
 import {
   ArrowLeft, ArrowRight, Bold, Check, ChevronLeft, ChevronRight, Code, Columns2, FileText, Hash, Heading1, Heading2,
   HelpCircle, Highlighter, Italic, Lightbulb, Link2, List, ListOrdered, ListTree, Loader2, Minus, PanelLeft, Pencil,
-  ImagePlus, Paperclip, Quote, RotateCcw, Sparkles, Trash2, Type, Undo2, X,
+  ImagePlus, Paperclip, Quote, RotateCcw, Sparkles, Timer, Trash2, Type, Undo2, X,
 } from 'lucide-react'
 import type { NoteDetail, NoteSubjectOption, NoteSummary } from '@repo/api/nova/product/notes.types'
 import { NOTE_BODY_MAX, NOTE_TITLE_MAX, NOTE_TOPIC_MAX } from '@repo/api/nova/product/notes.types'
@@ -52,6 +52,7 @@ import { NO_SUBJECT, destinationFor, destinationsOf } from './note-destinations'
 import { BOARD_PATH } from '@repo/api/nova/product/companion'
 import { IMAGE_ACCEPT, imageMarkdown, insertImageLines, isImage, newImageKey, storeImageFile } from './note-image-upload'
 import { imagesOnClipboard } from '../builder/paste'
+import { rememberFocusReturn } from '@/lib/focus/focus-return'
 
 // Unsaved text is kept in this browser while it is typed, so a crash, a
 // closed tab or a failed save loses nothing. One entry per note ("new" for
@@ -1001,6 +1002,13 @@ export function NoteEditor({ noteId }: { noteId: string | null }) {
         </button>
       )}
       {note && <NoteShare noteId={note.id} title={note.title} unsaved={editing && (dirty || saving)} />}
+      {/* Focus from the note (Dec 2026): starts on its topic and stays here; the floating timer shows it. */}
+      {note && note.study.available && !running && (
+        <button type="button" disabled={starting !== null} onClick={() => void start({ topicName: note.topicName!, subjectName: note.subjectName!, durationMinutes: note.study.minutes }, note.id)}
+          className={iconButton()} title={`Focus on ${note.topicName} (${minutesLabel(note.study.minutes)}) without leaving the note`} aria-label="Focus on this note's topic" data-note-focus>
+          {starting ? <Loader2 className="size-4 animate-spin" /> : <Timer className="size-4" />}
+        </button>
+      )}
       <button type="button" onClick={commands.openImport} className={`${iconButton()} max-sm:hidden`} title={`Import a research paper (${modLabel(commands.mac)}P)`} aria-label="Import a research paper" aria-keyshortcuts={commands.mac ? 'Meta+P' : 'Control+P'} data-note-import-paper>
         <FileText className="size-4" />
       </button>
@@ -1461,7 +1469,7 @@ export function NoteEditor({ noteId }: { noteId: string | null }) {
               <p className="text-sm text-foreground/65">
                 A session is already running{running.topicName ? <> on <span className="text-foreground/90">{running.topicName}</span></> : null}. Finish it to study from this note.
               </p>
-              <Link href="/focus" className={quiet}>Resume session</Link>
+              <Link href="/focus" onClick={rememberFocusReturn} className={quiet}>Resume session</Link>
             </div>
           ) : note.study.available ? (
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
