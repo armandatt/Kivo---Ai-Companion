@@ -58,6 +58,8 @@ export const ROUTES: readonly Route[] = [
 
   // Files.
   { pattern: r("/api/nova/notes/images"), category: "upload", methods: ["POST"], note: "Image into a note" },
+  { pattern: r(`/api/nova/notes/${ID}/files`), category: "upload", methods: ["POST"], note: "A file into a note (Dec 2026)" },
+  { pattern: r(`/api/nova/notes/files/${ID}/read`), category: "ai", methods: ["POST"], note: "Nova reads a scan or a photo" },
   { pattern: r("/api/nova/portable/import(?:/preview)?"), category: "import", methods: ["POST"], note: ".kio upload and import" },
   { pattern: r(`/api/nova/portable/import/${ID}`), category: "import", note: "Resume an import" },
   { pattern: r("/api/nova/portable/export"), category: "export", note: ".kio export" },
