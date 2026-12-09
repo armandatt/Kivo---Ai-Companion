@@ -145,7 +145,8 @@ export function StepsBlock({ spec }: { spec: StepsSpec }) {
 // request, font, frame and form. It runs only after Run, and Stop removes it.
 export const WIDGET_CSP = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'"
 export function widgetDocument(html: string): string {
-  return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${WIDGET_CSP}"><meta name="viewport" content="width=device-width"></head><body>${html}</body></html>`
+  // Light, whatever the page around it: the widget draws its own colours.
+  return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${WIDGET_CSP}"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light"><style>html,body{background:#fff;color:#111;font-family:system-ui,sans-serif;margin:0;padding:12px}</style></head><body>${html}</body></html>`
 }
 let widgetsOn: Promise<boolean> | null = null
 export const noteWidgetsEnabled = () => (widgetsOn ??= fetch('/api/features', { cache: 'no-store' }).then(r => r.json()).then(d => d?.noteWidgets === true).catch(() => false))

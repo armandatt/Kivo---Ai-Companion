@@ -100,6 +100,18 @@ export function citationsToLinks(markdown: string, labels: Map<string, { title: 
   return out;
 }
 
+/** Headings deeper than ### as ### (a note draws three levels; #### would show as text). */
+export function capHeadings(markdown: string): string {
+  let inCode = false;
+  return markdown.split("\n").map(l => {
+    if (l.trimStart().startsWith("```")) inCode = !inCode;
+    if (inCode) return l;
+    let n = 0;
+    while (l[n] === "#") n++;
+    return n > 3 && n <= 6 && l[n] === " " ? `###${l.slice(n)}` : l;
+  }).join("\n");
+}
+
 /** The section as a Nova callout: "> [!nova] Title" and its body, every line quoted. */
 export function asNovaSection(title: string, markdown: string): string {
   return [`> [!nova] ${title.split("\n").join(" ").trim() || "Nova's explanation"}`, ...markdown.split("\n").map(l => (l.trim() ? `> ${l}` : ">"))].join("\n");
@@ -164,7 +176,7 @@ export async function explainIntoNote(
     const stopped = raw.endsWith(CONTINUE_LINE);
     const written = stopped ? raw.slice(0, -CONTINUE_LINE.length) : raw;
     const labels = new Map(src.related.slice(0, 5).map((r, i) => [`S${i + 2}`, { title: r.title, url: null }] as const));
-    const { title, body } = splitTitle(citationsToLinks(written, labels));
+    const { title, body } = splitTitle(capHeadings(citationsToLinks(written, labels)));
     if (!body.trim()) return { ok: false, error: "unavailable", message: "Nova's note came back empty. Try again.", retryable: true };
     const name = title || src.note.topicName || "Nova's explanation";
     const markdown = stopped ? `${body}\n\n*(Nova stopped here because the note is long. Ask again with a smaller part to continue.)*` : body;

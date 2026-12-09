@@ -1,4 +1,4 @@
-import { asNovaSection, citationsToLinks, explainIntoNote, explainPrompt, parseExplainRequest, splitTitle } from "../product/note-explain";
+import { asNovaSection, capHeadings, citationsToLinks, explainIntoNote, explainPrompt, parseExplainRequest, splitTitle } from "../product/note-explain";
 
 jest.mock("../../services/openai.service", () => ({ generateOpenAIText: jest.fn() }));
 
@@ -19,6 +19,10 @@ describe("Explain into my notes", () => {
   it("turns citations into links to their notes, and drops the note's own", () => {
     const labels = new Map([["S2", { title: "Banker's algorithm", url: null }]]);
     expect(citationsToLinks("Four conditions [S1]. Safe states [S2]. Unknown [S9].", labels)).toBe("Four conditions. Safe states ([[Banker's algorithm]]). Unknown.");
+  });
+
+  it("keeps headings to the three levels a note draws", () => {
+    expect(capHeadings("#### Deep\n```\n#### code\n```\n## Two")).toBe("### Deep\n```\n#### code\n```\n## Two");
   });
 
   it("puts Nova's words in a Nova section, title from the first heading", () => {
