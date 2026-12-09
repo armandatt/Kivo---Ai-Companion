@@ -156,3 +156,21 @@ function spanAround(text: string, start: number, end: number): { from: number; c
   const inner = text[start - 1] === '[' ? tryAt(start - 1) : null
   return inner && inner.close === end ? inner : null
 }
+
+// Moving one block of the note (Dec 2026: drag handles in the reader). The
+// block [at, to) goes before the block that starts at `before` (or to the
+// end, when `before` is the text's length); blocks stay one blank line
+// apart. Nothing else in the text changes. null: no move.
+export function moveBlock(text: string, at: number, to: number, before: number): string | null {
+  if (at < 0 || to > text.length || at >= to || (before >= at && before <= to)) return null
+  const piece = text.slice(at, to).trim()
+  // The text without the block, and the blank line it leaves closed up.
+  const head = text.slice(0, at).replace(/\n+$/, '')
+  const tail = text.slice(to).replace(/^\n+/, '')
+  const rest = head && tail ? `${head}\n\n${tail}` : head || tail
+  // Where `before` is once the block is out.
+  const shift = before > to ? before - (text.length - rest.length) : before
+  const target = Math.max(0, Math.min(rest.length, shift))
+  const left = rest.slice(0, target).replace(/\n+$/, ''), right = rest.slice(target).replace(/^\n+/, '')
+  return [left, piece, right].filter(Boolean).join('\n\n') + (text.endsWith('\n') ? '\n' : '')
+}

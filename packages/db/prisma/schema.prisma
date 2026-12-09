@@ -1106,7 +1106,8 @@ model NovaNoteAttachment {
   id        String   @id @default(cuid())
   profileId String
   noteId    String
-  // "document" (a PDF) | "other" (reserved: nothing writes it yet)
+  // "document" (a PDF) | "office" (.docx, .pptx) | "image" (HEIC) | "text"
+  // (.txt, .md, .csv) | "other" (reserved). Dec 2026: more than PDFs.
   kind      String
   fileName  String
   mimeType  String
@@ -1116,6 +1117,14 @@ model NovaNoteAttachment {
   // Made once per key however often it is sent (a retry, a resumed import).
   clientKey String
   createdAt DateTime @default(now())
+  // Its text, read once (Dec 2026, product/note-file-text.ts), so Nova, the
+  // Tutor and search can use it. textStatus: "none" | "extracted" |
+  // "needs_ocr" (a scan or a photo: Nova reads it when the learner asks) |
+  // "failed". pages: a PDF's pages or a deck's slides, when known.
+  textStatus String  @default("none")
+  text       String? @db.Text
+  textChars  Int     @default(0)
+  pages      Int?
 
   profile NovaAcademicProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
   note    NovaNote            @relation(fields: [noteId], references: [id], onDelete: Cascade)

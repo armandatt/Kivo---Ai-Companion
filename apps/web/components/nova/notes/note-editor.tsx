@@ -8,7 +8,7 @@ import { useRouter } from 'next/navigation'
 import {
   ArrowLeft, ArrowRight, Bold, Check, ChevronLeft, ChevronRight, Code, Columns2, FileText, Hash, Heading1, Heading2,
   HelpCircle, Highlighter, Italic, Lightbulb, Link2, List, ListOrdered, ListTree, Loader2, Minus, PanelLeft, Pencil,
-  ImagePlus, Quote, RotateCcw, Sparkles, Timer, Trash2, Type, Undo2, X,
+  ImagePlus, Paperclip, Quote, RotateCcw, Sparkles, Timer, Trash2, Type, Undo2, X,
 } from 'lucide-react'
 import type { NoteDetail, NoteSubjectOption, NoteSummary } from '@repo/api/nova/product/notes.types'
 import { NOTE_BODY_MAX, NOTE_TITLE_MAX, NOTE_TOPIC_MAX } from '@repo/api/nova/product/notes.types'
@@ -34,13 +34,17 @@ import type { Taken } from './pdf-reader'
 import { ReaderSendDialog, type AddToCurrent } from './reader-send-dialog'
 import { addInto } from './reader-send'
 import { NoteCreate, type StartChoice } from './note-create'
-import { callout, clearColor, colorize, divider, noteLink, prefixLines, tag, wrap, type Edited } from './note-format'
+import { callout, clearColor, colorize, divider, moveBlock, noteLink, prefixLines, tag, wrap, type Edited } from './note-format'
+import { applyCommand, matchCommands, slashAt, type SlashCommand } from './slash-commands'
+import { caretPoint } from './textarea-caret'
+import { BlockMover } from './block-mover'
 import { ColorMenu } from './color-menu'
 import { NotesTree } from './notes-tree'
 import { novaModeCommands, useNotesCommands } from './notes-commands'
 import { modLabel } from './notes-shortcuts'
 import { paperPlacement } from '@repo/api/nova/product/paper-source'
-import { createNote, deleteNote, fetchNote, fetchNotes, logNoteCheck, updateNote } from './notes-api'
+import { createNote, deleteNote, fetchNote, fetchNotes, logNoteCheck, noteFileText, NOTE_FILE_ACCEPT, updateNote, uploadNoteFile, type NoteFile } from './notes-api'
+import { FileActionsBar, FileTextDialog, heicAsJpeg, readNoteFileWithNova, useNoteFiles } from './note-files-ui'
 import { codeRenderer } from '../markdown/nova-markdown'
 import { ExplainPanel, NovaSectionBar, sectionMarkdown, type ExplainJob } from './explain-panel'
 import { DestinationPicker } from './destination-picker'
@@ -128,8 +132,14 @@ export function NoteEditor({ noteId }: { noteId: string | null }) {
   const noteCode = useMemo(() => codeRenderer({ inNote: true, onQuizAnswer: noteId ? (q, ok) => logNoteCheck(noteId, q, ok) : undefined }), [noteId])
 
   const [note, setNote]         = useState<NoteDetail | null>(null)
+  // Files kept with the note (Dec 2026), and the one whose text is open.
+  const noteFiles = useNoteFiles(noteId)
+  const [viewFile, setViewFile] = useState<NoteFile | null>(null)
+  const filePicker = useRef<HTMLInputElement>(null)
   // Explain into my notes (Dec 2026): what Nova is writing, if anything.
   const [explainJob, setExplainJob] = useState<ExplainJob | null>(null)
+  // The slash menu (Dec 2026): open while the caret is in "/what" at a line's start.
+  const [slash, setSlash] = useState<{ from: number; query: string; index: number; x: number; y: number } | null>(null)
   const [notes, setNotes]       = useState<NoteSummary[]>([])
   const [subjects, setSubjects] = useState<NoteSubjectOption[]>([])
   const [placing, setPlacing]   = useState(false)
@@ -395,6 +405,27 @@ export function NoteEditor({ noteId }: { noteId: string | null }) {
     <NovaSectionBar onAsk={action => { const n = noteRef.current; if (n) setExplainJob({ action, replace: { at, to, section: sectionMarkdown(n.body.slice(at, to)) } }) }} />
   ), [])
 
+  // A block dragged to another place in the reader: one change to the text,
+  // saved on the version read (as a tick is).
+  const moveInReader = useCallback(async (at: number, to: number, before: number) => {
+    const n = noteRef.current
+    if (!n || ticking.current) return
+    const body = moveBlock(n.body, at, to, before)
+    if (body === null || body === n.body) return
+    ticking.current = true
+    setNote({ ...n, body })
+    const res = await updateNote(n.id, { title: n.title, body, subjectId: n.subjectId ?? null, topicName: n.topicName ?? null, baseUpdatedAt: n.updatedAt })
+    ticking.current = false
+    if (res.ok) { setNote(res.note); setDraft(draftOf(res.note)); setSaved(draftOf(res.note)) }
+    else { setNote(n); setError(res.error === 'conflict' ? 'This note changed somewhere else, so the move wasn’t saved. Reload to see the latest.' : res.message) }
+  }, [])
+  // Under each file in the reader: View text, Turn into notes, Read with Nova.
+  const fileActions = (id: string, name: string) => (
+    <FileActionsBar file={noteFiles.files.find(f => f.id === id)}
+      onView={() => { const f = noteFiles.files.find(x => x.id === id); if (f) setViewFile(f) }}
+      onTurnInto={() => { void noteFileText(id).then(t => { if (t?.text) setExplainJob({ action: 'write', passage: t.text.slice(0, 290_000), focus: `Turn the file "${name}" into study notes: everything in it, in its order.` }) }) }}
+      onRead={async () => { const r = await readNoteFileWithNova(id); if (r.ok) { noteFiles.reload(); return null } return r.message }} />
+  )
   // In the preview while writing: the draft changes, and autosave saves it.
   const tickInDraft = useCallback((at: number, to: number, index: number) => {
     setDraft(d => { const body = toggleChecklistItem(d.body, at, to, index); return body === null ? d : { ...d, body } })
@@ -651,7 +682,20 @@ export function NoteEditor({ noteId }: { noteId: string | null }) {
     setDraft(d => ({ ...d, body: next.text }))
     window.requestAnimationFrame(() => { el.focus(); el.setSelectionRange(next.start, next.end) })
   }
+  const slashOptions = slash ? matchCommands(slash.query) : []
+  function chooseCommand(c: SlashCommand) {
+    if (!slash) return
+    const at = { from: slash.from, query: slash.query }
+    setSlash(null)
+    format(t => applyCommand(t, at, c))
+  }
   function onBodyKey(e: React.KeyboardEvent<HTMLTextAreaElement>) {
+    if (slash && slashOptions.length) {
+      if (e.key === 'ArrowDown') { e.preventDefault(); setSlash(s => s && { ...s, index: (s.index + 1) % slashOptions.length }); return }
+      if (e.key === 'ArrowUp') { e.preventDefault(); setSlash(s => s && { ...s, index: (s.index - 1 + slashOptions.length) % slashOptions.length }); return }
+      if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); chooseCommand(slashOptions[Math.min(slash.index, slashOptions.length - 1)]!); return }
+      if (e.key === 'Escape') { e.preventDefault(); setSlash(null); return }
+    }
     if (!(e.metaKey || e.ctrlKey)) return
     const key = e.key.toLowerCase()
     if (key === 'b') { e.preventDefault(); format((t, s, x) => wrap(t, s, x, '**', 'bold')) }
@@ -748,6 +792,35 @@ export function NoteEditor({ noteId }: { noteId: string | null }) {
     }
     if (failed.length) setImageFail({ files: failed, message, retry })
   }
+  // Any file into the note (Dec 2026): images (and HEIC photos the browser
+  // can turn into JPEG) as note images; PDFs, Word, PowerPoint, HEIC and
+  // text files kept with the note, their line put in at the caret.
+  async function addFiles(files: File[], at: number | null) {
+    const pictures: File[] = [], kept: File[] = []
+    for (const f of files) {
+      if (isImage(f.type)) { pictures.push(f); continue }
+      const jpeg = await heicAsJpeg(f)
+      if (jpeg) pictures.push(jpeg); else kept.push(f)
+    }
+    if (pictures.length) await addImages(pictures, at)
+    if (!kept.length) return
+    const current = noteRef.current
+    if (!current) { setNotice('Save this note once (give it a title), then add files to it.'); return }
+    setImagesAdding(n => n + kept.length)
+    const lines: string[] = [], problems: string[] = []
+    for (const f of kept) {
+      const r = await uploadNoteFile(current.id, f, newImageKey(`note-file:${current.id}`))
+      if (r.ok) lines.push(r.line); else problems.push(`${f.name}: ${r.message}`)
+    }
+    setImagesAdding(n => n - kept.length)
+    if (lines.length) {
+      setDraft(d => { const r = insertImageLines(d.body, at ?? d.body.length, lines); caret.current = r.caret; return { ...d, body: r.text } })
+      if (!editingRef.current) setEditing(true)
+      noteFiles.reload()
+      setNotice(lines.length === 1 ? 'File added. It saves with the note, and Kio has read its text where it can.' : `${lines.length} files added. They save with the note.`)
+    }
+    if (problems.length) setError(problems.join(' '))
+  }
   function onBodyPaste(e: React.ClipboardEvent<HTMLTextAreaElement>) {
     // Rich text (a ChatGPT answer, a web page): its structure as Markdown,
     // without its fonts and colours (item 10, 28 Nov).
@@ -764,6 +837,8 @@ export function NoteEditor({ noteId }: { noteId: string | null }) {
       }
     }
     const images = imagesOnClipboard(e.clipboardData.items)
+    const others = Array.from(e.clipboardData.files ?? []).filter(f => !isImage(f.type))
+    if (others.length && !e.clipboardData.getData('text/plain')) { e.preventDefault(); void addFiles(others, e.currentTarget.selectionStart); return }
     if (!images.length) return
     // A screenshot is an image; text copied with an image (a web page) stays text.
     if (e.clipboardData.getData('text/plain')) return
@@ -774,7 +849,7 @@ export function NoteEditor({ noteId }: { noteId: string | null }) {
     const files = Array.from(e.dataTransfer.files ?? [])
     if (!files.length) return
     e.preventDefault()
-    void addImages(files, e.currentTarget.selectionStart)
+    void addFiles(files, e.currentTarget.selectionStart)
   }
 
   const banners = (
@@ -1142,6 +1217,18 @@ export function NoteEditor({ noteId }: { noteId: string | null }) {
           </div>
         </div>
       )}
+      {slash && slashOptions.length > 0 && editing && (
+        <div role="listbox" aria-label="Insert a block" style={{ left: Math.min(slash.x, window.innerWidth - 300), top: Math.min(slash.y + 4, window.innerHeight - 330) }}
+          className="fixed z-40 max-h-80 w-72 overflow-y-auto rounded-xl border border-white/12 bg-card p-1 shadow-float" data-slash-menu>
+          {slashOptions.map((c, i) => (
+            <button key={c.id} type="button" role="option" aria-selected={i === slash.index} onMouseDown={e => { e.preventDefault(); chooseCommand(c) }}
+              className={`flex w-full flex-col items-start rounded-lg px-3 py-1.5 text-left ${i === slash.index ? 'bg-white/8' : 'hover:bg-white/5'}`} data-slash-option={c.id}>
+              <span className="text-sm font-medium text-foreground">{c.label}</span>
+              <span className="text-xs text-foreground/55">{c.hint}</span>
+            </button>
+          ))}
+        </div>
+      )}
       {selChip && !editing && (
         <div style={{ left: selChip.x, top: selChip.y }} className="fixed z-30 flex -translate-x-1/2 items-center gap-1 rounded-full bg-action p-0.5 shadow-float">
           <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => !selChip.tooLong && askAbout(selChip.text)} disabled={selChip.tooLong}
@@ -1157,6 +1244,7 @@ export function NoteEditor({ noteId }: { noteId: string | null }) {
           )}
         </div>
       )}
+      {viewFile && <FileTextDialog file={viewFile} onClose={() => setViewFile(null)} />}
       {explainJob && note && <ExplainPanel noteId={note.id} job={explainJob} onClose={() => setExplainJob(null)} onAdd={addExplained} />}
       {commands.element}
       {taken && shown && (
@@ -1192,6 +1280,7 @@ export function NoteEditor({ noteId }: { noteId: string | null }) {
       { label: 'Tag', icon: Hash, run: () => format(tag) },
       { label: 'Divider', icon: Minus, run: () => format((t, s) => divider(t, s)) },
       { label: 'Insert an image (or paste or drop a screenshot)', icon: ImagePlus, run: () => imagePicker.current?.click() },
+      { label: 'Attach a file: PDF, Word, PowerPoint, photo or text (or drop it here)', icon: Paperclip, run: () => filePicker.current?.click() },
       'gap',
       { label: 'Ask Nova about the selection', icon: Sparkles, run: () => {
         const text = editorSelection()
@@ -1203,7 +1292,14 @@ export function NoteEditor({ noteId }: { noteId: string | null }) {
     const editor = (
       <textarea
         id="note-body" ref={bodyRef} value={draft.body}
-        onChange={e => { caret.current = e.target.selectionStart; setDraft(d => ({ ...d, body: e.target.value })) }}
+        onChange={e => {
+          caret.current = e.target.selectionStart; setDraft(d => ({ ...d, body: e.target.value }))
+          const at = slashAt(e.target.value, e.target.selectionStart)
+          if (!at) { setSlash(null); return }
+          const p = caretPoint(e.target, at.from)
+          setSlash(s => ({ ...at, index: s && s.query === at.query ? s.index : 0, x: p.x, y: p.y }))
+        }}
+        onBlur={() => window.setTimeout(() => setSlash(null), 150)}
         onSelect={e => { caret.current = e.currentTarget.selectionEnd }}
         onKeyDown={onBodyKey}
         onPaste={onBodyPaste}
@@ -1227,6 +1323,8 @@ export function NoteEditor({ noteId }: { noteId: string | null }) {
             {banners}
             <input ref={imagePicker} type="file" accept={IMAGE_ACCEPT} multiple hidden data-note-image-input
               onChange={e => { const files = Array.from(e.target.files ?? []); e.target.value = ''; void addImages(files, caret.current) }} />
+            <input ref={filePicker} type="file" accept={NOTE_FILE_ACCEPT} multiple hidden data-note-file-input
+              onChange={e => { const files = Array.from(e.target.files ?? []); e.target.value = ''; void addFiles(files, caret.current) }} />
             <label htmlFor="note-title" className="sr-only">Title</label>
             <input
               id="note-title" value={draft.title} maxLength={NOTE_TITLE_MAX} autoFocus={!note}
@@ -1358,7 +1456,7 @@ export function NoteEditor({ noteId }: { noteId: string | null }) {
         {justSaved && <p role="status" className="mt-4 flex items-center gap-1.5 text-sm text-foreground/70" data-note-saved><Check className="size-4 text-keppel-300" /> Saved</p>}
 
         <div className="mt-8">
-          {note.body ? <NoteBody body={note.body} links={note.links.outgoing} reading={reading} title={note.title} onReadPdf={readPdf} onToggleCheck={tickInReader} code={noteCode} novaActions={novaActions} /> : (
+          {note.body ? <BlockMover enabled onMove={(a, t, b) => void moveInReader(a, t, b)}><NoteBody body={note.body} links={note.links.outgoing} reading={reading} title={note.title} onReadPdf={readPdf} onToggleCheck={tickInReader} code={noteCode} novaActions={novaActions} fileActions={fileActions} /></BlockMover> : (
             <button type="button" onClick={() => setEditing(true)} className="w-full rounded-2xl border border-dashed border-white/10 px-6 py-10 text-center text-sm text-foreground/45 transition-colors hover:border-keppel-400/40 hover:text-foreground/70">
               This note is empty. Press E or click here to write it.
             </button>

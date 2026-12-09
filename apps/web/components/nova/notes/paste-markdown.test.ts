@@ -41,3 +41,20 @@ test('only HTML with structure is converted; a plain run of text pastes as text'
 test('a javascript: link keeps its words and loses its address', () => {
   assert.equal(htmlToMarkdown(el('body', [el('p', [el('a', [text('click')], { href: 'javascript:alert(1)' })])])), 'click')
 })
+
+// Dec 2026: maths and code languages from ChatGPT and Claude answers.
+const katex = (tex: string, display: boolean) => el('span', [
+  el('span', [el('math', [el('semantics', [el('mi', [text('x')]), el('annotation', [text(tex)], { encoding: 'application/x-tex' })])])], { class: 'katex-mathml' }),
+  el('span', [text('x²')], { class: 'katex-html' }),
+], { class: display ? 'katex-display' : 'katex' })
+
+test('pasted maths keeps its LaTeX, inline and on its own line', () => {
+  const doc = el('body', [el('p', [text('Energy is '), katex('E = mc^2', false), text('.')]), katex('\\frac{a}{b}', true)])
+  assert.equal(htmlToMarkdown(doc), 'Energy is $E = mc^2$.\n\n$$\n\\frac{a}{b}\n$$')
+  assert.equal(hasStructure('<span class="katex">x</span>'), true)
+})
+
+test('a code block keeps its language; a highlight stays a highlight', () => {
+  assert.equal(htmlToMarkdown(el('body', [el('pre', [el('code', [text('print(1)\n')], { class: 'language-python' })])])), '```python\nprint(1)\n```')
+  assert.equal(htmlToMarkdown(el('body', [el('p', [el('mark', [text('key idea')])])])), '==key idea==')
+})

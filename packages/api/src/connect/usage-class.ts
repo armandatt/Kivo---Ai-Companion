@@ -21,7 +21,7 @@ interface ToolClass { kind: McpKind; why: string; items?: (args: Record<string, 
 const len = (v: unknown) => (Array.isArray(v) ? v.length : 0);
 const outlineSize = (v: unknown): number =>
   Array.isArray(v) ? v.reduce((a: number, x) => a + 1 + outlineSize((x as { children?: unknown } | null)?.children), 0) : 0;
-const withFiles = (a: Record<string, unknown>) => 1 + len(a.images) + len(a.files);
+const withFiles = (a: Record<string, unknown>) => 1 + len(a.images) + len(a.files) + len(a.documents);
 
 export const MCP_TOOL_CLASS: Record<string, ToolClass> = {
   get_my_profile:            { kind: "read",  why: "profile and scopes" },
@@ -53,6 +53,8 @@ export const MCP_TOOL_CLASS: Record<string, ToolClass> = {
 
   create_note:               { kind: "write", why: "creates a note (and its images)", items: withFiles },
   update_note:               { kind: "write", why: "appends, renames, adds images; renames wait for approval", items: withFiles },
+  attach_file:               { kind: "write", why: "keeps files with a note (or a new note on a topic)", items: a => 1 + len(a.documents) + len(a.files) },
+  import_document:           { kind: "write", why: "makes a note from a file and keeps the file with it", items: () => 2 },
   restore_note_version:      { kind: "write", why: "puts back an earlier text of a note" },
   set_topic_status:          { kind: "write", why: "sets a topic not started / in progress / completed" },
   delete_note:               { kind: "write", why: "deletes a note (after approval)" },

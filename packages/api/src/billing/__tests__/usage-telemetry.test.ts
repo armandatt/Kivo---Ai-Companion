@@ -33,6 +33,7 @@ const MODEL_CALLERS: Record<string, string> = {
   "packages/api/src/nova/product/note-proposal.ts":              "notes_proposal (metered)",
   "packages/api/src/nova/product/note-tutor.ts":                 "notes_tutor (metered)",
   "packages/api/src/nova/product/note-explain.ts":               "notes_explain (metered, one flat credit)",
+  "packages/api/src/nova/product/note-file-ocr.ts":              "notes_file_read (metered, one flat credit)",
   "packages/api/src/nova/product/page-question.ts":              "extension_ask_nova (metered)",
   "packages/api/src/nova/product/knowledge-placement.ts":        "capture_placement (startInteraction in knowledge-placement.ts; not on the allowance)",
   "packages/api/src/nova/product/browser-agent.ts":              "extension_agent (the task metered once at start; its steps inside it, withinCountedTask: tokens metered, not counted again)",
@@ -61,7 +62,7 @@ describe("every model call is attributed", () => {
 
   it("every metered route names a feature from the list", () => {
     const routes = sources("apps/api/app").filter(f => read(f).includes("await metered("));
-    expect(routes.length).toBe(13);   // Dec 2026: + notes/:id/explain
+    expect(routes.length).toBe(14);   // Dec 2026: + notes/:id/explain, notes/files/:id/read
     for (const route of routes) {
       const features = [...read(route).matchAll(/await metered\([\s\S]*?\{ feature: "([a-z_]+)"(?:, surface: "([a-z]+)")? \}\)/g)];
       expect([route, features.length]).toEqual([route, (read(route).match(/await metered\(/g) ?? []).length]);

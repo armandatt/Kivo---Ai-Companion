@@ -26,7 +26,14 @@ export type CodeRender = (text: string, lang: string | undefined, key: string) =
 // Actions under a section Nova wrote (Explain into my notes): given where it
 // is in the note's text and its title.
 export type NovaSectionActions = (at: number, to: number, title: string) => ReactNode
-type Resolve = ((title: string) => NoteLinkRef | undefined) & { cite?: (label: string, key: string) => ReactNode | null; code?: CodeRender; novaActions?: NovaSectionActions }
+// Under a file kept with the note (Dec 2026): its text, Turn into notes, Read with Nova.
+export type FileActions = (id: string, name: string) => ReactNode
+// What a file is, from its name, for its card (its bytes decided what it is when it was kept).
+export function fileLabel(name: string): string {
+  const ext = name.toLowerCase().split('.').pop() ?? ''
+  return ({ pdf: 'PDF', docx: 'Word', pptx: 'PowerPoint', heic: 'Photo', txt: 'Text', md: 'Markdown', csv: 'CSV' } as Record<string, string>)[ext] ?? 'File'
+}
+type Resolve = ((title: string) => NoteLinkRef | undefined) & { cite?: (label: string, key: string) => ReactNode | null; code?: CodeRender; novaActions?: NovaSectionActions; fileActions?: FileActions }
 
 // Where a [[link]] goes: the note with that title, else the topic, else a
 // new note with that title (the learner sees it is not written yet).
@@ -227,15 +234,16 @@ function render(blocks: Block[], key: string, resolve: Resolve, nested = false):
         </div>
       )
       case 'file': return (
-        <p key={k} className={`my-4 font-sans ${edge}`} {...span} data-note-file={b.id}>
+        <div key={k} className={`my-4 font-sans ${edge}`} {...span} data-note-file={b.id}>
           <a href={`/api/nova/notes/files/${encodeURIComponent(b.id)}`} download
             className="inline-flex max-w-full items-center gap-2 rounded-lg border border-white/12 bg-white/[0.03] px-3 py-2 text-sm text-foreground/85 transition-colors hover:border-keppel-400/50 hover:bg-white/5"
             title="Download the original file">
             <FileDown aria-hidden className="size-4 shrink-0 text-keppel-300" />
             <span className="min-w-0 truncate">{b.name}</span>
-            <span className="shrink-0 text-xs text-subtle">PDF · original</span>
+            <span className="shrink-0 text-xs text-subtle">{fileLabel(b.name)} · original</span>
           </a>
-        </p>
+          {resolve.fileActions?.(b.id, b.name)}
+        </div>
       )
       case 'image': return (
         <figure key={k} className={`my-5 ${edge}`} {...span} data-note-image={b.id}>
@@ -341,10 +349,11 @@ function PaperHeader({ card, title, nav, span, onRead }: { card: PaperCard; titl
   )
 }
 
-export function NoteBody({ body, links, serif = false, reading, cite, code, novaActions, compact = false, title, onReadPdf, onToggleCheck }: {
+export function NoteBody({ body, links, serif = false, reading, cite, code, novaActions, fileActions, compact = false, title, onReadPdf, onToggleCheck }: {
   body: string; links: NoteLinkRef[]; serif?: boolean
   code?: CodeRender
   novaActions?: NovaSectionActions
+  fileActions?: FileActions
   // The learner's reading setting (note-reading.ts). Given: it sets the face, size and measure.
   reading?: Reading
   // Ticks a checklist item (the note's reader and preview); without it, boxes are shown only.
@@ -358,7 +367,7 @@ export function NoteBody({ body, links, serif = false, reading, cite, code, nova
   title?: string
 }) {
   const byKey = new Map(links.map(l => [linkKey(l.title), l] as const))
-  const resolve: Resolve = Object.assign((t: string) => byKey.get(linkKey(t)), { cite, code, novaActions })
+  const resolve: Resolve = Object.assign((t: string) => byKey.get(linkKey(t)), { cite, code, novaActions, fileActions })
   const blocks = parseBlocks(body)
   const region = compact ? null : paperRegion(body)
   const card = region ? readPaperCard(body)?.card ?? null : null

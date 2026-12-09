@@ -62,3 +62,45 @@ export async function deleteNote(id: string): Promise<NoteDeleteResponse> {
 export function logNoteCheck(noteId: string, question: string, correct: boolean): void {
   void fetch(`/api/nova/notes/${encodeURIComponent(noteId)}/checks`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question, correct }) }).catch(() => {})
 }
+
+// ── Files kept with a note (Dec 2026) ───────────────────────────────────────
+export type NoteFile = { id: string; fileName: string; mimeType: string; kind: string; byteSize: number; textStatus: string; textChars: number; pages: number | null }
+export const NOTE_FILE_ACCEPT = '.pdf,.docx,.pptx,.heic,.txt,.md,.csv,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.presentationml.presentation,image/heic,text/plain,text/markdown,text/csv'
+export const NOTE_FILE_MAX_MB = 10
+
+/** One file into the note: its bytes as they are, checked on the server by their bytes. */
+export async function uploadNoteFile(noteId: string, file: File, clientKey: string): Promise<{ ok: true; file: NoteFile; line: string } | { ok: false; message: string }> {
+  try {
+    const res = await fetch(`/api/nova/notes/${encodeURIComponent(noteId)}/files`, {
+      method: 'POST', body: file,
+      headers: { 'Content-Type': 'application/octet-stream', 'x-kio-file-name': encodeURIComponent(file.name), 'x-kio-client-key': clientKey },
+    })
+    const data = await res.json().catch(() => null) as { ok?: boolean; file?: NoteFile; line?: string; message?: string } | null
+    if (res.ok && data?.ok && data.file && data.line) return { ok: true, file: data.file, line: data.line }
+    return { ok: false, message: data?.message ?? (res.status === 413 ? `That file is larger than ${NOTE_FILE_MAX_MB} MB.` : 'That file didn’t save. Try again.') }
+  } catch { return { ok: false, message: 'Could not reach the server. Check your connection and try again.' } }
+}
+
+export async function listNoteFiles(noteId: string): Promise<NoteFile[]> {
+  try {
+    const res = await fetch(`/api/nova/notes/${encodeURIComponent(noteId)}/files`, { cache: 'no-store' })
+    const data = await res.json().catch(() => null) as { files?: NoteFile[] } | null
+    return data?.files ?? []
+  } catch { return [] }
+}
+
+export async function noteFileText(fileId: string): Promise<{ text: string; textStatus: string } | null> {
+  try {
+    const res = await fetch(`/api/nova/notes/files/${encodeURIComponent(fileId)}/text`, { cache: 'no-store' })
+    const data = await res.json().catch(() => null) as { ok?: boolean; text?: string; textStatus?: string } | null
+    return data?.ok ? { text: data.text ?? '', textStatus: data.textStatus ?? 'none' } : null
+  } catch { return null }
+}
+
+export async function readNoteFileWithNova(fileId: string): Promise<{ ok: true } | { ok: false; message: string }> {
+  try {
+    const res = await fetch(`/api/nova/notes/files/${encodeURIComponent(fileId)}/read`, { method: 'POST' })
+    const data = await res.json().catch(() => null) as { ok?: boolean; message?: string } | null
+    return data?.ok ? { ok: true } : { ok: false, message: data?.message ?? 'Nova couldn’t read that file. Try again.' }
+  } catch { return { ok: false, message: 'Could not reach the server. Check your connection and try again.' } }
+}
