@@ -220,7 +220,7 @@ export function checkOnboardingV3(body: unknown): OnboardingCheckV3 {
 // Only what makes the first value happen is asked:
 //
 //   1. goal      What are you learning right now? Their words, and/or one
-//                chip. → primaryGoal30d (Nova's first goal), the first
+//                chip. → Nova's first goal (seeded by goals.ts), the first
 //                Knowledge Map (Build with Nova opens pre-filled with it and
 //                any file attached), onboardingAnswers.goal.
 //   2. deadline  The next exam or deadline, or none. → a dated exam on their
