@@ -29,6 +29,7 @@ import { ThinkingDots, useFollowBottom } from '../chat-ui'
 import { NovaMarkdown } from '../markdown/nova-markdown'
 import type { EditAsk } from './nova-editor'
 import { ReplyView, type Insert, type Reveal } from './tutor-playground'
+import { useStartSession } from '../use-start-session'
 import {
   MODE_LABEL, MODE_WORK, askLine, canRetry, historyOf, loadConversation, mergeEntries, nextActions, openExercise, resultsOf, saveConversation, storable,
   type TutorAsk, type TutorEntry, type TutorWork,
@@ -96,6 +97,7 @@ export function NovaTutor({ note, passage, onClearPassage, ensureSaved, version,
   onAutoAsked?: () => void
   inputRef?: React.RefObject<HTMLTextAreaElement | null>
 }) {
+  const focus = useStartSession()
   const noteId = note?.id ?? null
   const [entries, setEntries] = useState<TutorEntry[]>([])
   const [fresh, setFresh] = useState<string | null>(null)
@@ -317,7 +319,8 @@ export function NovaTutor({ note, passage, onClearPassage, ensureSaved, version,
           if (e.role === 'nova') return (
             <ReplyView key={e.id} reply={e.reply} work={e.work} fresh={fresh === e.id} busy={!!pending}
               question={questionBefore(entries, index)} showRefresher={firstRefresher(entries, index)}
-              onWork={c => work(e.id, c)} onAsk={a => void send(a)} onInsert={onInsert} onUseTitle={onUseTitle} onReveal={onReveal} onEditor={onEditor} />
+              onWork={c => work(e.id, c)} onAsk={a => void send(a)} onInsert={onInsert} onUseTitle={onUseTitle} onReveal={onReveal} onEditor={onEditor}
+              onFocus={note?.study.available ? () => void focus.start({ topicName: note.topicName!, subjectName: note.subjectName!, durationMinutes: note.study.minutes }, note.id) : undefined} />
           )
           if (e.role === 'stopped') return <p key={e.id} className="text-xs text-subtle">Stopped. Nothing was changed.</p>
           return (

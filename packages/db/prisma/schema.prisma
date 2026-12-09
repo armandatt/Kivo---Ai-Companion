@@ -2426,3 +2426,21 @@ model NovaTutorCheck {
   @@index([topicId])
 }
 
+
+// A product funnel step for one account (Dec 2026): onboarding started and
+// finished, so the one-page onboarding can be compared with the quiz before
+// it. Once per account and step (a refresh records nothing new). "First map
+// built" is read from the records themselves (the first NovaSubject). No
+// content, only the step, its version and when.
+model ProductEvent {
+  id        String   @id @default(cuid())
+  userId    String
+  // "onboarding_started" | "onboarding_finished"
+  name      String
+  // The flow's version (3: the quiz, 4: one page).
+  version   Int?
+  at        DateTime @default(now())
+
+  @@unique([userId, name])
+  @@index([name, at])
+}

@@ -6,6 +6,7 @@ import type { EngineApi } from '@/components/creature/babylon-tilemap'
 import { GameHUD } from '@/components/creature/game-hud'
 import { GameOverlay } from '@/components/creature/game-overlay'
 import { CreatureIntro } from '@/components/creature/creature-intro'
+import { NameCreature } from '@/components/creature/name-creature'
 import { AmbientOverlay } from '@/components/creature/ambient-overlay'
 import { BIOME_UNLOCKS, STRUCTURE_UNLOCKS, type BiomeType } from '@/lib/creature/game-state'
 import { Sun, Moon, Lock, MapPin } from 'lucide-react'
@@ -123,6 +124,8 @@ function CreatureWorld({ world }: { world: World }) {
   const [hudVisible, setHudVisible]   = useState(false)
   const [activity, setActivity]       = useState('...')
   const [creatureName, setCreatureName] = useState<string>('')
+  // Not named yet (one-page onboarding leaves it to this page).
+  const [needsName, setNeedsName] = useState(false)
   // The 3D world: drawing until the engine says it is ready; failed when the
   // device can't draw it (no WebGL), said instead of a black screen.
   const [engine, setEngine] = useState<'building' | 'ready' | 'failed'>('building')
@@ -166,7 +169,7 @@ function CreatureWorld({ world }: { world: World }) {
   useEffect(() => {
     fetch('/api/me')
       .then(r => r.json())
-      .then(d => setCreatureName(d.creatureName || 'Kio'))
+      .then(d => { setCreatureName(d.creatureName || 'Kio'); setNeedsName(d.creatureNamed === false) })
       .catch(() => setCreatureName('Kio'))
     // The name never holds the world back: a slow answer falls back to Kio.
     const fallback = window.setTimeout(() => setCreatureName(n => n || 'Kio'), 4000)
@@ -261,6 +264,8 @@ function CreatureWorld({ world }: { world: World }) {
 
       {/* Ambient life — birds, butterflies, fireflies, leaves */}
       <AmbientOverlay currentTime={displayTime} worldHealth={world.health} />
+
+      {hudVisible && needsName && !showIntro && <NameCreature onNamed={n => { setCreatureName(n); setNeedsName(false) }} />}
 
       {/* HUD */}
       {hudVisible && (

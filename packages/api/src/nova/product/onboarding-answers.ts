@@ -215,3 +215,109 @@ export function checkOnboardingV3(body: unknown): OnboardingCheckV3 {
     },
   };
 }
+
+// ─── v4 (Dec 2026): one page, two questions ──────────────────────────────────
+// Only what makes the first value happen is asked:
+//
+//   1. goal      What are you learning right now? Their words, and/or one
+//                chip. → Nova's first goal (seeded by goals.ts), the first
+//                Knowledge Map (Build with Nova opens pre-filled with it and
+//                any file attached), onboardingAnswers.goal.
+//   2. deadline  The next exam or deadline, or none. → a dated exam on their
+//                profile (the planner's priorities; onboarding-deadline.ts),
+//                onboardingAnswers.deadline.
+//
+// Everything else is defaulted or learned: the name from the account, the
+// language from how they write (Hinglish detection as before), weekly time
+// from their sessions, Telegram offered when it helps, and the creature
+// named on the Creature page (onboardingAnswers.creatureNamed: false).
+
+export const ONBOARDING_V4 = 4;
+export const GOAL_KINDS = ["university_course", "exam", "certification", "work_skill", "interview_prep", "for_myself"] as const;
+export type GoalKind = (typeof GOAL_KINDS)[number];
+export const GOAL_KIND_LABEL: Record<GoalKind, string> = {
+  university_course: "A university course",
+  exam:              "An exam",
+  certification:     "A certification",
+  work_skill:        "A skill for work",
+  interview_prep:    "Interview prep",
+  for_myself:        "Something for myself",
+};
+// What a chip says about what they do (learningContexts), when it says one.
+export const GOAL_KIND_AUDIENCE: Partial<Record<GoalKind, Audience>> = {
+  university_course: "college", certification: "working", work_skill: "working", interview_prep: "working",
+};
+// What kind of date a deadline is, by the chip (product/deadline-types.ts).
+export const GOAL_KIND_DEADLINE: Record<GoalKind, "exam" | "certification" | "interview" | "project" | "other"> = {
+  university_course: "exam", exam: "exam", certification: "certification", work_skill: "project", interview_prep: "interview", for_myself: "other",
+};
+export const GOAL_TEXT_MAX = 300;
+// A deadline is a day from today up to this far ahead.
+export const DEADLINE_DAYS_MAX = 3 * 366;
+
+export interface OnboardingAnswersV4 {
+  goal:     { text: string | null; kind: GoalKind | null };
+  // YYYY-MM-DD, the day they gave; null: no fixed deadline.
+  deadline: string | null;
+}
+export type OnboardingFieldV4 = "goal" | "deadline";
+export type OnboardingCheckV4 =
+  | { ok: true; answers: OnboardingAnswersV4 }
+  | { ok: false; field: OnboardingFieldV4; message: string };
+
+export function isOnboardingV4(body: unknown): boolean {
+  return !!body && typeof body === "object" && (body as { version?: unknown }).version === ONBOARDING_V4;
+}
+
+const isDigits = (s: string) => s.length > 0 && [...s].every(c => c >= "0" && c <= "9");
+export function isIsoDay(v: unknown): v is string {
+  if (typeof v !== "string" || v.length !== 10 || v[4] !== "-" || v[7] !== "-") return false;
+  const [y, m, d] = [v.slice(0, 4), v.slice(5, 7), v.slice(8, 10)];
+  if (!isDigits(y) || !isDigits(m) || !isDigits(d)) return false;
+  const t = new Date(`${v}T00:00:00Z`);
+  return !Number.isNaN(t.getTime()) && t.toISOString().slice(0, 10) === v;
+}
+
+// today: the learner's own day (YYYY-MM-DD), from the page's timezone.
+export function checkOnboardingV4(body: unknown, today: string): OnboardingCheckV4 {
+  if (!body || typeof body !== "object" || Array.isArray(body)) return { ok: false, field: "goal", message: "Nothing to save." };
+  const raw = body as Record<string, unknown>;
+  const g = raw.goal && typeof raw.goal === "object" && !Array.isArray(raw.goal) ? raw.goal as Record<string, unknown> : {};
+  if (g.text !== undefined && g.text !== null && typeof g.text !== "string") return { ok: false, field: "goal", message: "Say what you're learning in words." };
+  const text = typeof g.text === "string" ? oneLine(g.text) : "";
+  if ([...text].length > GOAL_TEXT_MAX) return { ok: false, field: "goal", message: `Keep it to ${GOAL_TEXT_MAX} characters; you can add more with Nova next.` };
+  const kind = g.kind === undefined || g.kind === null ? null : GOAL_KINDS.find(k => k === g.kind) ?? undefined;
+  if (kind === undefined) return { ok: false, field: "goal", message: "Choose one of the options, or write your own." };
+  // Starting from a roadmap someone sent, or a template, needs no goal: the
+  // file or the template says what it is.
+  const elsewhere = raw.start === "import" || raw.start === "template";
+  if (!text && !kind && !elsewhere) return { ok: false, field: "goal", message: "Tell Kio what you're learning, or choose one of the options." };
+  let deadline: string | null = null;
+  if (raw.deadline !== null && raw.deadline !== undefined) {
+    if (!isIsoDay(raw.deadline)) return { ok: false, field: "deadline", message: "Choose a date, or No fixed deadline." };
+    if (raw.deadline < today) return { ok: false, field: "deadline", message: "That date has passed. Choose a day from today on." };
+    const days = (Date.parse(`${raw.deadline}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000;
+    if (days > DEADLINE_DAYS_MAX) return { ok: false, field: "deadline", message: "Choose a date within the next three years." };
+    deadline = raw.deadline;
+  }
+  return { ok: true, answers: { goal: { text: text || null, kind }, deadline } };
+}
+
+/** The goal in words: what they wrote, else the chip's label. */
+export const goalWords = (a: OnboardingAnswersV4): string => a.goal.text ?? (a.goal.kind ? GOAL_KIND_LABEL[a.goal.kind] : "");
+
+// The deadline said at sign-up (v4), as the dated exam it becomes, or null.
+type SignupDeadline = { title: string; date: string; kind: (typeof GOAL_KIND_DEADLINE)[GoalKind] };
+
+/** The deadline said at sign-up, or null. Pure. */
+export function signupDeadlineIn(onboardingAnswers: unknown): SignupDeadline | null {
+  if (!onboardingAnswers || typeof onboardingAnswers !== "object" || Array.isArray(onboardingAnswers)) return null;
+  const a = onboardingAnswers as Record<string, unknown>;
+  if (a.version !== 4 || !isIsoDay(a.deadline)) return null;
+  const g = a.goal && typeof a.goal === "object" ? a.goal as { text?: unknown; kind?: unknown } : {};
+  const kind = GOAL_KINDS.find(k => k === g.kind) ?? null;
+  const text = typeof g.text === "string" && g.text.trim() ? g.text.trim() : null;
+  if (!text && !kind) return null;
+  return { title: goalWords({ goal: { text, kind }, deadline: a.deadline }).slice(0, 80), date: a.deadline, kind: kind ? GOAL_KIND_DEADLINE[kind] : "other" };
+}
+

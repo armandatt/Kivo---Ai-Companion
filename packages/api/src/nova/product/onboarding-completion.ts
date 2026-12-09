@@ -8,7 +8,7 @@ import { prisma } from "@repo/db/client";
 import { matchMentor, type MentorMatch } from "../../personality/mentor-compatibility";
 import { buildOnboardingSchedulePayload } from "../../services/mentorIntake.service";
 import { goalFromFirstFocus } from "./first-focus";
-import { ONBOARDING_V3, ONBOARDING_VERSION, type OnboardingAnswersV2, type OnboardingAnswersV3 } from "./onboarding-answers";
+import { DEFAULT_CREATURE_NAME, GOAL_KIND_AUDIENCE, ONBOARDING_V3, ONBOARDING_V4, ONBOARDING_VERSION, goalWords, type OnboardingAnswersV2, type OnboardingAnswersV3, type OnboardingAnswersV4 } from "./onboarding-answers";
 import { accountabilityOfTone } from "./tone";
 
 export type CompletionOutcome = "completed" | "already_complete";
@@ -115,6 +115,47 @@ export function profileFromAnswersV3(answers: OnboardingAnswersV3, timezone: str
       telegram:         answers.telegram,
       // What Nova calls them, when they said. Absent: their account name.
       ...(answers.nickname ? { nickname: answers.nickname } : {}),
+    },
+    ...buildOnboardingSchedulePayload({ energyPattern: null, preferredCheckInTime: null }),
+  };
+  return { profileData, match };
+}
+
+// The v4 answers as profile columns (one page, two questions). The goal is
+// Nova's first goal (seeded when the Nova profile is made, goals.ts) and the
+// deadline a dated exam (onboarding-deadline.ts). Nothing else is asked, so
+// nothing else is written: no tone, language, weekly time or Telegram answer
+// (each is defaulted or learned), and the creature keeps the default name
+// until it is named on the Creature page.
+export function profileFromAnswersV4(answers: OnboardingAnswersV4, timezone: string | undefined) {
+  const match: MentorMatch = matchMentor({ domain: "study", accountabilityStyle: null });
+  const personaName = match.mentorId.toUpperCase();
+  const audience = answers.goal.kind ? GOAL_KIND_AUDIENCE[answers.goal.kind] : undefined;
+  const profileData = {
+    primaryPersona:      match.mentorId,
+    tone:                null,
+    toneModifier:        match.toneModifier,
+    energyPattern:       null,
+    corePain:            null,
+    primaryGoal30d:      goalWords(answers).slice(0, 300) || null,
+    goalCategory:        "study",
+    accountabilityStyle: null,
+    aspirationWords:     [] as string[],
+    personaName,
+    personaDescription:  PERSONA_DESCRIPTIONS[personaName] ?? PERSONA_DESCRIPTIONS.NOVA!,
+    creatureType:        null,
+    creatureColor:       null,
+    creatureName:        DEFAULT_CREATURE_NAME,
+    timezone:            timezone ?? null,
+    mentorDomain:        "study",
+    onboardingComplete:  true,
+    onboardingAnswers:   {
+      version:          ONBOARDING_V4,
+      learningContexts: audience ? [audience] : [],
+      goal:             answers.goal,
+      deadline:         answers.deadline,
+      // Named on the Creature page the first time it is opened.
+      creatureNamed:    false,
     },
     ...buildOnboardingSchedulePayload({ energyPattern: null, preferredCheckInTime: null }),
   };

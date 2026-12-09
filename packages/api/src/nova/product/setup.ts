@@ -15,6 +15,7 @@
 // a client. No LLM call.
 
 import { prisma } from "@repo/db/client";
+import { seedDeadlineFromSignup } from "./onboarding-deadline";
 import { isIsoDay } from "../brains/understanding-parser";
 import { dayKey, resolveTimezone } from "../engines/learner-calendar";
 import { statedDailyMinutes } from "../engines/study-snapshot";
@@ -497,6 +498,8 @@ export async function ensureSetupProfile(platformChatId: string): Promise<{ prof
     if ((err as { code?: string } | null)?.code !== "P2002") throw err;
     return made();
   });
+  // A profile made just now starts with the deadline said at sign-up (v4).
+  if (!learner.novaAcademicProfile) await seedDeadlineFromSignup(platformChatId).catch(err => console.error("[setup] sign-up deadline not seeded:", (err as Error).message));
   return { profileId: profile.id, timezone: profile.timezone, userId: learner.id };
 }
 

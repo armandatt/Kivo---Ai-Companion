@@ -196,7 +196,8 @@ export type { Upload } from '../attachments'
 
 // Text put in the message box from elsewhere on the page (a hint, an
 // example, a suggestion); n changes each time, so the same text can be put twice.
-export type Seed = { text: string; n: number }
+// files: attached with the words (from one-page onboarding's hand-off).
+export type Seed = { text: string; n: number; files?: File[] }
 
 export function Composer({ onSend, disabled, placeholder, seed, hint }: {
   onSend: (text: string, files: Upload[]) => Promise<boolean>; disabled: boolean; placeholder: string; seed?: Seed | null; hint?: React.ReactNode
@@ -220,6 +221,7 @@ export function Composer({ onSend, disabled, placeholder, seed, hint }: {
   useEffect(() => {
     if (!seed) return
     if (seed.text) setText(seed.text)
+    if (seed.files?.length) files.add(seed.files)
     const el = ref.current
     if (!el) return
     el.focus()

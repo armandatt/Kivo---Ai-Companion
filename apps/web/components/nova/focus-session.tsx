@@ -11,6 +11,7 @@ import { clock, minutesLabel } from './format'
 import { StudyRequest } from './saved/study-request'
 import { useNovaSession } from './use-nova-session'
 import { PopOutButton } from './focus/focus-dock'
+import { focusReturn } from '@/lib/focus/focus-return'
 import { AutoSavedNotice } from './auto-saved-notice'
 import { ConfirmTime } from './confirm-time'
 import { FocusContext, hasFocusContext, useFocusContext } from './focus-context'
@@ -48,6 +49,8 @@ const glassButton = 'focus-glass inline-flex h-10 items-center gap-2 rounded-xl 
 // a server command on the session Nova is tracking; the room only adds a
 // backdrop and sound, which are this browser's own.
 export function FocusSession() {
+  const [back, setBack] = useState('/home')
+  useEffect(() => setBack(focusReturn()), [])
   const { loading, session, elapsedSeconds, ended, autoSaved, dismissAutoSaved, pending, error, blocked, command, end, setTopic, fileSession, retry, quickStart } = useNovaSession()
   const [quickFailed, setQuickFailed] = useState(false)
   const [ending, setEnding] = useState(false)
@@ -107,7 +110,8 @@ export function FocusSession() {
       <FocusScene scene={prefs.scene} />
 
       <div className="absolute inset-x-0 top-0 z-10 flex items-center gap-2 p-4 pl-16 sm:p-5 lg:pl-5">
-        <Link href="/home" className={glassButton}><ArrowLeft className="size-4" /> Home</Link>
+        {/* Back to exactly where they were before opening the room (Dec 2026). */}
+        <Link href={back} className={glassButton} data-focus-back><ArrowLeft className="size-4" /> {back === '/home' ? 'Home' : 'Back'}</Link>
         <div className="ml-auto flex items-center gap-2">
           <button type="button" onClick={() => setPanel(p => p === 'scene' ? null : 'scene')} aria-expanded={panel === 'scene'} className={glassButton} title="Scene">
             <ImageIcon className="size-4" /> <span className="hidden sm:inline">{SCENES.find(s => s.id === prefs.scene)?.name}</span>

@@ -2,8 +2,9 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useStartSession } from '../use-start-session'
 import {
-  Bookmark, CheckSquare, CornerDownLeft, FileText, FolderClosed, Hash, Layout, Loader2, NotebookPen, Plus, Search,
+  Bookmark, CheckSquare, CornerDownLeft, FileText, FolderClosed, Hash, Layout, Loader2, NotebookPen, Plus, Search, Timer,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { NOVA_ROUTES } from '@repo/api/nova/product/companion'
@@ -76,10 +77,18 @@ function Palette({ onClose, map, tasks, onCreateTask }: Omit<Parameters<typeof C
   const typed   = query.trim()
 
   const go = (href: string) => { onClose(); router.push(href) }
+  const focus = useStartSession()
+  const found = searchCommands(entries, query)
   const options: Option[] = [
-    ...searchCommands(entries, query).map(e => ({
+    ...found.map(e => ({
       key: e.id, icon: ICON[e.kind], label: e.label, detail: e.detail, tag: KIND_LABEL[e.kind], run: () => go(e.href),
     })),
+    // Focus from the command bar (Dec 2026): on the topics that match, without
+    // leaving the page; the floating timer takes it from there.
+    ...(typed ? found.filter(e => e.kind === 'topic').slice(0, 2).map(e => ({
+      key: `focus:${e.id}`, icon: Timer, label: `Focus on “${e.label}”`, detail: e.detail ? `${e.detail} · stays on this page` : 'Stays on this page', tag: 'Focus',
+      run: async () => { await focus.start({ topicName: e.label, subjectName: e.detail ?? '', durationMinutes: 25 }, e.id); onClose() },
+    })) : []),
     ...(typed ? [
       {
         key: 'create:task', icon: Plus, label: `Add task “${typed}”`, detail: 'To do, on your task board', tag: 'New',

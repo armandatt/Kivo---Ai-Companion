@@ -11,9 +11,13 @@ import { buildOnboardingSchedulePayload } from "@repo/api/services/mentorIntake.
 import { matchMentor, type MentorMatch } from "@repo/api/personality/mentor-compatibility"
 import { scoreSignal, validateSignalAnswers, type PersonalitySignal, type SignalAnswers } from "@repo/api/personality/signal-scoring"
 import { recordOnboardingMatch, saveStyleAssessment, type MatchResolution } from "@repo/api/personality/personality.service"
-import { checkOnboardingV2, checkOnboardingV3, isOnboardingV2, isOnboardingV3 } from "@repo/api/nova/product/onboarding-answers"
+import { checkOnboardingV2, checkOnboardingV3, checkOnboardingV4, isOnboardingV2, isOnboardingV3, isOnboardingV4 } from "@repo/api/nova/product/onboarding-answers"
 //@ts-ignore
-import { completeOnboardingOnce, profileFromAnswers, profileFromAnswersV3 } from "@repo/api/nova/product/onboarding-completion"
+import { seedDeadlineFromSignup } from "@repo/api/nova/product/onboarding-deadline"
+import { webLearnerId } from "@repo/api/nova/product/learner-key"
+import { recordStep } from "@repo/api/analytics/product-events"
+//@ts-ignore
+import { completeOnboardingOnce, profileFromAnswers, profileFromAnswersV3, profileFromAnswersV4 } from "@repo/api/nova/product/onboarding-completion"
 
 export async function POST(req: Request) {
   try {
@@ -38,7 +42,25 @@ export async function POST(req: Request) {
     // the older payload. All end in the same one-time write below.
     let profileData: Record<string, unknown>
     let afterWrite: () => Promise<void>
-    if (isOnboardingV3(body)) {
+    if (isOnboardingV4(body)) {
+      // One page, two questions (Dec 2026): what they are learning, and when.
+      const timezone = readTimezone((body as { timezone?: unknown }).timezone)
+      const checked = checkOnboardingV4(body, localDay(timezone))
+      if (!checked.ok) {
+        return NextResponse.json({ success: false, error: checked.message, field: checked.field }, { status: 400 })
+      }
+      const v4 = profileFromAnswersV4(checked.answers, timezone)
+      profileData = v4.profileData
+      afterWrite = async () => {
+        await recordOnboardingMatch({
+          userId: session.userId, answers: null, signal: null,
+          resolution: "engine", match: v4.match, assignedMentorId: v4.profileData.primaryPersona,
+        })
+        // The deadline on their Nova profile, if it exists yet; otherwise it
+        // is put there when the profile is made (setup.ts).
+        if (checked.answers.deadline) await seedDeadlineFromSignup(webLearnerId(session.userId)).catch(() => "skipped")
+      }
+    } else if (isOnboardingV3(body)) {
       // Checked here on its own: the page's own check is a convenience.
       const checked = checkOnboardingV3(body)
       if (!checked.ok) {
@@ -103,6 +125,7 @@ export async function POST(req: Request) {
     }
 
     if (outcome === "completed") {
+      await recordStep(session.userId, "onboarding_finished", isOnboardingV4(body) ? 4 : isOnboardingV3(body) ? 3 : null)
       // Best effort: once the profile is stored, a failure writing the
       // preferences, the signal or the match is logged and does not fail the
       // request. This does NOT cover a database that lacks the schema: the
@@ -207,6 +230,11 @@ function readCheckInTime(value: unknown) {
 function readTimezone(value: unknown) {
   const zone = readString(value)
   return zone && zone.length <= 64 && isValidTimezone(zone) ? currentZoneName(zone) : undefined
+}
+
+// Today in the learner's own timezone (YYYY-MM-DD); UTC when none is known.
+function localDay(timezone: string | undefined): string {
+  try { return new Intl.DateTimeFormat("en-CA", { timeZone: timezone ?? "UTC", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()) } catch { return new Date().toISOString().slice(0, 10) }
 }
 
 function readString(value: unknown) {

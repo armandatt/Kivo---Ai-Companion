@@ -8,6 +8,7 @@ import { ConnectNova, NovaOnboarding } from '@/components/nova/nova-setup'
 import { useNovaToday } from '@/components/nova/use-nova-today'
 import { useTodayFocus } from '@/components/nova/today-focus'
 import { startEarly } from '@/lib/early-read'
+import { CreatureNameCard } from '@/components/creature/creature-name-card'
 
 // The shape of Today while it loads: the header, the plan beside the margin.
 function Loading() {
@@ -70,6 +71,7 @@ export default function HomePage() {
           Showing what loaded last. Reconnecting…
         </p>
       )}
+      <CreatureNameCard />
       <NovaHome view={view} minutes={minutes} onMinutes={setMinutes} subject={subject} onSubject={setSubject} refreshing={refreshing} onRefresh={refresh} />
     </>
   )

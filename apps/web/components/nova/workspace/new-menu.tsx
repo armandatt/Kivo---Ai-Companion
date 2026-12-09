@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import Link from 'next/link'
 import { Bookmark, CheckSquare, ChevronDown, NotebookPen, Plus, Timer } from 'lucide-react'
 import { BUTTON_PRIMARY } from './ui'
+import { rememberFocusReturn } from '@/lib/focus/focus-return'
 
 // One way to start anything new from the page: each item is a flow that
 // already exists. "Task" puts the keyboard in Today's task composer.
@@ -55,7 +56,7 @@ export function NewMenu({ onNewTask }: { onNewTask: () => void }) {
           <Link role="menuitem" href="/saved" className={item} onClick={() => close(false)}>
             <Bookmark aria-hidden className="size-4 text-foreground/50" /> Saved link
           </Link>
-          <Link role="menuitem" href="/focus" className={item} onClick={() => close(false)}>
+          <Link role="menuitem" href="/focus" className={item} onClick={() => { rememberFocusReturn(); close(false) }}>
             <Timer aria-hidden className="size-4 text-foreground/50" /> Focus session
           </Link>
         </div>
