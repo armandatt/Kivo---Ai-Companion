@@ -56,3 +56,9 @@ export async function deleteNote(id: string): Promise<NoteDeleteResponse> {
     return failed
   }
 }
+
+// An answer to a quiz block in the note, logged as a Tutor check (Dec 2026).
+// Best effort: a failure changes nothing the learner sees.
+export function logNoteCheck(noteId: string, question: string, correct: boolean): void {
+  void fetch(`/api/nova/notes/${encodeURIComponent(noteId)}/checks`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question, correct }) }).catch(() => {})
+}

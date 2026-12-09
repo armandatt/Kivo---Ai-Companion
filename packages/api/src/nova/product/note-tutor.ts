@@ -36,6 +36,8 @@ import {
   ANSWER_SCHEMA, ANSWER_TASK, NOT_IN_NOTES, STANDING_RULE, STYLE_GUIDE, examTask, isAnswerMode, tutorEffort, tutorV2Enabled,
 } from "../tutor/style";
 import { keepGivenCitations } from "./note-assist";
+import { fitText, omittedLine, scoreChunks } from "../retrieval/fit";
+import { mergeParts, missingParts, missingTask, modelParts, requestParts } from "../tutor/coverage";
 import { blockAt, noteBlocks, noteSections, refOf, squash as words, type NoteBlock, type NoteRef } from "./note-outline";
 import type { NoteAssistSource } from "./note-assist.types";
 import type {
@@ -51,9 +53,18 @@ export const TUTOR_DEADLINE_MS = 20_000;
 // Reading a picture or a PDF takes a model longer than reading text.
 export const TUTOR_FILES_DEADLINE_MS = 45_000;
 export const TUTOR_REQUESTS_PER_MINUTE = 10;
-// How much of a note the model is given. A longer note is given as the part
-// around the passage (or its start), and the reply says it was partial.
-export const TUTOR_NOTE_WINDOW = 16_000;
+// How much of a note the model is given (Dec 2026: 16,000 → 120,000, about
+// 35,000 tokens). A longer note is given as its blocks around the passage and
+// those that best match the request (retrieval), and the reply says it was
+// partial. The message and the passage are fitted the same way.
+export const TUTOR_NOTE_WINDOW = 120_000;
+export const TUTOR_MESSAGE_DIRECT = 24_000;
+export const TUTOR_PASSAGE_DIRECT = 40_000;
+// Answers of several parts or whole material take longer to write.
+export const TUTOR_LONG_DEADLINE_MS = 90_000;
+// The output cap for an answer. A cap is not a cost (only what is written is
+// paid for); a cap too low turned a long answer into no answer (audit, 8 Dec).
+export const TUTOR_ANSWER_TOKENS = 12_000;
 const RESOURCE_SOURCE_MAX = 4;
 const TEXT_MAX = 3_000;
 
@@ -205,18 +216,40 @@ export function noteWindow(body: string, around: number | null, max = TUTOR_NOTE
 // The note as the model reads it: its blocks (note-outline.ts), each after
 // its marker ([b3]), so a reply can say which passages it rests on. A long
 // note is the blocks around the passage (or its start), as noteWindow.
-export function markedNote(body: string, around: number | null, max = TUTOR_NOTE_WINDOW): { text: string; partial: boolean; blocks: NoteBlock[] } {
+export function markedNote(body: string, around: number | null, max = TUTOR_NOTE_WINDOW, query = ""): { text: string; partial: boolean; blocks: NoteBlock[] } {
   const all = noteBlocks(body);
   let given = all;
   if (body.length > max) {
-    const start = around === null ? 0 : Math.max(0, Math.min(body.length - max, around - Math.floor(max / 3)));
-    given = all.filter(b => b.start >= start && b.end <= start + max);
+    if (query.trim()) {
+      // Retrieval (Dec 2026): a third of the window around the passage (or
+      // the start), the rest the blocks that best match the request.
+      const start = around === null ? 0 : Math.max(0, around - Math.floor(max / 6));
+      const keep = new Set(all.filter(b => b.start >= start && b.end <= start + Math.floor(max / 3)).map(b => b.id));
+      let used = all.filter(b => keep.has(b.id)).reduce((s, b) => s + b.text.length + 8, 0);
+      const scores = scoreChunks(all.map((b, index) => ({ index, heading: null, text: b.text })), query);
+      for (const i of all.map((_, i) => i).sort((a, b) => scores[b]! - scores[a]! || a - b)) {
+        const b = all[i]!;
+        if (keep.has(b.id) || used + b.text.length + 8 > max) continue;
+        keep.add(b.id); used += b.text.length + 8;
+      }
+      given = all.filter(b => keep.has(b.id));
+    } else {
+      const start = around === null ? 0 : Math.max(0, Math.min(body.length - max, around - Math.floor(max / 3)));
+      given = all.filter(b => b.start >= start && b.end <= start + max);
+    }
     // One block longer than the window (a note of one long paragraph): its
     // text around the passage, with no passages to point at.
     if (given.length === 0) return { ...noteWindow(body, around, max), blocks: [] };
   }
   const partial = given.length < all.length;
-  const text = given.map(b => `[${b.id}] ${b.text}`).join("\n\n");
+  // Where blocks were left out between two given ones, a marker says so.
+  const index = new Map(all.map((b, i) => [b.id, i]));
+  const parts: string[] = [];
+  given.forEach((b, i) => {
+    if (i > 0 && index.get(b.id)! > index.get(given[i - 1]!.id)! + 1) parts.push("(… part of the note left out here …)");
+    parts.push(`[${b.id}] ${b.text}`);
+  });
+  const text = parts.join("\n\n");
   return {
     text: `${partial && given[0] !== all[0] ? "(…the note continues above)\n" : ""}${text}${partial && given.at(-1) !== all.at(-1) ? "\n(the note continues below…)" : ""}`,
     partial, blocks: given,
@@ -332,7 +365,7 @@ export function tutorPrompt(
   request: ParsedTutor,
   sources: NoteAssistSource[],
   texts: string[],
-  context: { subjectName: string | null; topicName: string | null; partial: boolean; passage: { text: string; heading: string | null; found: boolean } | null; paper?: PaperCard | null; imagesGone?: string | null; task?: string; standing?: StandingTopic[] },
+  context: { subjectName: string | null; topicName: string | null; partial: boolean; passage: { text: string; heading: string | null; found: boolean } | null; paper?: PaperCard | null; imagesGone?: string | null; task?: string; standing?: StandingTopic[]; extra?: Array<string | null> },
 ): string {
   const pace = request.results.length === 0 ? null
     : `Their last answers in this conversation: ${request.results.join(", ")}. ${request.results.slice(-2).every(r => r === "incorrect") ? "Go slower and simpler." : request.results.slice(-2).every(r => r === "correct") ? "They are ready for more depth." : ""}`.trim();
@@ -344,6 +377,7 @@ export function tutorPrompt(
     context.subjectName ? `The note is filed under: ${[context.subjectName, context.topicName].filter(Boolean).join(" › ")}` : null,
     context.partial ? "The note is long: S1 is the part of it around what is being discussed." : null,
     context.paper ? paperLine(context.paper) : null,
+    ...(context.extra ?? []),
     context.passage ? `The passage the learner chose${context.passage.heading ? ` (under the heading "${context.passage.heading}")` : ""}${context.passage.found ? "" : " (not found in the saved note: they may have just typed it)"}:\n"""\n${context.passage.text}\n"""` : null,
     request.history.length ? `The conversation so far, as the page recorded it:\n${request.history.map(t => `${t.role === "learner" ? "Learner" : "Nova"}: ${t.text}`).join("\n")}` : null,
     pace,
@@ -544,7 +578,9 @@ export function citedIn(text: string, ids: string[]): string[] {
   return at.sort((a, b) => a.i - b.i).map(x => x.id);
 }
 
-export const ANSWER_MAX = 12_000;
+export const ANSWER_MAX = 80_000;
+// The answer modes checked for coverage: the ones that answer what was asked.
+const COVERAGE_MODES: readonly TutorMode[] = ["explain", "deeper", "example", "exam", "compare"];
 
 // LaTeX in a JSON string is easy to get wrong: "\frac" written with one
 // backslash is a form feed and "rac", "\log" is not JSON at all. Before
@@ -579,7 +615,7 @@ function parseModelJson(raw: string): Record<string, unknown> | null {
 
 export function readV2Answer(
   raw: string, mode: TutorMode, sources: NoteAssistSource[], given: NoteBlock[], standing: StandingTopic[], marks: ExamMarks | null,
-): (Pick<TutorReply, "sections" | "followUps" | "notInSources" | "editRequest" | "place" | "cited" | "examMarks" | "refresher">) | null {
+): (Pick<TutorReply, "sections" | "followUps" | "notInSources" | "editRequest" | "place" | "cited" | "examMarks" | "refresher"> & { asked: string[] }) | null {
   const p = parseModelJson(raw);
   if (!p) return null;
   const ids = sources.map(s => s.id);
@@ -600,8 +636,9 @@ export function readV2Answer(
   const examMarks = mode === "exam" ? marks ?? 5 : (EXAM_MARKS as readonly number[]).includes(p.examMarks as number) ? p.examMarks as ExamMarks : null;
   const asked = typeof p.refresher === "string" ? p.refresher.trim().toLowerCase() : "";
   const refresher = asked ? standing.find(t => t.topic.toLowerCase() === asked) ?? null : null;
-  if (editRequest) return { sections: [], followUps: [], notInSources: false, editRequest: true, place: null, cited: [], examMarks: null, refresher: null };
+  if (editRequest) return { sections: [], followUps: [], notInSources: false, editRequest: true, place: null, cited: [], examMarks: null, refresher: null, asked: [] };
   return {
+    asked: modelParts(p.parts),
     sections: [{ basis: cited.length ? "notes" : "nova", heading: null, text: answer, refs }],
     followUps: strings(p.followUps, 3, 90), notInSources, editRequest: false, place, cited, examMarks, refresher,
   };
@@ -654,9 +691,19 @@ export async function tutorOnNote(
   const located = request.selection ? locatePassage(material.note.body, request.selection) : null;
   // A paper is read nearly whole (it is the material being taught).
   const paper = readPaperCard(material.note.body)?.card ?? null;
-  const window = markedNote(material.note.body, located?.found ? located.offset : null, paper ? PAPER_NOTE_WINDOW : undefined);
+  // What the request is about, for retrieval: the message's start and end
+  // (where an instruction usually is) and the passage's start.
+  const msg = request.message ?? "", sel = request.selection ?? "";
+  const query = [msg.slice(0, 1_500), msg.length > 1_500 ? msg.slice(-1_000) : "", sel.slice(0, 1_500)].join(" ");
+  const window = markedNote(material.note.body, located?.found ? located.offset : null, paper ? PAPER_NOTE_WINDOW : undefined, query);
   const chosen = located?.found ? blockAt(window.blocks, located.offset) : null;
-  const passage = request.selection ? { text: request.selection, heading: located!.heading, found: located!.found, ref: chosen ? refOf(chosen) : null } : null;
+  // A message or passage longer than goes into one prompt is read through
+  // retrieval; the model is told what it was not given (never cut silently).
+  const messageFit = fitText(msg, { query, budget: TUTOR_MESSAGE_DIRECT });
+  const passageFit = fitText(sel, { query: msg || sel.slice(0, 1_500), budget: TUTOR_PASSAGE_DIRECT });
+  const passage = request.selection ? { text: passageFit.text, heading: located!.heading, found: located!.found, ref: chosen ? refOf(chosen) : null } : null;
+  const fitted = [omittedLine("The learner's message", messageFit), omittedLine("The passage the learner chose", passageFit)].filter(Boolean);
+  const promptRequest = messageFit.partial ? { ...request, message: messageFit.text } : request;
 
   const resources = material.note.subjectId && (WITH_PAGES.includes(request.mode) || (tutorV2Enabled() && WITH_PAGES_V2.includes(request.mode)))
     ? await loadResources(profileId, material.note.subjectId, material.note.topicName, RESOURCE_SOURCE_MAX)
@@ -690,30 +737,54 @@ export async function tutorOnNote(
     const task = request.mode === "exam" ? examTask(request.marks ?? 5) : ANSWER_TASK[request.mode]!;
     const startedAt = Date.now();
     try {
-      const call = () => generate({
+      // The parts the request's own shape shows (a numbered list, several
+      // questions). A request of several parts, or long material, gets the
+      // longer deadline; every answer gets the same generous output cap.
+      const shapeParts = requestParts(msg);
+      const long = shapeParts.length >= 2 || sel.length > 4_000 || msg.length > 2_000 || material.note.body.length > 16_000;
+      const deadlineMs = attachments.length ? Math.max(TUTOR_FILES_DEADLINE_MS, long ? TUTOR_LONG_DEADLINE_MS : 0) : long ? TUTOR_LONG_DEADLINE_MS : TUTOR_DEADLINE_MS + 10_000;
+      const call = (taskNow: string) => generate({
         model: "gpt-4o", systemInstruction: SYSTEM_V2,
-        prompt: `${surfaceLanguageLine(options.language ?? null)}\n\n${tutorPrompt(request, sources, texts, { subjectName: material.note.subjectName, topicName: material.note.topicName, partial: window.partial, passage, paper, imagesGone: gone, task, standing })}`,
-        maxOutputTokens: request.mode === "exam" && request.marks === 10 ? 3_200 : request.mode === "deeper" ? 2_600 : 2_000, json: true,
+        prompt: `${surfaceLanguageLine(options.language ?? null)}\n\n${tutorPrompt(promptRequest, sources, texts, { subjectName: material.note.subjectName, topicName: material.note.topicName, partial: window.partial, passage, paper, imagesGone: gone, task: taskNow, standing, extra: fitted })}`,
+        maxOutputTokens: TUTOR_ANSWER_TOKENS, json: true,
         // Exam answers at medium at least: at low, 10-mark answers came out short (eval, 1 Dec).
         effort: request.mode === "exam" && tutorEffort() === "low" ? "medium" : tutorEffort(),
-        ...(attachments.length ? { attachments, deadlineMs: TUTOR_FILES_DEADLINE_MS } : { deadlineMs: TUTOR_DEADLINE_MS + 10_000 }),
+        ...(attachments.length ? { attachments } : {}),
+        deadlineMs: Math.max(1_000, deadlineMs - (Date.now() - startedAt)),
       });
-      const read = async () => { const reply = await call(); return readV2Answer(typeof reply === "string" ? reply : "", request.mode, sources, window.blocks, standing, request.marks); };
+      const read = async (taskNow: string) => { const reply = await call(taskNow); return readV2Answer(typeof reply === "string" ? reply : "", request.mode, sources, window.blocks, standing, request.marks); };
       // A reply that cannot be read is asked for once more, if there is time
       // (a reading call writes nothing, so a retry changes nothing twice).
-      let parts = await read();
-      if (!parts && Date.now() - startedAt < 15_000) parts = await read();
+      let parts = await read(task);
+      if (!parts && Date.now() - startedAt < 15_000) parts = await read(task);
       if (!parts) {
         const f = unreadableReply();
         logModelFailure("notes_tutor", request.mode, f, { noteChars: material.note.body.length, partial: window.partial });
         return { ...refuse("unavailable", f.message), retryable: true };
       }
+      // Every part answered (Dec 2026): code checks the answer against the
+      // parts asked; the parts left out are asked for once, alone, and added.
+      const asked = mergeParts(shapeParts, parts.asked);
+      const answerText = parts.sections[0]?.text ?? "";
+      let missing = COVERAGE_MODES.includes(request.mode) && answerText ? missingParts(asked, answerText) : [];
+      const missedFirst = missing.length;
+      if (missing.length && Date.now() - startedAt < deadlineMs - 20_000) {
+        const more = await read(missingTask(missing)).catch(() => null);
+        const extra = more?.sections[0]?.text?.trim();
+        if (extra && parts.sections[0]) {
+          parts.sections[0] = { ...parts.sections[0], text: `${parts.sections[0].text}\n\n${extra}`.slice(0, ANSWER_MAX) };
+          missing = missingParts(asked, parts.sections[0].text);
+        }
+      }
+      if (asked.length >= 2) console.log(JSON.stringify({ layer: "nova_tutor", event: "coverage", mode: request.mode, asked: asked.length, missedFirst, missed: missing.length }));
+      const { asked: _asked, ...shown } = parts;
+      void _asked;
       return {
         ok: true, mode: request.mode, sources, noteVersion: material.note.updatedAt,
         versionDiffers: request.noteVersion !== null && request.noteVersion !== material.note.updatedAt,
-        passage, partial: window.partial,
+        passage, partial: window.partial || messageFit.partial || passageFit.partial,
         steps: [], exercise: null, quiz: [], ideas: [], cards: [], verdict: null, organize: null, related: [],
-        ...parts, format: "v2",
+        ...shown, format: "v2",
       };
     } catch (err) {
       const f = modelFailure(err);
@@ -725,7 +796,7 @@ export async function tutorOnNote(
   try {
     const reply = await generate({
       model: "gpt-4o", systemInstruction: SYSTEM,
-      prompt: `${surfaceLanguageLine(options.language ?? null)}\n\n${tutorPrompt(request, sources, texts, { subjectName: material.note.subjectName, topicName: material.note.topicName, partial: window.partial, passage, paper, imagesGone: gone })}`,
+      prompt: `${surfaceLanguageLine(options.language ?? null)}\n\n${tutorPrompt(promptRequest, sources, texts, { subjectName: material.note.subjectName, topicName: material.note.topicName, partial: window.partial, passage, paper, imagesGone: gone, extra: fitted })}`,
       maxOutputTokens: request.mode === "organize" ? 3_000 : 1_800, json: true,
       ...(attachments.length ? { attachments, deadlineMs: TUTOR_FILES_DEADLINE_MS } : { deadlineMs: TUTOR_DEADLINE_MS }),
     });

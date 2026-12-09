@@ -29,7 +29,8 @@
 import { oneLine, type WorkspacePlan } from "./workspace-plan";
 import { BUILDER_ACTIONS, CHANGE_KINDS, WORK_KINDS, type BuilderAction, type BuilderOffer, type ChangeKind, type BriefFact, type BuilderBrief, type BuilderMessage, type DraftStatus, type PendingJob, type PlanChangeSummary, type TaskConsent, type WorkKind } from "./builder.types";
 
-export const MESSAGE_MAX = 2000;
+// Dec 2026: 2,000 -> 8,000; longer text goes as a text file (never cut).
+export const MESSAGE_MAX = 8000;
 // Nova's reply may explain what a shared file says, so it may run longer.
 export const REPLY_MAX = 2400;
 export const MESSAGES_KEPT = 60;

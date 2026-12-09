@@ -5,11 +5,22 @@ import { handleNovaTurn } from "@repo/api/nova/entry"
 //@ts-ignore
 import { checkRateLimit } from "@repo/api/services/rateLimit.service"
 import { resolveNovaLearner } from "../../../../lib/nova/resolve-learner"
+import { fitText, omittedLine } from "@repo/api/nova/retrieval/fit"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
 
-const MAX_TEXT_LENGTH = 2000
+// What a learner can paste (Dec 2026: no visible limit, about 80 pages).
+// A message longer than CHAT_TEXT_DIRECT is read through retrieval: the
+// parts most related to what they asked go to Nova, and Nova is told which
+// parts were left out (nova/retrieval/fit.ts). Never cut silently.
+const MAX_TEXT_LENGTH = 300_000
+const CHAT_TEXT_DIRECT = 8_000
+function fitMessage(text: string): string {
+  if (text.length <= CHAT_TEXT_DIRECT) return text
+  const f = fitText(text, { query: `${text.slice(0, 1_000)} ${text.slice(-1_000)}`, budget: CHAT_TEXT_DIRECT - 600 })
+  return `${f.text}\n\n(${omittedLine(`This message (${text.length.toLocaleString("en-US")} characters)`, f)})`
+}
 
 // One turn at a time per learner, the same rule the Telegram webhook applies.
 // In-process, like that one: correct for a single API instance.
@@ -31,7 +42,9 @@ export async function POST(req: Request) {
   if (learner.kind === "not_connected")   return fail(409, "not_connected", "Choose Nova in setup first.")
 
   const body = await req.json().catch(() => null) as { text?: unknown; about?: unknown } | null
-  const text = typeof body?.text === "string" ? body.text.trim().slice(0, MAX_TEXT_LENGTH) : ""
+  const raw = typeof body?.text === "string" ? body.text.trim() : ""
+  if (raw.length > MAX_TEXT_LENGTH) return fail(413, "too_long", "That's more than Nova can read in one message (about 80 pages). Add it to a note as a file instead.")
+  const text = fitMessage(raw)
   // A card on the learner's Knowledge Map the question is about ("topic:<id>"),
   // or the map itself ("map", "map:<workspace>"):
   // the server reads it from their own map (product/map-context.ts).

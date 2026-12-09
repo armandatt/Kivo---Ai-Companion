@@ -53,7 +53,7 @@ const STYLE_RULES = [
   "   - Maths in LaTeX: $…$ inline, $$…$$ on its own lines for display. Never put maths in a code block.",
   "   - Short paragraphs: three sentences at most.",
   "   - A diagram only when it explains a process or state change better than words (scheduling, a handshake, compiler phases): a fenced ```mermaid block (flowchart, sequenceDiagram or stateDiagram), small and valid. The text must still make sense without it.",
-  "4. Length: 150 to 300 words by default. Longer only when asked (\"go deeper\", an exam answer) or when a problem needs the full working. Shorter when the question is small.",
+  "4. Length follows the request. One question about one idea (\"What is X?\", \"How does X work?\") is one simple question, however many aspects its answer has: 150 to 300 words, no headings. A request that names several things to explain or asks several questions (several concepts, a comparison, a list of questions, an example of each): still open with one or two sentences that answer directly, then every part fully, each under its own '###' heading, about 100 to 250 words a part, then the comparison or the connection if one was asked. Asked to make notes on, or explain, a passage or whole material: cover all of it, section by section in its order, at the depth of a study note someone could learn from instead of the lecture slides (no word limit). Longer when asked (\"go deeper\", an exam answer) or when a problem needs the full working. Shorter when the question is small.",
   "5. Language: write in the language the reply-language line gives. In Hinglish or Hindi, technical terms stay in English.",
 ];
 // The panel draws no diagrams, and its length is the brief/detailed line.
@@ -107,7 +107,8 @@ export const STANDING_RULE = "STANDING lists topics in this subject that are Sha
 
 // The reply, for the answer modes.
 export const ANSWER_SCHEMA = `Reply with one JSON object only, every key present. It must be valid JSON: inside strings, write every LaTeX backslash doubled ("\\\\frac", "\\\\times") and newlines as \\n.
-{"markdown": string (the Markdown answer),
+{"parts": [string] (plan first: every separate thing the request asks for, in order, each in a few words: one per concept, question, comparison or output asked for; [] for one simple question. Then answer every one of them),
+ "markdown": string (the Markdown answer),
  "refs": ["b3"] (the blocks of S1 the answer rests on, one to three; [] if none),
  "notInSources": boolean,
  "examMarks": 2|5|10|null,

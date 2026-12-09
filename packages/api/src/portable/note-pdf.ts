@@ -16,6 +16,7 @@
 // HTML is read. A character the font can't draw is shown as a stand-in and
 // the last page says so; the .kio file keeps every character exactly.
 
+import { withStaticArtifacts } from "../nova/product/note-artifacts";
 import PDFDocument from "pdfkit";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
@@ -277,7 +278,8 @@ export async function renderNotePdf(input: NotePdfInput): Promise<NotePdfResult>
   const listed: PdfFile[] = [];
   let imagesDrawn = 0, imagesNamed = 0;
 
-  for (const b of readBlocks(input.body)) {
+  // Interactive blocks and diagrams as the plain text they stand for (Dec 2026).
+  for (const b of readBlocks(withStaticArtifacts(input.body))) {
     switch (b.kind) {
       case "heading": {
         const size = b.level === 1 ? 17 : b.level === 2 ? 14.5 : 12.5;

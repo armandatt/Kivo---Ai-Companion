@@ -10,7 +10,7 @@ import { readingClasses, type Reading } from './note-reading'
 import Link from 'next/link'
 import { createContext, useContext, useState, type ReactNode } from 'react'
 import {
-  AlertTriangle, BookOpen, BookOpenText, Check, ChevronRight, ExternalLink, FileDown, FileText, FlaskConical, HelpCircle, KeyRound, Lightbulb, ListChecks, NotebookPen, Quote,
+  AlertTriangle, BookOpen, BookOpenText, Check, ChevronRight, ExternalLink, FileDown, FileText, FlaskConical, HelpCircle, KeyRound, Lightbulb, ListChecks, NotebookPen, Quote, Sparkles,
 } from 'lucide-react'
 import { linkKey, tokenizeLine } from '@repo/api/nova/product/note-links'
 import type { NoteLinkRef } from '@repo/api/nova/product/notes.types'
@@ -23,7 +23,10 @@ import { Tex } from './tex'
 // code: Nova's answers draw a fenced block their own way (NovaMarkdown:
 // highlighting, Copy, diagrams); a note passes nothing.
 export type CodeRender = (text: string, lang: string | undefined, key: string) => ReactNode
-type Resolve = ((title: string) => NoteLinkRef | undefined) & { cite?: (label: string, key: string) => ReactNode | null; code?: CodeRender }
+// Actions under a section Nova wrote (Explain into my notes): given where it
+// is in the note's text and its title.
+export type NovaSectionActions = (at: number, to: number, title: string) => ReactNode
+type Resolve = ((title: string) => NoteLinkRef | undefined) & { cite?: (label: string, key: string) => ReactNode | null; code?: CodeRender; novaActions?: NovaSectionActions }
 
 // Where a [[link]] goes: the note with that title, else the topic, else a
 // new note with that title (the learner sees it is not written yet).
@@ -49,6 +52,7 @@ const CALLOUT: Record<CalloutType, { icon: typeof Quote; role: string }> = {
   example:    { icon: FlaskConical,  role: 'sem-example' },
   definition: { icon: BookOpen,      role: 'sem-definition' },
   paper:      { icon: FileText,      role: 'sem-source' },
+  nova:       { icon: Sparkles,      role: 'sem-nova' },
 }
 
 function inline(text: string, key: string): ReactNode[] {
@@ -154,7 +158,8 @@ function Callout({ block, k, resolve, span }: { block: Extract<Block, { kind: 'c
       </details>
     )
   }
-  return <aside className={frame} data-callout={block.type} {...span}>{head}{body}</aside>
+  const actions = block.type === 'nova' && resolve.novaActions && block.at !== undefined && block.to !== undefined ? resolve.novaActions(block.at, block.to, block.title) : null
+  return <aside className={frame} data-callout={block.type} {...span}>{head}{body}{actions}</aside>
 }
 
 function render(blocks: Block[], key: string, resolve: Resolve, nested = false): ReactNode[] {
@@ -336,9 +341,10 @@ function PaperHeader({ card, title, nav, span, onRead }: { card: PaperCard; titl
   )
 }
 
-export function NoteBody({ body, links, serif = false, reading, cite, code, compact = false, title, onReadPdf, onToggleCheck }: {
+export function NoteBody({ body, links, serif = false, reading, cite, code, novaActions, compact = false, title, onReadPdf, onToggleCheck }: {
   body: string; links: NoteLinkRef[]; serif?: boolean
   code?: CodeRender
+  novaActions?: NovaSectionActions
   // The learner's reading setting (note-reading.ts). Given: it sets the face, size and measure.
   reading?: Reading
   // Ticks a checklist item (the note's reader and preview); without it, boxes are shown only.
@@ -352,7 +358,7 @@ export function NoteBody({ body, links, serif = false, reading, cite, code, comp
   title?: string
 }) {
   const byKey = new Map(links.map(l => [linkKey(l.title), l] as const))
-  const resolve: Resolve = Object.assign((t: string) => byKey.get(linkKey(t)), { cite, code })
+  const resolve: Resolve = Object.assign((t: string) => byKey.get(linkKey(t)), { cite, code, novaActions })
   const blocks = parseBlocks(body)
   const region = compact ? null : paperRegion(body)
   const card = region ? readPaperCard(body)?.card ?? null : null

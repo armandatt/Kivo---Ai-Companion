@@ -28,7 +28,8 @@ describe("Nova's editor starting a note", () => {
   it("needs something to start from, and checks files by their bytes", () => {
     expect(parseProposalRequest({}).ok).toBe(false);
     expect(parseProposalRequest({ title: "Backprop" }).ok).toBe(true);
-    const fake = parseProposalRequest({ files: [{ name: "x.pdf", data: Buffer.from("not a pdf").toString("base64") }] });
+    // Dec 2026: text is a file Nova reads; bytes that are neither are refused.
+    const fake = parseProposalRequest({ files: [{ name: "x.pdf", data: Buffer.from([0x00, 0x9f, 0x01, 0x02]).toString("base64") }] });
     expect(fake.ok === false && fake.refusal.error).toBe("unsupported");
     expect(ask({ files: [pdf()] }).files[0]!.mimeType).toBe("application/pdf");
   });

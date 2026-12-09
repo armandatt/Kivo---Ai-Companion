@@ -31,6 +31,8 @@ import go from 'highlight.js/lib/languages/go'
 import rust from 'highlight.js/lib/languages/rust'
 import { NoteBody, type CodeRender } from '../notes/note-body'
 import { healPartial } from './stream-heal'
+import { artifactBlock } from './note-artifacts'
+import { isArtifactLang } from '@repo/api/nova/product/note-artifacts'
 
 const LANGS = { bash, c, cpp, java, javascript, json, python, sql, typescript, go, rust }
 for (const [name, def] of Object.entries(LANGS)) if (!hljs.getLanguage(name)) hljs.registerLanguage(name, def)
@@ -75,7 +77,9 @@ const loadMermaid = () => (mermaidLoad ??= import('mermaid').then(m => {
 }))
 let diagrams = 0
 
-export function MermaidBlock({ source }: { source: string }) {
+// fallback: what to show when it does not parse (a note shows its source,
+// so nothing the learner wrote disappears); an answer shows nothing.
+export function MermaidBlock({ source, fallback = null }: { source: string; fallback?: ReactNode }) {
   const [svg, setSvg] = useState<string | null>(null)
   const [failed, setFailed] = useState(false)
   useEffect(() => {
@@ -90,13 +94,22 @@ export function MermaidBlock({ source }: { source: string }) {
       .catch(() => { if (live) setFailed(true) })
     return () => { live = false }
   }, [source])
-  if (failed) return null
+  if (failed) return <>{fallback}</>
   return svg
     ? <figure className="nova-diagram my-4 overflow-x-auto rounded-xl border border-[color:var(--note-rule)] p-3 [&_svg]:mx-auto [&_svg]:h-auto [&_svg]:max-w-full" data-nova-diagram dangerouslySetInnerHTML={{ __html: svg }} />
     : <div className="my-4 h-24 animate-pulse rounded-xl bg-[color:var(--note-code-bg)]" aria-label="Drawing the diagram" data-nova-diagram-pending />
 }
 
-const renderCode: CodeRender = (text, lang, key) => (lang === 'mermaid' ? <MermaidBlock key={key} source={text} /> : <CodeBlock key={key} text={text} lang={lang} />)
+// Code blocks, diagrams and the interactive blocks (note-artifacts.tsx). In a
+// note, a block that does not read is shown as its text.
+export function codeRenderer(o: { inNote: boolean; onQuizAnswer?: (question: string, correct: boolean) => void } = { inNote: false }): CodeRender {
+  return (text, lang, key) => {
+    if (lang === 'mermaid') return <MermaidBlock key={key} source={text} fallback={o.inNote ? <CodeBlock text={text} lang="mermaid" /> : null} />
+    if (isArtifactLang(lang)) return artifactBlock(lang!, text, key, o.onQuizAnswer) ?? <CodeBlock key={key} text={text} lang={lang} />
+    return <CodeBlock key={key} text={text} lang={lang} />
+  }
+}
+const renderCode = codeRenderer()
 
 export function NovaMarkdown({ text, streaming = false, cite, className }: {
   text: string

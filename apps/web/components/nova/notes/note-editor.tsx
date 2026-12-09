@@ -40,7 +40,9 @@ import { NotesTree } from './notes-tree'
 import { novaModeCommands, useNotesCommands } from './notes-commands'
 import { modLabel } from './notes-shortcuts'
 import { paperPlacement } from '@repo/api/nova/product/paper-source'
-import { createNote, deleteNote, fetchNote, fetchNotes, updateNote } from './notes-api'
+import { createNote, deleteNote, fetchNote, fetchNotes, logNoteCheck, updateNote } from './notes-api'
+import { codeRenderer } from '../markdown/nova-markdown'
+import { ExplainPanel, NovaSectionBar, sectionMarkdown, type ExplainJob } from './explain-panel'
 import { DestinationPicker } from './destination-picker'
 import { NO_SUBJECT, destinationFor, destinationsOf } from './note-destinations'
 import { BOARD_PATH } from '@repo/api/nova/product/companion'
@@ -121,8 +123,13 @@ const iconButton = (on = false) =>
 export function NoteEditor({ noteId }: { noteId: string | null }) {
   const router = useRouter()
   const { start, starting, error: startError } = useStartSession()
+  // Code, diagrams and interactive blocks in the note (Dec 2026); a quiz
+  // block's answers are logged as Tutor checks on the note's topic.
+  const noteCode = useMemo(() => codeRenderer({ inNote: true, onQuizAnswer: noteId ? (q, ok) => logNoteCheck(noteId, q, ok) : undefined }), [noteId])
 
   const [note, setNote]         = useState<NoteDetail | null>(null)
+  // Explain into my notes (Dec 2026): what Nova is writing, if anything.
+  const [explainJob, setExplainJob] = useState<ExplainJob | null>(null)
   const [notes, setNotes]       = useState<NoteSummary[]>([])
   const [subjects, setSubjects] = useState<NoteSubjectOption[]>([])
   const [placing, setPlacing]   = useState(false)
@@ -370,6 +377,24 @@ export function NoteEditor({ noteId }: { noteId: string | null }) {
     if (res.ok) { setNote(res.note); setDraft(draftOf(res.note)); setSaved(draftOf(res.note)) }
     else { setNote(n); setError(res.error === 'conflict' ? 'This note changed somewhere else, so the tick wasn’t saved. Reload to see the latest.' : res.message) }
   }, [])
+  // Nova's note added to this note: at the end, or in place of the Nova
+  // section it rewrites. Saved like a tick: on the version read, or not at all.
+  const addExplained = useCallback(async (callout: string, replace: ExplainJob['replace']): Promise<boolean> => {
+    const n = noteRef.current
+    if (!n) return false
+    if (replace && n.body.slice(replace.at, replace.to).trim() === '') return false
+    const body = replace ? `${n.body.slice(0, replace.at)}${callout}${n.body.slice(replace.to)}` : `${n.body.trimEnd()}${n.body.trim() ? '\n\n' : ''}${callout}\n`
+    if (body.length > NOTE_BODY_MAX) { setError('The note would be too long with this added. Split the note first.'); return false }
+    const res = await updateNote(n.id, { title: n.title, body, subjectId: n.subjectId ?? null, topicName: n.topicName ?? null, baseUpdatedAt: n.updatedAt })
+    if (res.ok) { setNote(res.note); setDraft(draftOf(res.note)); setSaved(draftOf(res.note)); return true }
+    setError(res.error === 'conflict' ? 'This note changed somewhere else, so Nova’s section wasn’t added. Reload to see the latest.' : res.message)
+    return false
+  }, [])
+  // Under each Nova section in the note: ask for it again, another way.
+  const novaActions = useCallback((at: number, to: number) => (
+    <NovaSectionBar onAsk={action => { const n = noteRef.current; if (n) setExplainJob({ action, replace: { at, to, section: sectionMarkdown(n.body.slice(at, to)) } }) }} />
+  ), [])
+
   // In the preview while writing: the draft changes, and autosave saves it.
   const tickInDraft = useCallback((at: number, to: number, index: number) => {
     setDraft(d => { const body = toggleChecklistItem(d.body, at, to, index); return body === null ? d : { ...d, body } })
@@ -896,6 +921,11 @@ export function NoteEditor({ noteId }: { noteId: string | null }) {
           <Pencil className="size-3.5" /> Edit
         </button>
       )}
+      {note && !editing && (
+        <button type="button" onClick={() => setExplainJob({ action: 'write' })} className={iconButton()} title="Explain into my notes: Nova writes a full study note on this, for you to add" aria-label="Explain into my notes" data-note-explain>
+          <Sparkles className="size-4" />
+        </button>
+      )}
       {note && <NoteShare noteId={note.id} title={note.title} unsaved={editing && (dirty || saving)} />}
       {/* Focus from the note (Dec 2026): starts on its topic and stays here; the floating timer shows it. */}
       {note && note.study.available && !running && (
@@ -1113,13 +1143,21 @@ export function NoteEditor({ noteId }: { noteId: string | null }) {
         </div>
       )}
       {selChip && !editing && (
-        <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => !selChip.tooLong && askAbout(selChip.text)} disabled={selChip.tooLong}
-          style={{ left: selChip.x, top: selChip.y }}
-          className="fixed z-30 inline-flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-action px-3 py-1.5 text-xs font-semibold text-action-foreground shadow-float transition-colors hover:bg-action-hover disabled:bg-white/15 disabled:text-foreground/70"
-          data-ask-selection>
-          <Sparkles className="size-3.5" /> {selChip.tooLong ? `Select under ${TUTOR_SELECTION_MAX.toLocaleString()} characters to ask Nova` : 'Ask Nova'}
-        </button>
+        <div style={{ left: selChip.x, top: selChip.y }} className="fixed z-30 flex -translate-x-1/2 items-center gap-1 rounded-full bg-action p-0.5 shadow-float">
+          <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => !selChip.tooLong && askAbout(selChip.text)} disabled={selChip.tooLong}
+            className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold text-action-foreground transition-colors hover:bg-action-hover disabled:bg-white/15 disabled:text-foreground/70"
+            data-ask-selection>
+            <Sparkles className="size-3.5" /> {selChip.tooLong ? `Select under ${TUTOR_SELECTION_MAX.toLocaleString()} characters to ask Nova` : 'Ask Nova'}
+          </button>
+          {note && (
+            <button type="button" onMouseDown={e => e.preventDefault()} onClick={() => { setExplainJob({ action: 'write', passage: selChip.text }); setSelChip(null) }}
+              className="rounded-full border-l border-white/25 px-3 py-1 text-xs font-semibold text-action-foreground hover:bg-action-hover" data-explain-selection>
+              Explain into notes
+            </button>
+          )}
+        </div>
       )}
+      {explainJob && note && <ExplainPanel noteId={note.id} job={explainJob} onClose={() => setExplainJob(null)} onAdd={addExplained} />}
       {commands.element}
       {taken && shown && (
         <ReaderSendDialog taken={taken} notes={notes} onAddToCurrent={addFromReader} onClose={() => setTaken(null)}
@@ -1178,7 +1216,7 @@ export function NoteEditor({ noteId }: { noteId: string | null }) {
     )
     const preview = (
       <div ref={previewRef} className="min-h-[24rem] px-1 py-2" data-note-preview>
-        {draft.body.trim() ? <NoteBody body={draft.body} links={note?.links.outgoing ?? []} reading={reading} title={draft.title} onReadPdf={readPdf} onToggleCheck={tickInDraft} /> : <p className="py-3 text-sm text-foreground/35">Nothing to preview yet.</p>}
+        {draft.body.trim() ? <NoteBody body={draft.body} links={note?.links.outgoing ?? []} reading={reading} title={draft.title} onReadPdf={readPdf} onToggleCheck={tickInDraft} code={noteCode} /> : <p className="py-3 text-sm text-foreground/35">Nothing to preview yet.</p>}
       </div>
     )
 
@@ -1320,7 +1358,7 @@ export function NoteEditor({ noteId }: { noteId: string | null }) {
         {justSaved && <p role="status" className="mt-4 flex items-center gap-1.5 text-sm text-foreground/70" data-note-saved><Check className="size-4 text-keppel-300" /> Saved</p>}
 
         <div className="mt-8">
-          {note.body ? <NoteBody body={note.body} links={note.links.outgoing} reading={reading} title={note.title} onReadPdf={readPdf} onToggleCheck={tickInReader} /> : (
+          {note.body ? <NoteBody body={note.body} links={note.links.outgoing} reading={reading} title={note.title} onReadPdf={readPdf} onToggleCheck={tickInReader} code={noteCode} novaActions={novaActions} /> : (
             <button type="button" onClick={() => setEditing(true)} className="w-full rounded-2xl border border-dashed border-white/10 px-6 py-10 text-center text-sm text-foreground/45 transition-colors hover:border-keppel-400/40 hover:text-foreground/70">
               This note is empty. Press E or click here to write it.
             </button>
